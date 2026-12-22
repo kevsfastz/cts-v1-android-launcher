@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="ctsv.dash"
+    android:versionCode="200"
+    android:versionName="2.0.0">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="27" />
+
+    <!-- the car's speed when the Class 2 adapter does not give it -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- car warnings and phone messages over whatever app is in front -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- the phone link on the car's own Wi-Fi, and the time from two time servers -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- voice replies: recorded here, turned into words by the phone -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- the screen follows the car's dimmer wheel -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+    <application
+        android:label="CTS-V"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true">
+        <!-- directBootAware: Android may show this screen before it has unlocked the user; without it the radio shows a
+             grey "Android is starting" for two seconds. It has to be on the activity itself. -->
+        <activity
+            android:name=".LauncherActivity"
+            android:exported="true"
+            android:directBootAware="true"
+            android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation|uiMode|locale"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- The adapter was plugged in. Being started for it is also how Android hands over the permission. It has no
+             window and a task of its own, so it never brings the launcher in front of another app. -->
+        <activity
+            android:name=".UsbAttachActivity"
+            android:directBootAware="true"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/adapters" />
+        </activity>
+        <!-- Android only lets an app read what is playing when it is a notification listener. This one reads nothing
+             else, except to end a Google Maps route when the driver asks for it. -->
+        <service
+            android:name=".NowPlayingService"
+            android:label="CTS-V now playing"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

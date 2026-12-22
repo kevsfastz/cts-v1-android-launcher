@@ -1,0 +1,3424 @@
+package ctsv.dash;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The launcher: builds all pages, moves between them, and decides what may cover what: a stop-engine warning first, then
+ * the reverse camera, car warnings, doors and lamps, and phone messages last.
+ *
+ * Everything is laid out for 1024 x 600 and scaled by Ui to the screen it runs on.
+ */
+public class LauncherActivity extends Activity {
+    static final class Page {
+        final String name;
+        final FrameLayout v;
+        final List<View> pieces = new ArrayList<View>();
+
+        int dock = -1;
+
+        Page(Context c, String name) {
+            this.name = name;
+            v = new FrameLayout(c);
+            v.setVisibility(View.INVISIBLE);
+        }
+    }
+
+    static boolean bootPlayed = false;
+
+    static boolean alive;
+
+    static LauncherActivity now;
+
+    private boolean spare;
+
+    final Handler h = new Handler(Looper.getMainLooper());
+    final DecelerateInterpolator dec = new DecelerateInterpolator(2.2f);
+    FrameLayout root;
+    Backdrop back;
+    Page home, apps, perf, vehicle, map, sound, settings, buslog, warnings, codes, cur;
+    final List<Page> pages = new ArrayList<Page>();
+    Widgets.Dock dock;
+    Widgets.Status status;
+
+    NowPlaying np;
+
+    Widgets.TapRing ring;
+    Widgets.Banner banner;
+    Widgets.Stop stop;
+
+    ModeScreen mode;
+    Widgets.ModeTag modeTag;
+    ValueAnimator stopAnim;
+
+    Startup startup;
+
+    Runnable setup;
+
+    final List<View> parked = new ArrayList<View>();
+    BroadcastReceiver unlocked, mapEvents, power, cameraCame;
+
+    static final long WAKE_OFF_MS = 10000L;
+
+    static final long WAKE_OWED_MS = 8000L, WAKE_AGAIN_MS = 20000L;
+
+    private long wakeE = -1, wakeU = -1, screenOffAt = -1;
+    private long wokeAt = -1000000L, wakeOwedAt = -1;
+    TextView verText;
+    boolean built, booting, resumed, started;
+
+    MapPage.Frame mapFrame;
+    MapPage.Card mapCard;
+
+    boolean mapUp, mapFull;
+
+    int mapLive;
+    long mapAsked;
+
+    Gauges.Arc arcOil, arcCool;
+    TextView perfIntake, perfBatt, perfLat, perfLine;
+
+    Widgets.Readings readings;
+    TextView demoTagPerf;
+    FrameLayout perfRings;
+    Widgets.Pill pillDemo;
+
+    static volatile long keyOnAt = -1;
+    boolean keyOnSwept = true;
+
+    Controls.Form soundL, soundR, vehForm, sysL, sysR, lookForm, nightForm, drlForm;
+    TextView soundSub, logSub;
+    FrameLayout setDisplay, setVehicle, setSystem, nameCard;
+    Widgets.Pill tabDisplay, tabVehicle, tabSystem, tabLogNew, tabLogAll;
+
+    final List<View> setHead = new ArrayList<View>();
+    final List<List<View>> setPieces = new ArrayList<List<View>>();
+    int setTab;
+    Controls.LogView logView;
+    String logNote = "";
+
+    Controls.WarnList warnList;
+    TextView warnSub;
+
+    FrameLayout demoBox;
+    final List<View> demoPills = new ArrayList<View>();
+    Widgets.Pill pCaution, pRed, pStop, pList, pTrunk, pDoor, pHot, pDriver;
+    final ArrayList<Warn.Entry> bannerQueue = new ArrayList<Warn.Entry>();
+    boolean bannerBusy;
+
+    Warn.Entry stopEntry;
+    Controls.OpenCard openCard;
+
+    Controls.OpenCard lampCard;
+
+    boolean lampShown, lampAcked;
+    Controls.DriverCard driverCard;
+
+    int openShown, openAcked, openNewest;
+    long shownAt;
+    final List<Widgets.ThemeTile> tiles = new ArrayList<Widgets.ThemeTile>();
+
+    static final class App {
+        String label;
+        Drawable icon;
+        ComponentName comp;
+    }
+
+    final List<App> allApps = new ArrayList<App>(), appList = new ArrayList<App>();
+    BaseAdapter appAdapter;
+
+    final java.util.HashSet<String> hidden = new java.util.HashSet<String>();
+    boolean hideEdit;
+    Widgets.Pill pillHide;
+    TextView appsSub;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        Journal.start(this);
+        if (now != null && now != this && !now.isFinishing()) {
+            Intent in = getIntent();
+            if (in == null || !in.hasCategory(Intent.CATEGORY_HOME)) {
+                spare = true;
+                Journal.debug("a second launcher screen was opened by name: handed to the one on Home");
+                Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(getPackageName())
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                if (in != null && in.getExtras() != null) i.putExtras(in.getExtras());
+                startActivity(i);
+                finish();
+                overridePendingTransition(0, 0);
+                return;
+            }
+            Journal.debug("Home was opened while an ordinary copy of the launcher was there: that one goes");
+            now.finish();
+        }
+        now = this;
+        alive = true;
+        CarLink.onKeyOn = new Runnable() {
+            @Override
+            public void run() {
+                keyCameOn();
+            }
+        };
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        Car.load(this);
+
+        Theme.load(this);
+        Look.load(this);
+        Sound.load(this);
+        loadHidden();
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+        setContentView(root);
+        immersive();
+
+        if (!bootPlayed) {
+            boolean under = Startup.bootAnimationRunning(), first = firstRunSinceBoot();
+            if (under || (first && SystemClock.elapsedRealtime() < 120000L)) play(under ? Startup.LIVE : Startup.LATE);
+
+            else if (wakeAtStart()) play(Startup.WAKE);
+        }
+        if (wakeE < 0) wakeKeep();
+        bootPlayed = true;
+        setup = new Runnable() {
+            @Override
+            public void run() {
+                if (built) return;
+                Ui.init(LauncherActivity.this, root.getWidth(), root.getHeight());
+                build();
+                built = true;
+                Addon.get().start(LauncherActivity.this);
+                showHomeNow();
+                if (startup != null) {
+                    startup.bringToFront();
+                    park();
+                }
+                Addon.get().opened(LauncherActivity.this, getIntent());
+                loadApps();
+                if (startup == null) {
+                    np.start();
+                    CarLink.start(LauncherActivity.this);
+                    h.postDelayed(mapWarm, 6000);
+                    h.postDelayed(afterStart, 3000);
+                    // the car may have said something before there was a screen
+                    h.post(pendingStop);
+                    if (Setup.needed(LauncherActivity.this)) openSetup();
+                }
+            }
+        };
+
+        if (startup == null || !Startup.bootAnimationRunning()) root.post(setup);
+
+        unlocked = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                if (built) loadApps();
+                PhoneNotes.unlocked();
+                if (built && startup == null) np.start();
+            }
+        };
+        registerReceiver(unlocked, new IntentFilter(Intent.ACTION_USER_UNLOCKED));
+
+        mapEvents = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                if (!built) return;
+                String ev = i.getStringExtra("event");
+                if ("full".equals(ev)) setMapFull(i.getBooleanExtra("full", false));
+                else if ("endnav".equals(ev)) mapTell("navended", NowPlayingService.exitGoogleNav() ? 1 : 0);
+                else if ("shown".equals(ev)) Journal.debug("map: on the glass " + (SystemClock.uptimeMillis() - mapAsked)
+                        + " ms after we asked, " + i.getStringExtra("note"));
+            }
+        };
+        if (MapPage.inside()) registerReceiver(mapEvents, new IntentFilter(MapPage.EVENT));
+
+        power = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                String a = i.getAction();
+                long now = SystemClock.elapsedRealtime();
+                if (Intent.ACTION_SCREEN_OFF.equals(a)) {
+                    screenOffAt = now;
+                    wakeKeep();
+                } else if (Intent.ACTION_SCREEN_ON.equals(a)) {
+                    long dark = screenOffAt >= 0 ? now - screenOffAt : 0;
+                    screenOffAt = -1;
+                    wakeLook("the screen came on", dark);
+                    if (CarLink.parked) CarLink.power(c, true, "the screen came on");
+                } else if (HeadUnit.KEY_OFF.equals(a)) {
+                    CarLink.power(c, false, "key off");
+                } else {
+                    wakeLook("the unit's key-on message", 0);
+                    PhoneNotes.muteKeyOff = false;
+                    CarLink.power(c, true, "key on");
+                }
+            }
+        };
+
+        IntentFilter pf = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        pf.addAction(Intent.ACTION_SCREEN_ON);
+        pf.addAction(HeadUnit.KEY_ON);
+        pf.addAction(HeadUnit.KEY_OFF);
+        registerReceiver(power, pf);
+
+        cameraCame = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                if (startup != null && startup.wake()) {
+                    Journal.debug("wake: the reverse camera is coming up (" + i.getAction() + "), the show is gone");
+                    startup.end();
+                }
+            }
+        };
+        registerReceiver(cameraCame, HeadUnit.cameraUp());
+
+        registerReceiver(wheelKeys, new IntentFilter(HeadUnit.WHEEL));
+
+        NowPlayingService.onReady = new Runnable() {
+            @Override
+            public void run() {
+                if (built && startup == null) np.start();
+            }
+        };
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (spare) {
+            super.onDestroy();
+            return;
+        }
+        Addon.get().stop(this);
+        for (BroadcastReceiver r : new BroadcastReceiver[]{unlocked, mapEvents, power, cameraCame, wheelKeys}) {
+            try {
+                unregisterReceiver(r);
+            } catch (Exception ignored) {
+            }
+        }
+        if (now == this) {
+            now = null;
+            alive = false;
+            NowPlayingService.onReady = null;
+            CarLink.onKeyOn = null;
+            Codes.onChange = null;
+            Drl.onChange = null;
+            PhoneNotes.onForget = null;
+            Car.onTraction = null;
+            Car.onOpen = null;
+            Car.onDriver = null;
+            Warn.listener = null;
+            BusLog.onChange = null;
+            PhoneNotes.onChange = null;
+            PhoneLink.listener = null;
+            PhoneLink.onStatus = null;
+        }
+        if (over != null) over.close();
+        if (notify != null) notify.close();
+        removeOverApps();
+        if (openCard != null) openCard.drop();
+        if (lampCard != null) lampCard.drop();
+        if (mode != null) mode.cancel();
+        if (np != null) np.stop();
+        if (stopAnim != null) stopAnim.cancel();
+        h.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    boolean firstRunSinceBoot() {
+        int boots = android.provider.Settings.Global.getInt(getContentResolver(), "boot_count", -1);
+        android.content.SharedPreferences sp = Prefs.of(this);
+        if (boots < 0) {
+            boots = (int) ((System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 120000L);
+        }
+        if (sp.getInt("bootSeen", Integer.MIN_VALUE) == boots) return false;
+        sp.edit().putInt("bootSeen", boots).apply();
+        return true;
+    }
+
+    void immersive() {
+        root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (has) immersive();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        started = true;
+    }
+
+    @Override
+    protected void onStop() {
+        started = false;
+        h.removeCallbacks(tick);
+        wakeKeep();
+        super.onStop();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        wakeLook("the launcher is in front again", 0);
+        tick.run();
+        if (built) h.post(pendingStop);
+    }
+
+    final Runnable pendingStop = new Runnable() {
+        @Override
+        public void run() {
+            if (!resumed || booting || stop.getVisibility() == View.VISIBLE) return;
+            for (Warn.Entry e : Warn.active) {
+                if (e.kind == Warn.STOP && !e.shown) {
+                    showStopFor(e);
+                    return;
+                }
+            }
+            for (int i = Warn.active.size() - 1; i >= 0; i--) {
+                Warn.Entry e = Warn.active.get(i);
+                if (!e.shown && (e.kind == Warn.RED || e.kind == Warn.AMBER)) warnCame(e);
+            }
+        }
+    };
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+
+        if (!mapUp) h.removeCallbacks(tick);
+
+        h.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!resumed && mode != null && mode.active()) {
+                    mode.cancel();
+                    showTag(false);
+                }
+            }
+        });
+        super.onPause();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+
+        mapUp = false;
+        mapLive = 0;
+        h.removeCallbacks(mapOpener);
+        if (built && Addon.get().opened(this, intent)) {
+            mapSoon();
+            return;
+        }
+        if (built && !booting && stop.getVisibility() != View.VISIBLE) go(home);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request != MapPage.REQ) return;
+        mapLive = Math.max(0, mapLive - 1);
+        h.removeCallbacks(mapKill);
+        if (!built) return;
+        if (result == MapPage.RESULT_BACK) {
+            mapUp = false;
+            if (cur == map && !booting && stop.getVisibility() != View.VISIBLE) go(home);
+        } else if (mapUp && mapLive == 0 && result != MapPage.RESULT_ASKED) {
+            mapUp = false;
+            mapFrame.setNote("The map stopped. Touch here to open it again.");
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (!built || booting || stop.getVisibility() == View.VISIBLE) return;
+        if (wordsCard != null) closeWords();
+        else if (firstStart != null) {
+            if (!firstStart.busy()) firstStart.close();
+        } else if (nameCard != null) closeName(0, null);
+        else if (appsCard != null) closePhoneOptions();
+        else if (openShown != 0) okOpen();
+        else if (hideEdit) setHideEdit(false);
+        else if (cur == codes && closeCodesCard()) fillCodes();
+        else if (cur == codes) go(codesFrom != null ? codesFrom : settings);
+        else if (cur == buslog) go(settings);
+        else if (cur != home) go(home);
+    }
+
+    void build() {
+        back = new Backdrop(this);
+        root.addView(back, Ui.full());
+
+        np = new NowPlaying(this, new NowPlaying.Host() {
+            @Override
+            public float statusLeft() {
+                return 998f - Widgets.Status.W + status.left();
+            }
+
+            @Override
+            public void open(Intent launch) {
+                start(launch);
+            }
+        });
+
+        buildHome();
+        buildApps();
+        buildPerf();
+        buildVehicle();
+        buildMap();
+        buildSound();
+        buildSettings();
+        buildBusLog();
+        buildWarnings();
+        buildPhone();
+
+        dock = new Widgets.Dock(this);
+        dock.tap = new Widgets.Tap() {
+            @Override
+            public void on(int i) {
+                if (booting) return;
+                if (i == 0) go(home);
+                else if (i == 1) go(apps);
+                else if (i == 2) openMusic();
+                else if (i == 3) launch("com.google.android.apps.maps", "com.waze");
+                else launch("com.autochips.bluetooth");
+            }
+        };
+        root.addView(dock, Ui.at(0f, Widgets.Dock.TOP, 440f, 600f - Widgets.Dock.TOP));
+        root.addView(np, Ui.at(NowPlaying.X, NowPlaying.Y, NowPlaying.W, NowPlaying.H));
+        status = new Widgets.Status(this);
+        status.tap = new Widgets.Tap() {
+            @Override
+            public void on(int i) {
+                if (!booting) go(Warn.worst() >= 0 || PhoneNotes.list.isEmpty() ? warnings : phonePage);
+            }
+        };
+        root.addView(status, Ui.at(998f - Widgets.Status.W, 557f - Widgets.Status.MID, Widgets.Status.W, 2f * Widgets.Status.MID));
+        dock.setAlpha(0f);
+        status.setAlpha(0f);
+        modeTag = new Widgets.ModeTag(this);
+        modeTag.setAlpha(0f);
+        root.addView(modeTag, Ui.at(Widgets.ModeTag.X - 1f, Widgets.ModeTag.Y - 1f, Widgets.ModeTag.W + 2f, Widgets.ModeTag.H + 2f));
+
+        ring = new Widgets.TapRing(this);
+        ring.setAlpha(0f);
+        root.addView(ring, Ui.at(0f, 0f, 112f, 112f));
+
+        mode = new ModeScreen(this, new ModeScreen.Host() {
+            @Override
+            public void covered(int state) {
+                modeTag.animate().cancel();
+                modeTag.setAlpha(0f);
+                modeTag.set(Car.traction);
+            }
+
+            @Override
+            public void tag(int state) {
+                showTag(true);
+            }
+
+            @Override
+            public void ended() {
+                showTag(true);
+                mapSoon();
+            }
+        });
+        root.addView(mode, Ui.full());
+        Car.onTraction = new Car.TractionListener() {
+            @Override
+            public void changed(int from, int to) {
+                traction(to);
+            }
+        };
+        modeTag.set(Car.traction);
+        if (Car.traction != Car.TC_ON) modeTag.setAlpha(1f);
+
+        openCard = new Controls.OpenCard(this);
+        openCard.setVisibility(View.INVISIBLE);
+        openCard.onOk = new Runnable() {
+            @Override
+            public void run() {
+                okOpen();
+            }
+        };
+        root.addView(openCard, Ui.full());
+        lampCard = new Controls.OpenCard(this);
+        lampCard.setVisibility(View.INVISIBLE);
+        lampCard.onOk = new Runnable() {
+            @Override
+            public void run() {
+                lampAcked = true;
+                checkLamp();
+            }
+        };
+        root.addView(lampCard, Ui.full());
+        driverCard = new Controls.DriverCard(this);
+        driverCard.setVisibility(View.INVISIBLE);
+        root.addView(driverCard, Ui.full());
+        Car.onOpen = new Car.OpenListener() {
+            @Override
+            public void changed(int was, int now) {
+                checkOpen();
+            }
+        };
+        Car.onDriver = new Car.DriverListener() {
+            @Override
+            public void changed(int driver) {
+                driverChanged(driver);
+            }
+        };
+
+        notify = new NotifyOver(this, new NotifyOver.Gate() {
+            @Override
+            public String blocked() {
+                return notifyBlocked();
+            }
+
+            @Override
+            public float top() {
+                return resumed || mapUp ? 12f : 46f;
+            }
+
+            @Override
+            public boolean urgent() {
+                return HeadUnit.reversing() || stop.getVisibility() == View.VISIBLE || (over != null && over.stopOn != null);
+            }
+        });
+        PhoneLink.listener = new PhoneLink.Listener() {
+            @Override
+            public void came(org.json.JSONObject n, android.graphics.Bitmap icon) {
+                String pkg = n.optString("pkg");
+                if (!NotifyCard.enabled(LauncherActivity.this) || !NotifyCard.allowed(LauncherActivity.this, pkg, n.optString("app", pkg))) return;
+                notify.came(n, icon);
+            }
+
+            @Override
+            public void removed(String key) {
+                notify.removed(key);
+            }
+
+            @Override
+            public void said(org.json.JSONObject j) {
+                notify.said(j);
+            }
+        };
+        PhoneNotes.onChange = new Runnable() {
+            @Override
+            public void run() {
+                phoneChanged();
+            }
+        };
+        phoneChanged();
+        PhoneLink.onStatus = new Runnable() {
+            @Override
+            public void run() {
+                if (cur == settings && setTab == 2) fillSystem();
+            }
+        };
+        if (NotifyCard.enabled(this)) PhoneLink.start(this);
+        Warn.listener = new Warn.Listener() {
+            @Override
+            public void came(Warn.Entry e) {
+                warnCame(e);
+            }
+
+            @Override
+            public void changed() {
+                warnChanged();
+            }
+        };
+        BusLog.onChange = new Runnable() {
+            @Override
+            public void run() {
+                refreshLog();
+                refreshNotes();
+                if (cur == settings && setTab == 2) fillSystem();
+            }
+        };
+        status.setWho(initial());
+        status.setDot(Warn.worst());
+        applyUnits();
+
+        banner = new Widgets.Banner(this);
+        banner.setVisibility(View.INVISIBLE);
+        root.addView(banner, Ui.at(162f, 12f, 700f, 66f));
+        stop = new Widgets.Stop(this);
+        stop.setVisibility(View.INVISIBLE);
+        stop.onAck = new Runnable() {
+            @Override
+            public void run() {
+                hideStop();
+            }
+        };
+        root.addView(stop, Ui.full());
+    }
+
+    Page page(String name) {
+        Page p = new Page(this, name);
+        root.addView(p.v, Ui.full());
+        pages.add(p);
+        return p;
+    }
+
+    TextView sub(Page p, String t) {
+        TextView v = Ui.text(this, t, 21f, 300, 106, 0xffc9d0d8);
+        p.v.addView(v, Ui.at(40f, 62f, 940f, 32f));
+        p.pieces.add(v);
+        return v;
+    }
+
+    Widgets.Pill tab(Page p, String text, float x, float w, final Runnable action) {
+        Widgets.Pill v = new Widgets.Pill(this, text);
+        v.setClickable(true);
+        v.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                action.run();
+            }
+        });
+        p.v.addView(v, Ui.at(x, 24f, w, 34f));
+        p.pieces.add(v);
+        return v;
+    }
+
+    static String initial() {
+        String n = Car.driverName().trim();
+        return n.length() == 0 ? Integer.toString(Car.driver) : n.substring(0, 1).toUpperCase(Locale.US);
+    }
+
+    private Page codesFrom;
+    private TextView codesSub, codesCardTitle, codesCardBody;
+    private final TextView[] codesRow = new TextView[Codes.MODULES.length];
+    private FrameLayout codesCard;
+    private Widgets.Pill codesClear;
+    private String codesOpen;
+    private long codesArmedAt;
+
+    void openCodes(Page from) {
+        codesFrom = from;
+        go(codes);
+        closeCodesCard();
+        if (!Codes.reading && !Codes.readAll()) codesSub.setText("Not asked: the car is not connected, or Sending to the car is off.");
+    }
+
+    private void buildCodes() {
+        codes = page("Trouble codes");
+        title(codes, "Trouble codes");
+        codesSub = sub(codes, "Tap a module to see its codes.");
+        tab(codes, "Read again", 828f, 156f, new Runnable() {
+            @Override
+            public void run() {
+                if (!Codes.readAll()) codesSub.setText("Not asked: the car is not connected, or Sending to the car is off.");
+            }
+        });
+        int half = (Codes.MODULES.length + 1) / 2;
+        for (int i = 0; i < Codes.MODULES.length; i++) {
+            final String mod = Codes.MODULES[i][0];
+            float x = i < half ? 40f : 532f, y = 100f + (i < half ? i : i - half) * 44f;
+            FrameLayout row = new FrameLayout(this);
+            row.setClickable(true);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openCodesCard(mod);
+                }
+            });
+            TextView name = Ui.text(this, Codes.MODULES[i][1], 23f, 300, 100, 0xffdfe5ee);
+            row.addView(name, Ui.at(0f, 8f, 200f, 30f));
+            codesRow[i] = Ui.text(this, "--", 23f, 400, 100, 0xffffffff);
+            codesRow[i].setGravity(Gravity.END);
+            row.addView(codesRow[i], Ui.at(200f, 8f, 252f, 30f));
+            View line = new View(this);
+            line.setBackgroundColor(0xff222c3c);
+            row.addView(line, Ui.at(0f, 43f, 452f, 1f));
+            codes.v.addView(row, Ui.at(x, y, 452f, 44f));
+            codes.pieces.add(row);
+        }
+
+        codesCard = new FrameLayout(this);
+        codesCard.setBackgroundColor(0xff050a12);
+        codesCard.setVisibility(View.INVISIBLE);
+        codesCard.setClickable(true);
+        codesCardTitle = Ui.text(this, "", 30f, 300, 110, 0xfff2f3f4);
+        codesCard.addView(codesCardTitle, Ui.at(40f, 22f, 700f, 40f));
+        codesCardBody = Ui.text(this, "", 22f, 300, 100, 0xfff2f3f4);
+        codesCardBody.setSingleLine(false);
+        codesCardBody.setMaxLines(40);
+        codesCardBody.setLineSpacing(0f, 1.15f);
+
+        android.widget.ScrollView codesScroll = new android.widget.ScrollView(this);
+        codesScroll.setVerticalScrollBarEnabled(true);
+        codesScroll.addView(codesCardBody, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        codesCard.addView(codesScroll, Ui.at(40f, 76f, 944f, 360f));
+        codesClear = new Widgets.Pill(this, "Clear codes");
+        codesClear.setClickable(true);
+        codesClear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                tapCodesClear();
+            }
+        });
+        codesCard.addView(codesClear, Ui.at(40f, 448f, 280f, 56f));
+        Widgets.Pill close = new Widgets.Pill(this, "Close");
+        close.setClickable(true);
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                closeCodesCard();
+            }
+        });
+        codesCard.addView(close, Ui.at(744f, 448f, 240f, 56f));
+        codes.v.addView(codesCard, Ui.at(0f, 0f, 1024f, 528f));
+        Codes.onChange = new Runnable() {
+            @Override
+            public void run() {
+                fillCodes();
+            }
+        };
+        fillCodes();
+    }
+
+    private void openCodesCard(String mod) {
+        codesOpen = mod;
+        codesArmedAt = 0;
+        codesCard.setVisibility(View.VISIBLE);
+        fillCodes();
+    }
+
+    boolean closeCodesCard() {
+        boolean was = codesCard != null && codesCard.getVisibility() == View.VISIBLE;
+        if (codesCard != null) codesCard.setVisibility(View.INVISIBLE);
+        codesOpen = null;
+        return was;
+    }
+
+    private void tapCodesClear() {
+        if (codesOpen == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (codesArmedAt == 0 || now - codesArmedAt > 4000L) {
+            codesArmedAt = now;
+            fillCodes();
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    fillCodes();
+                }
+            }, 4100L);
+            return;
+        }
+        codesArmedAt = 0;
+        final String mod = codesOpen;
+        if (Car.moving()) codesSub.setText("Only while the car is parked.");
+        else if (!Codes.clear(mod)) codesSub.setText("Not sent: the car is not connected, or Sending to the car is off.");
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                Codes.readAll();
+            }
+        }, 3200L);
+        fillCodes();
+    }
+
+    private void fillCodes() {
+        if (codesSub == null) return;
+        for (int i = 0; i < Codes.MODULES.length; i++) codesRow[i].setText(Codes.text(Codes.MODULES[i][0]));
+        if (Codes.reading) codesSub.setText("Asking every module...");
+        else if (Codes.readAt != 0) {
+            int with = 0;
+            for (java.util.List<String> l : Codes.found.values()) if (!l.isEmpty()) with++;
+            codesSub.setText(Codes.found.size() + " modules answered, " + with + " with codes. Tap a module to see them.");
+        }
+        if (codesOpen != null) {
+            codesCardTitle.setText(Codes.name(codesOpen));
+            java.util.List<String> l = Codes.found.get(codesOpen);
+            String body;
+            if (l == null) body = Codes.reading ? "Asking..." : "No answer from this module right now. Some only answer with the engine running.";
+            else if (l.isEmpty()) body = "No codes.";
+            else {
+                String info = Codes.info(codesOpen);
+                body = info.substring(info.indexOf('\n') + 1).trim();
+            }
+            String c = Codes.cleared.get(codesOpen);
+            if (c != null) body = c + ".\n\n" + body;
+            codesCardBody.setText(body);
+            boolean armed = codesArmedAt != 0 && SystemClock.elapsedRealtime() - codesArmedAt <= 4000L;
+            codesClear.set(armed ? "Tap again to clear" : "Clear codes", armed);
+        }
+    }
+
+    TextView title(Page p, String t) {
+        TextView v = Ui.text(this, t, 24f, 250, 118, 0xfff2f3f4);
+        p.v.addView(v, Ui.at(40f, 21f, 500f, 40f));
+        p.pieces.add(v);
+        return v;
+    }
+
+    void buildHome() {
+        home = page("Home");
+        home.dock = 0;
+
+        ImageView v = new ImageView(this);
+        v.setImageBitmap(Ui.bmp("wordmark.png"));
+        v.setScaleType(ImageView.ScaleType.FIT_XY);
+        home.v.addView(v, Ui.at(30f, 20f, 200f, 30f));
+        home.pieces.add(v);
+        final String[][] rows = {
+                {"status", "Vehicle"}, {"perf", "Performance"}, {"map", "Map"}, {"warn", "Warnings"},
+                {"cam", "Camera"}, {"radio", "Radio"}, {"sound", "Sound"}, {"set", "Settings"}};
+        for (int i = 0; i < rows.length; i++) {
+            final int k = i;
+            final float cx = 158f + (i % 4) * 236f, cy = i < 4 ? 172f : 360f;
+            final Widgets.IconCell cell = new Widgets.IconCell(this, rows[i][0], rows[i][1]);
+            cell.setClickable(true);
+            cell.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    tapIcon(cx, cy, k);
+                }
+            });
+            home.v.addView(cell, Ui.at(cx - 118f, cy - 38f, 236f, 150f));
+            home.pieces.add(cell);
+        }
+    }
+
+    void openIcon(int k) {
+        switch (k) {
+            case 0:
+                go(vehicle);
+                break;
+            case 1:
+                go(perf);
+                break;
+            case 2:
+                if (MapPage.inside()) go(map);
+                else launch("com.google.android.apps.maps", "com.waze");
+                break;
+            case 3:
+                go(warnings);
+                break;
+            case 4:
+                CameraView.open(this);
+                break;
+            case 5:
+
+                launch("com.android.fmradio", "com.acloud.stub.extradio");
+                break;
+            case 6:
+                go(sound);
+                break;
+            default:
+                go(settings);
+        }
+    }
+
+    void tapIcon(float cx, float cy, final int k) {
+        if (booting) return;
+        ring.setX(Ui.ox + (cx - 56f) * Ui.s);
+        ring.setY(Ui.oy + (cy - 56f) * Ui.s);
+        ring.setScaleX(1f);
+        ring.setScaleY(1f);
+        ring.setAlpha(0.95f);
+        ring.animate().alpha(0f).scaleX(1.2f).scaleY(1.2f).setStartDelay(0).setDuration(Ui.d(300)).setInterpolator(dec);
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                openIcon(k);
+            }
+        }, 110);
+    }
+
+    void buildApps() {
+        apps = page("All Apps");
+        apps.dock = 1;
+        title(apps, "All Apps");
+        appsSub = Ui.text(this, "", 13f, 400, 100, Ui.DIM);
+        apps.v.addView(appsSub, Ui.at(40f, 57f, 600f, 20f));
+        pillHide = tab(apps, "Hide apps", 868f, 116f, new Runnable() {
+            @Override
+            public void run() {
+                setHideEdit(!hideEdit);
+            }
+        });
+        final GridView grid = new GridView(this);
+        grid.setNumColumns(6);
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setVerticalSpacing(Ui.px(10f));
+        grid.setSelector(new ColorDrawable(Color.TRANSPARENT));
+        grid.setVerticalScrollBarEnabled(false);
+        grid.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        grid.setVerticalFadingEdgeEnabled(true);
+        grid.setFadingEdgeLength(Ui.px(28f));
+        appAdapter = new BaseAdapter() {
+            @Override
+            public int getCount() {
+                return appList.size();
+            }
+
+            @Override
+            public Object getItem(int i) {
+                return appList.get(i);
+            }
+
+            @Override
+            public long getItemId(int i) {
+                return i;
+            }
+
+            @Override
+            public View getView(int i, View old, ViewGroup parent) {
+                Widgets.AppCell cell = old instanceof Widgets.AppCell ? (Widgets.AppCell) old : new Widgets.AppCell(LauncherActivity.this);
+                App a = appList.get(i);
+                cell.set(a.icon, a.label, hideEdit && hidden.contains(a.comp.getPackageName()));
+                return cell;
+            }
+        };
+        grid.setAdapter(appAdapter);
+        grid.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(android.widget.AdapterView<?> p, View v, int i, long id) {
+                if (hideEdit) {
+                    String pkg = appList.get(i).comp.getPackageName();
+                    if (!hidden.remove(pkg)) hidden.add(pkg);
+                    saveHidden();
+                    appAdapter.notifyDataSetChanged();
+                    return;
+                }
+                start(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(appList.get(i).comp));
+            }
+        });
+        apps.v.addView(grid, Ui.at(40f, 78f, 944f, 444f));
+        apps.pieces.add(grid);
+    }
+
+    void loadApps() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final List<App> found = new ArrayList<App>();
+                PackageManager pm = getPackageManager();
+                Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+                for (ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
+                    if (ri.activityInfo.packageName.equals(getPackageName())) continue;
+                    App a = new App();
+                    a.label = String.valueOf(ri.loadLabel(pm));
+                    a.icon = ri.loadIcon(pm);
+                    a.comp = new ComponentName(ri.activityInfo.packageName, ri.activityInfo.name);
+                    found.add(a);
+                }
+                Collections.sort(found, new Comparator<App>() {
+                    @Override
+                    public int compare(App x, App y) {
+                        return x.label.compareToIgnoreCase(y.label);
+                    }
+                });
+                h.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        allApps.clear();
+                        allApps.addAll(found);
+                        filterApps();
+                    }
+                });
+            }
+        }, "apps").start();
+    }
+
+    void loadHidden() {
+        hidden.clear();
+        String saved = Prefs.of(this).getString("hidden", null);
+        if (saved == null) {
+            hidden.add("com.example.amplifierfan");
+        } else {
+            for (String pkg : saved.split("\n")) if (pkg.length() > 0) hidden.add(pkg);
+        }
+    }
+
+    void saveHidden() {
+        StringBuilder b = new StringBuilder();
+        for (String pkg : hidden) b.append(pkg).append('\n');
+        Prefs.of(this).edit().putString("hidden", b.toString()).apply();
+    }
+
+    void filterApps() {
+        appList.clear();
+        for (App a : allApps) if (hideEdit || !hidden.contains(a.comp.getPackageName())) appList.add(a);
+        appAdapter.notifyDataSetChanged();
+    }
+
+    void setHideEdit(boolean on) {
+        hideEdit = on;
+        pillHide.set(on ? "Done" : "Hide apps", on);
+        appsSub.setText(on ? "Touch an app to hide it, or to show it again." : "");
+        filterApps();
+    }
+
+    void buildPerf() {
+        perf = page("Performance");
+
+        demoTagPerf = Ui.text(this, "", 13f, 400, 100, Ui.DIM);
+        perf.v.addView(demoTagPerf, Ui.at(40f, 60f, 520f, 22f));
+        perf.pieces.add(demoTagPerf);
+
+        perfRings = new FrameLayout(this);
+        perf.v.addView(perfRings, Ui.full());
+        arcOil = new Gauges.Arc(this, "OIL PRESSURE", "PSI", 0f, 80f, 0, 20, 40, 60, 80);
+        arcCool = new Gauges.Arc(this, "COOLANT", "°F", 100f, 260f, 100, 140, 180, 220, 260);
+        arcOil.what = Car.OIL;
+        arcCool.what = Car.COOLANT;
+        arcCool.zones(240f, 257f, 257f, 260f);
+        perfRings.addView(arcOil, Ui.at(40f, 70f, 420f, 420f));
+        perfRings.addView(arcCool, Ui.at(564f, 70f, 420f, 420f));
+        String[] lab = {"INTAKE AIR", "BATTERY", "LATERAL"};
+        TextView[] val = new TextView[3];
+        for (int i = 0; i < 3; i++) {
+            TextView l = Ui.text(this, lab[i], 15f, 400, 100, 0xff7f8892);
+            l.setLetterSpacing(0.3f);
+            l.setGravity(Gravity.CENTER_HORIZONTAL);
+            perfRings.addView(l, Ui.at(432f, 130f + i * 112f, 160f, 22f));
+            val[i] = Ui.text(this, "--", 44f, 250, 118, 0xffffffff);
+            val[i].setGravity(Gravity.CENTER_HORIZONTAL);
+            perfRings.addView(val[i], Ui.at(432f, 154f + i * 112f, 160f, 56f));
+        }
+        perfIntake = val[0];
+        perfBatt = val[1];
+        perfLat = val[2];
+        perfLine = Ui.text(this, "", 16f, 400, 100, 0xff8d96a0);
+        perfLine.setLetterSpacing(0.3f);
+        perfLine.setGravity(Gravity.CENTER_HORIZONTAL);
+        perfRings.addView(perfLine, Ui.at(40f, 470f, 944f, 26f));
+    }
+
+    void growRings() {
+        final Gauges.Arc[] rs = {arcOil, arcCool};
+        for (int i = 0; i < rs.length; i++) {
+            final Gauges.Arc r = rs[i];
+            r.setGrow(0f);
+            ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+            a.setStartDelay(Ui.d(170 + i * 160));
+            a.setDuration(Ui.d(560));
+            a.setInterpolator(dec);
+            a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator va) {
+                    r.setGrow((Float) va.getAnimatedValue());
+                }
+            });
+            a.start();
+        }
+    }
+
+    final BroadcastReceiver wheelKeys = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            byte[] v = i.getByteArrayExtra("canbus_key");
+            if (v == null || v.length < 2) return;
+            int key = v[0] & 255, status = v[1] & 255;
+            if (key != NowPlaying.WHEEL_NEXT && key != NowPlaying.WHEEL_PREV) return;
+            if (status == 0) boxSendsRelease = true;
+
+            if (key == NowPlaying.WHEEL_NEXT && (nextDownAt > 0 || (status == 1 && notify != null && notify.popupUp()))) {
+                Journal.debug("wheel next " + status + " (phone pop-up up)");
+                if (status == 1 && nextDownAt == 0) {
+                    nextDownAt = SystemClock.uptimeMillis();
+                    h.postDelayed(nextHeld, 1300);
+                    return;
+                }
+                if (status == 2 || status == 0) {
+                    long held = SystemClock.uptimeMillis() - nextDownAt;
+                    h.removeCallbacks(nextHeld);
+                    nextDownAt = 0;
+                    if (status == 2 || held >= 600) notify.gone();
+                    else Journal.debug("wheel: " + (np == null ? "no card yet" : np.wheel(NowPlaying.WHEEL_NEXT)));
+                    return;
+                }
+                return;
+            }
+            if (status != 1) return;
+            Journal.debug("wheel: " + (np == null ? "no card yet" : np.wheel(key)));
+        }
+    };
+
+    long nextDownAt;
+
+    boolean boxSendsRelease;
+
+    final Runnable nextHeld = new Runnable() {
+        @Override
+        public void run() {
+            if (nextDownAt == 0) return;
+            nextDownAt = 0;
+            if (boxSendsRelease) {
+                if (notify != null) notify.gone();
+            } else {
+                Journal.debug("wheel: the box sent no release, so Next counts as a press: "
+                        + (np == null ? "no card yet" : np.wheel(NowPlaying.WHEEL_NEXT)));
+            }
+        }
+    };
+
+    void sweepArcs() {
+        keyOnSwept = true;
+        arcOil.sweep(250);
+        arcCool.sweep(400);
+    }
+
+    long restartArmedAt;
+
+    void restartLabel(String t) {
+        Controls.Form.Item it = sysR.find("restart");
+        if (it == null) return;
+        it.buttons = new String[]{t};
+        sysR.invalidate();
+    }
+
+    /** what was last seen of the steering wheel's buttons, one of WheelButtons' words, "" while it works on them */
+    private String wheel;
+
+    private final WheelButtons.Done wheelSaid = new WheelButtons.Done() {
+        @Override
+        public void on(String state) {
+            wheel = state;
+            wheelLabel();
+        }
+    };
+
+    private void wheelLabel() {
+        Controls.Form.Item it = sysR.find("wheel");
+        if (it == null) return;
+        String w = wheel == null ? "" : wheel;
+        it.buttons = w.isEmpty() || w.equals(WheelButtons.OTHER) ? null : new String[]{w.equals(WheelButtons.RESTART) ? "Restart" : w.equals(WheelButtons.FIXED) ? "Undo" : "Fix"};
+        sysR.text("wheel", w.equals(WheelButtons.FIXED) ? "Fixed" : w.equals(WheelButtons.OTHER) ? "Not for this radio" : w.equals(WheelButtons.FAILED) ? "Did not work"
+                : w.equals(WheelButtons.RESTART) ? "Done" : w.equals(WheelButtons.STOCK) ? "As delivered" : "One moment");
+        sysR.invalidate();
+    }
+
+    private void wheelAsked() {
+        String w = wheel == null ? "" : wheel;
+        if (w.isEmpty() || w.equals(WheelButtons.OTHER)) return;
+        if (w.equals(WheelButtons.RESTART)) {
+            restartNow();
+            return;
+        }
+        wheel = "";
+        wheelLabel();
+        if (w.equals(WheelButtons.FIXED)) WheelButtons.undo(this, wheelSaid);
+        else WheelButtons.fix(this, wheelSaid);
+    }
+
+    void restartAsked() {
+        long now = SystemClock.elapsedRealtime();
+        if (now - restartArmedAt > 4000L) {
+            restartArmedAt = now;
+            restartLabel("Tap again");
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (SystemClock.elapsedRealtime() - restartArmedAt >= 4000L) restartLabel("Restart");
+                }
+            }, 4100);
+            return;
+        }
+        restartNow();
+    }
+
+    private void restartNow() {
+        restartArmedAt = 0;
+        restartLabel("Restarting");
+        Journal.note("head unit: restart asked in Settings");
+        RootJob.run(this, "reboot", "sync\necho rebooting > $STATE\nsleep 1\nreboot", "rebooting", "Settings restart");
+    }
+
+    void keyCameOn() {
+        PhoneNotes.muteKeyOff = false;
+        keyOnAt = SystemClock.elapsedRealtime();
+        keyOnSwept = false;
+        if (cur == perf && built) sweepArcs();
+    }
+
+    TextView textAt(String t, float size, int wght, int wdth, int color, float x, float baseline, float w) {
+        TextView v = Ui.text(this, t, size, wght, wdth, color);
+        android.graphics.Paint.FontMetrics fm = Ui.paint(size, wght, wdth, color, android.graphics.Paint.Align.LEFT).getFontMetrics();
+        v.setLayoutParams(Ui.at(x, baseline + fm.ascent, w, fm.descent - fm.ascent + 4f));
+        return v;
+    }
+
+    void buildVehicle() {
+        vehicle = page("Vehicle");
+        Widgets.Turntable tt = new Widgets.Turntable(this);
+        vehicle.v.addView(tt, Ui.at(Widgets.Turntable.X, Widgets.Turntable.Y, Widgets.Turntable.W, Widgets.Turntable.H));
+        CarSpin car = new CarSpin(this);
+        vehicle.v.addView(car, Ui.at(404f, 146f, 612f, 339f));
+        ImageView v = new ImageView(this);
+        if (Config.CAR_BADGE.length() > 0) v.setImageBitmap(Ui.bmp(Config.CAR_BADGE));
+        v.setScaleType(ImageView.ScaleType.FIT_XY);
+        vehicle.v.addView(v, Ui.at(30f, 20f, 200f, 30f));
+        TextView name = textAt(Config.CAR_NAME, 34f, 250, 118, 0xfff2f3f4, 36f, 96f, 300f);
+        vehicle.v.addView(name);
+        TextView sub = textAt(Config.CAR_LINE, 15f, 300, 100, 0xffb9bcc0, 36f, 126f, 340f);
+        vehicle.v.addView(sub);
+        readings = new Widgets.Readings(this,
+                new String[]{"Fuel level", "Trip A", "Range", "Trip B", "Average economy", "Oil life", "Instant economy", "Oil pressure",
+                        "Fuel used", "Battery", "Average speed", "Outside"},
+                new String[]{"%", "mi", "mi", "mi", "mpg", "%", "mpg", "psi", "gal", "V", "mph", "°F"});
+
+        readings.holdable(1, 3, 8);
+        readings.held = new Widgets.Readings.Held() {
+            @Override
+            public void on(int i) {
+                int which = i == 1 ? Trip.A : i == 3 ? Trip.B : Trip.FUEL;
+                boolean made = Car.demoNow();
+                if (made) Car.demoZero[which] = true;
+                else {
+                    CarLink.settleTrip();
+                    Trip.reset(LauncherActivity.this, which);
+                }
+                Journal.debug("trip: " + (which == Trip.A ? "Trip A" : which == Trip.B ? "Trip B" : "Fuel used") + " set to zero"
+                        + (made ? " (demo number)" : ""));
+                Car.tick(0f);
+                tick.run();
+            }
+        };
+        vehicle.v.addView(readings, Ui.at(Widgets.Readings.X, Widgets.Readings.Y, Widgets.Readings.W, Widgets.Readings.H));
+        Collections.addAll(vehicle.pieces, v, name, sub, readings, tt, car);
+    }
+
+    void openMusic() {
+        launch(Config.MUSIC_APPS.split(" "));
+    }
+
+    void buildMap() {
+        map = page("Map");
+        mapFrame = new MapPage.Frame(this);
+        mapFrame.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!mapUp) openMap();
+            }
+        });
+        map.v.addView(mapFrame, Ui.at(MapPage.X, MapPage.Y, MapPage.W_FULL, MapPage.H));
+        mapCard = new MapPage.Card(this, np, new MapPage.Card.Host() {
+            @Override
+            public void openMusic() {
+                LauncherActivity.this.openMusic();
+            }
+        });
+        map.v.addView(mapCard, Ui.at(MapPage.Card.X, MapPage.Card.Y, MapPage.Card.W, MapPage.Card.H));
+        map.pieces.add(mapCard);
+        np.onChange = new Runnable() {
+            @Override
+            public void run() {
+                mapCard.invalidate();
+            }
+        };
+    }
+
+    boolean mapWanted() {
+        return built && started && cur == map && !booting && stop.getVisibility() != View.VISIBLE && !mode.active()
+                && openShown == 0 && !lampShown && driverCard.getVisibility() != View.VISIBLE && nameCard == null;
+    }
+
+    final Runnable mapOpener = new Runnable() {
+        @Override
+        public void run() {
+            if (mapWanted() && !mapUp) openMap();
+        }
+    };
+
+    final Runnable mapKill = new Runnable() {
+        @Override
+        public void run() {
+            if (!mapUp) finishActivity(MapPage.REQ);
+        }
+    };
+
+    /** Work that can wait until the screen is up. Most of it goes through the radio's root helper, one job after another. */
+    final Runnable afterStart = new Runnable() {
+        @Override
+        public void run() {
+            LauncherActivity a = LauncherActivity.this;
+            // the first-start screen does that itself
+            if (firstStart == null && !Setup.skipped(a)) HeadUnit.allow(a);
+            Gps.start(a);
+            HomeGuard.afterStart(a);
+            ZLink.afterStart(a);
+            Clock.check(a, "start");
+            SteadyAudio.apply(a);
+            Addon.get().afterStart(a);
+            // the right to use the GPS may only have come with allow()
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    Gps.start(LauncherActivity.this);
+                }
+            }, 20000);
+        }
+    };
+
+    final Runnable mapWarm = new Runnable() {
+        @Override
+        public void run() {
+            if (!resumed || booting || cur == map) return;
+            try {
+                if (MapPage.inside()) sendBroadcast(new Intent(MapPage.WARM).setPackage(MapPage.PKG).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES));
+            } catch (Exception e) {
+                Journal.warn("map warm: " + e);
+            }
+            Warm.media(LauncherActivity.this);
+        }
+    };
+
+    void mapSoon() {
+        h.removeCallbacks(mapOpener);
+        h.postDelayed(mapOpener, 60);
+    }
+
+    void openMap() {
+        h.removeCallbacks(mapOpener);
+        h.removeCallbacks(mapKill);
+        if (mapUp || !mapWanted()) return;
+        Intent i = new Intent().setComponent(new ComponentName(MapPage.PKG, MapPage.CLS));
+        i.putExtra("x", Math.round(Ui.ox + MapPage.X * Ui.s)).putExtra("y", Math.round(Ui.oy + MapPage.Y * Ui.s))
+                .putExtra("w", Ui.px(MapPage.W)).putExtra("wFull", Ui.px(MapPage.W_FULL)).putExtra("h", Ui.px(MapPage.H))
+                .putExtra("round", MapPage.ROUND * Ui.s).putExtra("scale", Ui.s).putExtra("ox", Ui.ox).putExtra("oy", Ui.oy)
+                .putExtra("full", mapFull).putExtra("scheme", Theme.cur.key).putExtra("accent", Theme.cur.acc)
+                .putExtra("inset", banner.getVisibility() == View.VISIBLE ? Ui.px(MapPage.BANNER) : 0);
+        try {
+            startActivityForResult(i, MapPage.REQ);
+            overridePendingTransition(android.R.anim.fade_in, 0);
+            mapUp = true;
+            mapLive++;
+            mapAsked = SystemClock.uptimeMillis();
+            mapFrame.setNote("");
+        } catch (Exception e) {
+            Journal.warn("map: " + e);
+            mapFrame.setNote("The map app is not on this unit.");
+        }
+    }
+
+    void closeMap() {
+        h.removeCallbacks(mapOpener);
+        if (!mapUp) return;
+        mapUp = false;
+        mapTell("close", 0);
+        h.removeCallbacks(mapKill);
+        h.postDelayed(mapKill, 700);
+    }
+
+    void mapTell(String cmd, int px) {
+        sendBroadcast(new Intent(MapPage.CMD).setPackage(MapPage.PKG).putExtra("cmd", cmd).putExtra("px", px));
+    }
+
+    void setMapFull(boolean full) {
+        mapFull = full;
+        h.removeCallbacks(mapCovered);
+        mapCard.animate().cancel();
+        mapCard.setTranslationY(0f);
+        if (full) {
+            h.postDelayed(mapCovered, 260);
+        } else {
+            mapFrame.setFull(false);
+            mapCard.setAlpha(1f);
+            mapCard.setVisibility(View.VISIBLE);
+        }
+        np.setQuiet(cur == map && !full);
+    }
+
+    final Runnable mapCovered = new Runnable() {
+        @Override
+        public void run() {
+            if (!mapFull) return;
+            mapFrame.setFull(true);
+            mapCard.setVisibility(View.INVISIBLE);
+        }
+    };
+
+    void buildSound() {
+        sound = page("Sound");
+        title(sound, "Sound");
+        soundSub = sub(sound, "");
+        soundL = new Controls.Form(this);
+        soundR = new Controls.Form(this);
+        Controls.Form.Fmt signed = new Controls.Form.Fmt() {
+            @Override
+            public String of(int v) {
+                return Sound.signed(v);
+            }
+        };
+        soundL.group("Tone");
+        soundL.slider("bass", "Bass", -6, 6, signed);
+        soundL.slider("mid", "Mid", -6, 6, signed);
+        soundL.slider("treble", "Treble", -6, 6, signed);
+        soundL.seg("preset", "Preset", "1", "2", "3");
+        soundL.group("Surround");
+        soundL.seg("field", "Sound field", Sound.FIELDS);
+        soundL.sw("auto", "Automatic volume");
+        soundR.group("Position");
+        soundR.slider("balance", "Balance", -15, 15, new Controls.Form.Fmt() {
+            @Override
+            public String of(int v) {
+                return Sound.side(v, "Left", "Right");
+            }
+        });
+        soundR.slider("fade", "Fade", -15, 15, new Controls.Form.Fmt() {
+            @Override
+            public String of(int v) {
+                return Sound.side(v, "Rear", "Front");
+            }
+        });
+        soundR.group("Levels");
+        soundR.slider("volume", "Amplifier volume", 0, 28, null);
+        soundR.slider("nav", "Navigation voice", 0, 28, null);
+        soundR.seg("chimes", "Chimes", "Normal", "Louder");
+
+        soundR.seg("reverse", "Audio in reverse", "Muted", "Uninterrupted");
+        soundR.sw("awake", "Keep the first word of prompts");
+        Controls.Form.Change ch = new Controls.Form.Change() {
+            @Override
+            public void on(Controls.Form.Item it, int button) {
+                if (it.id.equals("preset")) {
+                    Sound.preset = it.value;
+                    Sound.changed(LauncherActivity.this);
+                    Sender.radio(Sound.frames(it.id, Sound.volume));
+                    fillSound();
+                    return;
+                }
+                int volumeFrom = Sound.volume;
+                int[] tone = Sound.tone[Sound.preset];
+                if (it.id.equals("bass")) tone[0] = it.value;
+                else if (it.id.equals("mid")) tone[1] = it.value;
+                else if (it.id.equals("treble")) tone[2] = it.value;
+                else if (it.id.equals("field")) Sound.field = it.value;
+                else if (it.id.equals("auto")) Sound.auto = it.value != 0;
+                else if (it.id.equals("balance")) Sound.balance = it.value;
+                else if (it.id.equals("fade")) Sound.fade = it.value;
+                else if (it.id.equals("volume")) Sound.volume = it.value;
+                else if (it.id.equals("nav")) Sound.nav = it.value;
+                else if (it.id.equals("chimes")) Sound.chimesLoud = it.value != 0;
+                else if (it.id.equals("reverse")) {
+                    HeadUnit.soundInReverse(LauncherActivity.this, it.value != 0);
+                    return;
+                } else if (it.id.equals("awake")) {
+                    SteadyAudio.want(LauncherActivity.this, it.value != 0);
+                    return;
+                }
+                Sound.changed(LauncherActivity.this);
+                if (it.id.equals("chimes") && !CarLink.talking()) Sound.chimesChanged();
+                Sender.radio(Sound.frames(it.id, volumeFrom));
+            }
+        };
+        soundL.change = ch;
+        soundR.change = ch;
+        sound.v.addView(soundL, Ui.at(40f, 104f, 452f, 280f));
+        sound.v.addView(soundR, Ui.at(532f, 104f, 452f, 330f));
+        sound.pieces.add(soundL);
+        sound.pieces.add(soundR);
+        fillSound();
+    }
+
+    void fillSound() {
+        soundSub.setText("");
+        int[] tone = Sound.tone[Sound.preset];
+        soundL.set("bass", tone[0]);
+        soundL.set("mid", tone[1]);
+        soundL.set("treble", tone[2]);
+        soundL.set("preset", Sound.preset);
+        soundL.set("field", Sound.field);
+        soundL.set("auto", Sound.auto);
+        soundR.set("balance", Sound.balance);
+        soundR.set("fade", Sound.fade);
+        soundR.set("volume", Sound.volume);
+        soundR.set("nav", Sound.nav);
+        soundR.set("chimes", Sound.chimesLoud);
+        soundR.set("awake", SteadyAudio.wanted(this));
+        soundR.set("reverse", HeadUnit.soundInReverse(this));
+    }
+
+    void buildSettings() {
+        settings = page("Settings");
+        title(settings, "Settings");
+        tabDisplay = tab(settings, "Display", 676f, 96f, new Runnable() {
+            @Override
+            public void run() {
+                settingsTab(0, true);
+            }
+        });
+        tabVehicle = tab(settings, "Vehicle", 782f, 96f, new Runnable() {
+            @Override
+            public void run() {
+                settingsTab(1, true);
+            }
+        });
+        tabSystem = tab(settings, "System", 888f, 96f, new Runnable() {
+            @Override
+            public void run() {
+                settingsTab(2, true);
+            }
+        });
+        setHead.addAll(settings.pieces);
+        for (int i = 0; i < 3; i++) setPieces.add(new ArrayList<View>());
+
+        setDisplay = new FrameLayout(this);
+        settings.v.addView(setDisplay, Ui.full());
+        List<View> dp = setPieces.get(0);
+        TextView lead = Ui.text(this, "Display theme. Changes the light color on every screen, the start-up and the gauges.", 15f, 300, 100,
+                0xffb9bcc0);
+        setDisplay.addView(lead, Ui.at(40f, 64f, 620f, 26f));
+        dp.add(lead);
+        for (int i = 0; i < Theme.ALL.length; i++) {
+            final Theme th = Theme.ALL[i];
+            Widgets.ThemeTile t = new Widgets.ThemeTile(this, th);
+            t.setClickable(true);
+            t.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    setTheme(th);
+                }
+            });
+            setDisplay.addView(t, Ui.at(40f + i * 191f, 104f, 180f, 230f));
+            dp.add(t);
+            tiles.add(t);
+        }
+
+        lookForm = new Controls.Form(this);
+        Controls.Form.Item bgRow = lookForm.slider("bg", "Background", 0, Look.MAX, new Controls.Form.Fmt() {
+            @Override
+            public String of(int v) {
+                return v == 0 ? "Off" : "";
+            }
+        });
+        bgRow.marks = true;
+        bgRow.value = Look.step;
+        lookForm.change = new Controls.Form.Change() {
+            @Override
+            public void on(Controls.Form.Item it, int button) {
+                setLook(it.value);
+            }
+        };
+        setDisplay.addView(lookForm, Ui.at(40f, 346f, 452f, 38f));
+        dp.add(lookForm);
+
+        Dim.load(this);
+        nightForm = new Controls.Form(this);
+        Controls.Form.Item nightRow = nightForm.slider("night", "Night brightness", 5, 100, new Controls.Form.Fmt() {
+            @Override
+            public String of(int v) {
+                return v + " %";
+            }
+        });
+        nightRow.value = Dim.pct;
+        nightForm.change = new Controls.Form.Change() {
+            @Override
+            public void on(Controls.Form.Item it, int button) {
+                Dim.setPct(LauncherActivity.this, it.value);
+            }
+        };
+        setDisplay.addView(nightForm, Ui.at(512f, 346f, 452f, 38f));
+        dp.add(nightForm);
+        pillDemo = pillIn(setDisplay, dp, "", 40f, 400f, 224f, 46f, new Runnable() {
+            @Override
+            public void run() {
+                Car.setDemo(LauncherActivity.this, !Car.demo);
+                if (!Car.demo) {
+                    Car.demoHot = 0;
+                    Car.demoSpeed = 0f;
+                    clearWarnings();
+                }
+                refreshDemo();
+            }
+        });
+
+        pillIn(setDisplay, dp, "Play start-up show", 280f, 400f, 224f, 46f, new Runnable() {
+            @Override
+            public void run() {
+                startBoot(Startup.WAKE);
+            }
+        });
+        pillIn(setDisplay, dp, "Android settings", 520f, 400f, 224f, 46f, new Runnable() {
+            @Override
+            public void run() {
+                Intent i = new Intent(android.provider.Settings.ACTION_SETTINGS);
+                if (i.resolveActivity(getPackageManager()) != null) start(i);
+                else launch("com.xyauto.Settings");
+            }
+        });
+        pillHome = pillIn(setDisplay, dp, "", 760f, 400f, 224f, 46f, new Runnable() {
+            @Override
+            public void run() {
+                // without a working home screen of ours the radio would be left with none
+                if (HomeGuard.factoryOn(LauncherActivity.this) && !Setup.isHome(LauncherActivity.this)) {
+                    verText.setText("First make CTS-V the home screen: Settings, System, Set up this radio.");
+                    return;
+                }
+                HomeGuard.set(LauncherActivity.this, !HomeGuard.factoryOn(LauncherActivity.this));
+                pillHome.set("One moment", false);
+                // the label follows what Android says afterwards
+                for (int s = 3; s <= 15; s += 3) h.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        homeLabel();
+                    }
+                }, s * 1000L);
+            }
+        });
+        homeLabel();
+        verText = Ui.text(this, "CTS-V launcher " + versionName() + ". "
+                + Prefs.of(this).getString("lastBoot", ""), 13f, 400, 100, Ui.FAINT);
+        setDisplay.addView(verText, Ui.at(40f, 460f, 820f, 22f));
+        dp.add(verText);
+
+        setVehicle = new FrameLayout(this);
+        setVehicle.setVisibility(View.INVISIBLE);
+        settings.v.addView(setVehicle, Ui.full());
+        vehForm = new Controls.Form(this);
+        vehForm.group("Engine oil");
+        vehForm.value("oilReset", "Oil life", "Reset");
+        vehForm.change = new Controls.Form.Change() {
+            @Override
+            public void on(Controls.Form.Item it, int button) {
+                oilResetTap(it);
+            }
+        };
+        setVehicle.addView(vehForm, Ui.at(40f, 104f, 944f, 66f));
+        setPieces.get(1).add(vehForm);
+
+        drlForm = new Controls.Form(this);
+        drlForm.group("");
+        drlForm.seg("drl", "Daytime running lights", Drl.LABELS);
+        drlForm.find("drl").value = -1;
+        drlForm.change = new Controls.Form.Change() {
+            @Override
+            public void on(Controls.Form.Item it, int button) {
+                if (it.value >= 0 && it.value < Drl.ORDER.length) Drl.choose(Drl.ORDER[it.value]);
+                fillDrl();
+            }
+        };
+        Drl.onChange = new Runnable() {
+            @Override
+            public void run() {
+                fillDrl();
+            }
+        };
+        setVehicle.addView(drlForm, Ui.at(40f, 184f, 944f, 66f));
+        setPieces.get(1).add(drlForm);
+
+        setSystem = new FrameLayout(this);
+        setSystem.setVisibility(View.INVISIBLE);
+        settings.v.addView(setSystem, Ui.full());
+        sysL = new Controls.Form(this);
+        sysR = new Controls.Form(this);
+        sysL.group("Units");
+        sysL.seg("units", "Units", "Miles, °F", "Kilometers, °C");
+        sysL.group("Drivers");
+        sysL.value("name1", "Driver 1", "Edit");
+        sysL.value("name2", "Driver 2", "Edit");
+
+        sysL.group("Alerts");
+        Addon.get().rows(sysL);
+        sysL.sw("phoneNotify", "Phone notifications");
+        sysL.value("phone", "Phone", "Options");
+        sysL.group("First start");
+        sysL.value("setup", "Set up this radio", "Open");
+        sysR.group("The car");
+        sysR.value("conn", "Connection");
+        sysR.sw("sending", "Sending to the car");
+        sysR.sw("boxPower", "USB power");
+        sysR.value("unknown", "Messages / unknown", "Bus log");
+        sysR.value("codes", "Trouble codes", "Open");
+
+        sysR.group("Radio");
+        sysR.value("wheel", "Steering wheel buttons", "Fix");
+        sysR.sw("zlink", "Phone link (ZLink)");
+        sysR.value("version", "Launcher");
+
+        sysR.value("restart", "Head unit", "Restart");
+        Controls.Form.Change sch = new Controls.Form.Change() {
+            @Override
+            public void on(Controls.Form.Item it, int button) {
+                if (Addon.get().touched(LauncherActivity.this, it)) return;
+                if (it.id.equals("units")) setUnits(it.value != 0);
+                else if (it.id.equals("name1")) editName(1);
+                else if (it.id.equals("name2")) editName(2);
+                else if (it.id.equals("unknown")) go(buslog);
+                else if (it.id.equals("restart")) restartAsked();
+                else if (it.id.equals("setup")) openSetup();
+                else if (it.id.equals("wheel")) wheelAsked();
+                else if (it.id.equals("codes")) openCodes(settings);
+                else if (it.id.equals("zlink")) ZLink.set(LauncherActivity.this, it.value != 0);
+                else if (it.id.equals("phoneNotify")) {
+                    Prefs.of(LauncherActivity.this).edit().putBoolean("phoneNotify", it.value != 0).apply();
+                    if (it.value != 0) PhoneLink.start(LauncherActivity.this);
+                    else {
+                        PhoneLink.stop();
+                        if (notify != null) notify.close();
+                    }
+                    fillSystem();
+                } else if (it.id.equals("phone")) openPhoneOptions();
+                else if (it.id.equals("boxPower")) CarLink.switchPower(LauncherActivity.this, it.value != 0);
+                else if (it.id.equals("sending")) {
+                    Prefs.of(LauncherActivity.this).edit().putBoolean("sending", it.value != 0).apply();
+                    Sender.allow(it.value != 0);
+                }
+            }
+        };
+        sysL.change = sch;
+        sysR.change = sch;
+
+        setSystem.addView(sysL, Ui.at(40f, 104f, 452f, 400f));
+        setSystem.addView(sysR, Ui.at(532f, 104f, 452f, 400f));
+        setPieces.get(2).add(sysL);
+        setPieces.get(2).add(sysR);
+        settingsTab(0, false);
+    }
+
+    Widgets.Pill pillHome;
+
+    /** The radio's own home screen can be switched off, and on again. */
+    void homeLabel() {
+        boolean on = HomeGuard.factoryOn(this);
+        pillHome.set(on ? "Factory home: on" : "Factory home: off", on);
+    }
+
+    void settingsTab(int tab, boolean animate) {
+        setTab = tab;
+        tabDisplay.set("Display", tab == 0);
+        tabVehicle.set("Vehicle", tab == 1);
+        tabSystem.set("System", tab == 2);
+        View[] boxes = {setDisplay, setVehicle, setSystem};
+        for (int i = 0; i < boxes.length; i++) boxes[i].setVisibility(i == tab ? View.VISIBLE : View.INVISIBLE);
+        settings.pieces.clear();
+        settings.pieces.addAll(setHead);
+        settings.pieces.addAll(setPieces.get(tab));
+        if (tab == 1) {
+            fillVehicle();
+            Drl.read();
+        }
+        if (tab == 2) {
+            fillSystem();
+            wheelLabel();
+            // what is being changed right now, or waits for a restart, is not looked at
+            if (wheel == null || !(wheel.isEmpty() || wheel.equals(WheelButtons.RESTART))) WheelButtons.look(this, wheelSaid);
+        }
+        if (animate) settleViews(setPieces.get(tab), 40);
+    }
+
+    private long oilResetArmedAt;
+    private final Runnable oilResetDisarm = new Runnable() {
+        @Override
+        public void run() {
+            oilResetArmedAt = 0;
+            Controls.Form.Item it = vehForm.find("oilReset");
+            if (it != null) it.buttons = new String[]{"Reset"};
+            vehForm.invalidate();
+        }
+    };
+
+    private void oilResetTap(Controls.Form.Item it) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        h.removeCallbacks(oilResetDisarm);
+        if (oilResetArmedAt == 0 || now - oilResetArmedAt > 4000L) {
+            oilResetArmedAt = now;
+            it.buttons = new String[]{"Confirm"};
+            vehForm.invalidate();
+            h.postDelayed(oilResetDisarm, 4000L);
+            return;
+        }
+        oilResetArmedAt = 0;
+        it.buttons = new String[]{"Reset"};
+        boolean moving = Car.moving(), sent = !moving && Sender.oilLifeReset();
+        Journal.note("oil life reset " + (sent ? "sent" : "not sent: the car is moving, is not connected, or the launcher may not send now"));
+        vehForm.text("oilReset", sent ? "Reset sent" : moving ? "Only while parked" : "Car not connected");
+        vehForm.invalidate();
+    }
+
+    void fillDrl() {
+        if (drlForm == null) return;
+        int now = Drl.current(), at = -1;
+        for (int i = 0; i < Drl.ORDER.length; i++) if (Drl.ORDER[i] == now) at = i;
+        drlForm.find("drl").value = at;
+        Controls.Form.Item g = drlForm.items.get(0);
+        g.label = Drl.status;
+        drlForm.invalidate();
+    }
+
+    void fillVehicle() {
+        Car.tick(0f);
+        vehForm.text("oilReset", Float.isNaN(Car.oilLife) ? "--" : Math.round(Car.oilLife) + "%");
+        vehForm.invalidate();
+        fillDrl();
+    }
+
+    void fillSystem() {
+        sysL.set("units", Units.metric ? 1 : 0);
+        sysL.text("name1", Car.name[0]);
+        sysL.text("name2", Car.name[1]);
+        Addon.get().fill(sysL);
+        sysL.set("phoneNotify", NotifyCard.enabled(this));
+        sysL.text("phone", PhoneLink.status);
+        sysR.text("conn", CarLink.open() ? CarLink.adapter() : "Not connected");
+        sysR.set("sending", Prefs.of(this).getBoolean("sending", true));
+        sysR.set("boxPower", Prefs.of(this).getBoolean("boxPower", true));
+        sysR.set("zlink", ZLink.on(this) ? 1 : 0);
+        sysR.text("unknown", String.format(Locale.US, "%,d / %,d", BusLog.heard, BusLog.unknown()));
+        sysR.text("version", versionName());
+    }
+
+    void setUnits(boolean metric) {
+        Units.metric = metric;
+        Prefs.of(this).edit().putBoolean("metric", metric).apply();
+        applyUnits();
+    }
+
+    void applyUnits() {
+        for (int i : new int[]{1, 2, 3}) readings.unit(i, Units.distU());
+        readings.unit(4, Units.econU());
+        readings.unit(6, Units.econU());
+        readings.unit(7, Units.pressU());
+        readings.unit(8, Units.volU());
+        readings.unit(10, Units.speedU());
+        readings.unit(11, Units.tempU());
+        invalidateAll(perf.v);
+        sysL.set("units", Units.metric ? 1 : 0);
+        feed();
+    }
+
+    /** the first-start screen while it is up; it is the nameCard too, so pop-ups wait for it and a stop warning does not */
+    private Setup firstStart;
+
+    void openSetup() {
+        if (nameCard != null || booting || !built) return;
+        closeMap();
+        firstStart = new Setup(this, new Setup.Host() {
+            @Override
+            public void restart() {
+                restartNow();
+            }
+
+            @Override
+            public void closed() {
+                if (firstStart == null) return;
+                root.removeView(firstStart);
+                wheel = firstStart.wantsRestart() ? WheelButtons.RESTART : null;
+                firstStart = null;
+                nameCard = null;
+                fillSystem();
+                wheelLabel();
+                Gps.start(LauncherActivity.this);
+            }
+        });
+        nameCard = firstStart;
+        root.addView(firstStart, Ui.full());
+    }
+
+    void editName(final int d) {
+        if (nameCard != null || booting) return;
+        closeMap();
+        nameCard = new FrameLayout(this);
+        nameCard.setBackgroundColor(0xb8000000);
+        nameCard.setClickable(true);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xff0a0b0c);
+        bg.setStroke(Math.max(1, Ui.px(1f)), 0x38ffffff);
+        bg.setCornerRadius(6f * Ui.s);
+        View card = new View(this);
+        card.setBackground(bg);
+        nameCard.addView(card, Ui.at(312f, 30f, 400f, 190f));
+        TextView head = Ui.text(this, "Driver " + d, 15f, 300, 106, 0xffb9bcc0);
+        head.setGravity(Gravity.CENTER_HORIZONTAL);
+        head.setLetterSpacing(0.04f);
+        nameCard.addView(head, Ui.at(312f, 54f, 400f, 22f));
+        final android.widget.EditText et = new android.widget.EditText(this);
+        et.setText(Car.name[d - 1]);
+        et.setSelection(et.getText().length());
+        et.setSingleLine(true);
+        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 30f * Ui.s);
+        et.setTypeface(Ui.face(300, 106));
+        et.setTextColor(0xffeceef0);
+        et.setGravity(Gravity.CENTER);
+        et.setBackgroundColor(Color.TRANSPARENT);
+        et.setPadding(0, 0, 0, 0);
+        et.setIncludeFontPadding(false);
+        et.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(14)});
+
+        et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        et.setTypeface(Ui.face(300, 106));
+        et.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
+        nameCard.addView(et, Ui.at(332f, 84f, 360f, 46f));
+        View line = new View(this);
+        line.setBackgroundColor(0x4dffffff);
+        nameCard.addView(line, Ui.at(362f, 132f, 300f, 1f));
+        List<View> none = new ArrayList<View>();
+        pillIn(nameCard, none, "Save", 402f, 160f, 104f, 34f, new Runnable() {
+            @Override
+            public void run() {
+                closeName(d, et.getText().toString());
+            }
+        });
+        pillIn(nameCard, none, "Cancel", 518f, 160f, 104f, 34f, new Runnable() {
+            @Override
+            public void run() {
+                closeName(0, null);
+            }
+        });
+        et.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int action, android.view.KeyEvent ev) {
+                closeName(d, et.getText().toString());
+                return true;
+            }
+        });
+        root.addView(nameCard, Ui.full());
+        nameCard.setAlpha(0f);
+        nameCard.animate().alpha(1f).setStartDelay(0).setDuration(Ui.d(200));
+        et.requestFocus();
+
+        final View mine = nameCard;
+        h.postDelayed(new Runnable() {
+            int tries;
+
+            @Override
+            public void run() {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm == null || nameCard != mine) return;
+                et.requestFocus();
+                if (!imm.showSoftInput(et, 0) && ++tries < 8) h.postDelayed(this, 250);
+            }
+        }, 200);
+    }
+
+    void closeName(int d, String name) {
+        if (nameCard == null) return;
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(nameCard.getWindowToken(), 0);
+        if (name != null && d >= 1 && d <= 2) {
+            Car.setName(this, d, name);
+            status.setWho(initial());
+            fillSystem();
+        }
+        final View gone = nameCard;
+        nameCard = null;
+        gone.animate().alpha(0f).setStartDelay(0).setDuration(Ui.d(180)).withEndAction(new Runnable() {
+            @Override
+            public void run() {
+                root.removeView(gone);
+                immersive();
+                mapSoon();
+            }
+        });
+    }
+
+    FrameLayout appsCard;
+
+    void openPhoneOptions() {
+        if (appsCard != null || nameCard != null || booting) return;
+        closeMap();
+        appsCard = new FrameLayout(this);
+        appsCard.setBackgroundColor(0xb8000000);
+        appsCard.setClickable(true);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xff0a0b0c);
+        bg.setStroke(Math.max(1, Ui.px(1f)), 0x38ffffff);
+        bg.setCornerRadius(6f * Ui.s);
+        View card = new View(this);
+        card.setBackground(bg);
+        appsCard.addView(card, Ui.at(40f, 24f, 944f, 480f));
+        TextView head = Ui.text(this, "Phone notifications", 21f, 300, 106, 0xffe6e8ea);
+        appsCard.addView(head, Ui.at(64f, 40f, 600f, 30f));
+        final Controls.Form opts = new Controls.Form(this);
+        opts.group("Pop-ups");
+        opts.step("secs", "Pop-up time", PhoneNotes.SECS_TEXT).value = PhoneNotes.secsIndex();
+        opts.sw("notifyHideDriving", "Hide text while driving").value = PhoneNotes.hideDriving() ? 1 : 0;
+        opts.sw("notifyFavOnly", "Favorites only (messages)").value = PhoneNotes.favOnly() ? 1 : 0;
+        opts.group("Sound");
+        opts.sw("notifySound", "App sounds in the car").value = PhoneNotes.sounds() ? 1 : 0;
+        opts.sw("notifyFollowSilent", "Quiet when phone is silent").value = PhoneNotes.followSilent() ? 1 : 0;
+        opts.group("Pairing");
+        opts.value("pair", "Code for the phone app", "New").text = Wire.shown(PhoneLink.code(this));
+        opts.group("Muted and blocked");
+        opts.value("muted", "Muted", "Unmute").text = PhoneNotes.muteText();
+        java.util.ArrayList<String> bw = PhoneNotes.blockWords();
+        opts.value("block", "Blocked words", "Edit").text = bw.isEmpty() ? "None" : bw.size() + (bw.size() == 1 ? " word" : " words");
+        opts.change = new Controls.Form.Change() {
+            @Override
+            public void on(Controls.Form.Item it, int button) {
+                if (it.id.equals("secs")) PhoneNotes.setSecsIndex(it.value);
+                else if (it.id.equals("muted")) {
+                    PhoneNotes.unmuteAll();
+                    opts.text("muted", PhoneNotes.muteText());
+                } else if (it.id.equals("pair")) {
+                    PhoneLink.newCode(LauncherActivity.this);
+                    PhoneNotes.forgetAll();
+                    opts.text("pair", Wire.shown(PhoneLink.code(LauncherActivity.this)));
+                } else if (it.id.equals("block")) editBlockWords(opts);
+                else PhoneNotes.setBool(it.id, it.value != 0);
+            }
+        };
+        appsCard.addView(opts, Ui.at(64f, 84f, 420f, 400f));
+        TextView apps = Ui.text(this, "Apps", 12.5f, 300, 106, 0xff8f9296);
+        apps.setLetterSpacing(0.04f);
+        appsCard.addView(apps, Ui.at(540f, 84f, 400f, 18f));
+        java.util.TreeMap<String, String> seen = NotifyCard.seen(this);
+        if (seen.isEmpty()) {
+            TextView none = Ui.text(this, "Each app shows up here after its first notification.", 15f, 300, 106, 0xff8f9296);
+            appsCard.addView(none, Ui.at(540f, 110f, 400f, 60f));
+        } else {
+            final Controls.Form list = new Controls.Form(this);
+            for (java.util.Map.Entry<String, String> e : seen.entrySet()) {
+                String pkg = e.getValue(), name = e.getKey().substring(0, e.getKey().length() - pkg.length() - 1);
+                list.sw(pkg, name).value = NotifyCard.off(this, pkg) ? 0 : 1;
+            }
+            list.change = new Controls.Form.Change() {
+                @Override
+                public void on(Controls.Form.Item it, int button) {
+                    NotifyCard.setOff(LauncherActivity.this, it.id, it.value == 0);
+                }
+            };
+            android.widget.ScrollView sv = new android.widget.ScrollView(this);
+            sv.setVerticalScrollBarEnabled(true);
+            sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
+            list.setMinimumHeight(Ui.px(seen.size() * 38f));
+            sv.addView(list, new FrameLayout.LayoutParams(Ui.px(400f), Ui.px(seen.size() * 38f)));
+            appsCard.addView(sv, Ui.at(540f, 104f, 400f, 330f));
+        }
+        pillIn(appsCard, new ArrayList<View>(), "Done", 820f, 446f, 140f, 40f, new Runnable() {
+            @Override
+            public void run() {
+                closePhoneOptions();
+            }
+        });
+        root.addView(appsCard, Ui.full());
+        appsCard.setAlpha(0f);
+        appsCard.animate().alpha(1f).setStartDelay(0).setDuration(Ui.d(200));
+    }
+
+    void closePhoneOptions() {
+        if (appsCard == null) return;
+        final View gone = appsCard;
+        appsCard = null;
+        gone.animate().alpha(0f).setStartDelay(0).setDuration(Ui.d(180)).withEndAction(new Runnable() {
+            @Override
+            public void run() {
+                root.removeView(gone);
+                immersive();
+                mapSoon();
+                if (cur == settings && setTab == 2) fillSystem();
+            }
+        });
+    }
+
+    private FrameLayout wordsCard;
+
+    void closeWords() {
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(wordsCard.getWindowToken(), 0);
+        root.removeView(wordsCard);
+        wordsCard = null;
+        immersive();
+    }
+
+    void editBlockWords(final Controls.Form opts) {
+        if (wordsCard != null) return;
+        final FrameLayout box = new FrameLayout(this);
+        wordsCard = box;
+        box.setBackgroundColor(0xd0000000);
+        box.setClickable(true);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xff0a0b0c);
+        bg.setStroke(Math.max(1, Ui.px(1f)), 0x38ffffff);
+        bg.setCornerRadius(6f * Ui.s);
+        View card = new View(this);
+        card.setBackground(bg);
+        box.addView(card, Ui.at(212f, 30f, 600f, 200f));
+        TextView head = Ui.text(this, "Blocked words, between commas", 15f, 300, 106, 0xffb9bcc0);
+        head.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.addView(head, Ui.at(212f, 50f, 600f, 22f));
+        final android.widget.EditText et = new android.widget.EditText(this);
+        java.util.ArrayList<String> cur = PhoneNotes.blockWords();
+        StringBuilder b = new StringBuilder();
+        for (String w : cur) b.append(b.length() == 0 ? "" : ", ").append(w);
+        et.setText(b.toString());
+        et.setSelection(et.getText().length());
+        et.setSingleLine(true);
+        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 24f * Ui.s);
+        et.setTypeface(Ui.face(300, 106));
+        et.setTextColor(0xffeceef0);
+        et.setHint("code, promo, sale");
+        et.setHintTextColor(0xff5a5f66);
+        et.setBackgroundColor(Color.TRANSPARENT);
+        et.setPadding(0, 0, 0, 0);
+        et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        et.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
+        box.addView(et, Ui.at(242f, 86f, 540f, 40f));
+        View line = new View(this);
+        line.setBackgroundColor(0x4dffffff);
+        box.addView(line, Ui.at(242f, 128f, 540f, 1f));
+        final Runnable save = new Runnable() {
+            @Override
+            public void run() {
+                StringBuilder lines = new StringBuilder();
+                for (String w : et.getText().toString().split(",")) if (w.trim().length() > 0) lines.append(w.trim()).append('\n');
+                PhoneNotes.setBlockWords(lines.toString());
+                java.util.ArrayList<String> now = PhoneNotes.blockWords();
+                opts.text("block", now.isEmpty() ? "None" : now.size() + (now.size() == 1 ? " word" : " words"));
+                if (wordsCard != null) closeWords();
+            }
+        };
+        pillIn(box, new ArrayList<View>(), "Save", 452f, 168f, 120f, 36f, save);
+        et.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int action, android.view.KeyEvent ev) {
+                save.run();
+                return true;
+            }
+        });
+        root.addView(box, Ui.full());
+        et.requestFocus();
+        h.postDelayed(new Runnable() {
+            int tries;
+
+            @Override
+            public void run() {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm == null || box.getParent() == null) return;
+                et.requestFocus();
+                if (!imm.showSoftInput(et, 0) && ++tries < 8) h.postDelayed(this, 250);
+            }
+        }, 200);
+    }
+
+    Page phonePage;
+    PhoneList phoneList;
+    TextView phoneSub;
+    Widgets.Pill phoneTab;
+
+    void buildPhone() {
+        PhoneNotes.init(this);
+        phonePage = page("Phone");
+        title(phonePage, "Phone");
+        phoneSub = sub(phonePage, "");
+        tab(phonePage, "Car warnings", 588f, 156f, new Runnable() {
+            @Override
+            public void run() {
+                go(warnings);
+            }
+        });
+        tab(phonePage, "Options", 756f, 110f, new Runnable() {
+            @Override
+            public void run() {
+                openPhoneOptions();
+            }
+        });
+        tab(phonePage, "Clear all", 878f, 106f, new Runnable() {
+            @Override
+            public void run() {
+                PhoneNotes.clearAll();
+            }
+        });
+        phoneList = new PhoneList(this);
+        phoneList.tap = new PhoneList.Tap() {
+            @Override
+            public void open(PhoneNote n) {
+                notify.openMessage(n);
+            }
+
+            @Override
+            public void clear(PhoneNote n) {
+                PhoneNotes.clear(n);
+            }
+        };
+        phonePage.v.addView(phoneList, Ui.at(40f, 104f, 944f, 400f));
+        phonePage.pieces.add(phoneList);
+    }
+
+    void phoneChanged() {
+        int u = PhoneNotes.unread(), all = PhoneNotes.list.size();
+        if (status != null) status.setPhone(u);
+        if (phoneTab != null) phoneTab.set(u > 0 ? "Phone  " + u : "Phone", false);
+        if (phoneList != null) phoneList.invalidate();
+        if (phoneSub != null)
+            phoneSub.setText(all == 0 ? "Nothing today" : all + (all == 1 ? " today" : " today") + (u > 0 ? ", " + u + " unread" : "")
+                    + (PhoneNotes.muteAllNow() ? ". Muted: " + PhoneNotes.muteText() : ""));
+    }
+
+    String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    Widgets.Pill pill(Page p, String text, float x, float y, float w, final Runnable action) {
+        return pillIn(p.v, p.pieces, text, x, y, w, 46f, action);
+    }
+
+    Widgets.Pill pillIn(ViewGroup parent, List<View> pieces, String text, float x, float y, float w, float hh, final Runnable action) {
+        Widgets.Pill v = new Widgets.Pill(this, text);
+        v.setClickable(true);
+        v.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                action.run();
+            }
+        });
+        parent.addView(v, Ui.at(x, y, w, hh));
+        pieces.add(v);
+        return v;
+    }
+
+    void buildBusLog() {
+        buildCodes();
+        buslog = page("Bus log");
+        title(buslog, "Bus log");
+        logSub = sub(buslog, "");
+        tabLogNew = tab(buslog, "Not recognized", 738f, 140f, new Runnable() {
+            @Override
+            public void run() {
+                logTab(false);
+            }
+        });
+        tabLogAll = tab(buslog, "Everything", 888f, 96f, new Runnable() {
+            @Override
+            public void run() {
+                logTab(true);
+            }
+        });
+        logView = new Controls.LogView(this);
+        buslog.v.addView(logView, Ui.at(40f, 100f, 944f, 352f));
+        buslog.pieces.add(logView);
+        pillIn(buslog.v, buslog.pieces, "Save to a file", 40f, 470f, 132f, 31f, new Runnable() {
+            @Override
+            public void run() {
+                String where = BusLog.lines.isEmpty() ? null : BusLog.save(LauncherActivity.this);
+                logNote = BusLog.lines.isEmpty() ? "Nothing to save." : where == null ? "Could not write the file." : "Saved: " + where;
+                refreshLog();
+            }
+        });
+        pillIn(buslog.v, buslog.pieces, "Clear", 184f, 470f, 82f, 31f, new Runnable() {
+            @Override
+            public void run() {
+                logNote = "";
+                BusLog.clear();
+            }
+        });
+        pillRecord = pillIn(buslog.v, buslog.pieces, "", 278f, 470f, 170f, 31f, new Runnable() {
+            @Override
+            public void run() {
+                logNote = BusLog.record(LauncherActivity.this, !BusLog.recording);
+                refreshLog();
+            }
+        });
+        logTab(false);
+    }
+
+    Widgets.Pill pillRecord;
+
+    void logTab(boolean everything) {
+        logView.everything = everything;
+        tabLogNew.set("Not recognized", !everything);
+        tabLogAll.set("Everything", everything);
+        logView.invalidate();
+    }
+
+    void refreshLog() {
+        if (logView == null) return;
+        logView.invalidate();
+        pillRecord.set(BusLog.recording ? "Stop recording" : "Record everything", BusLog.recording);
+        logSub.setText(logNote.length() > 0 ? logNote
+                : BusLog.connected ? String.format(Locale.US, "%,d heard, %,d not recognized", BusLog.heard, BusLog.unknown())
+                : "Nothing heard yet. The car is not connected yet.");
+    }
+
+    void buildWarnings() {
+        warnings = page("Warnings");
+        title(warnings, "Warnings");
+        warnSub = sub(warnings, "");
+
+        tab(warnings, "Trouble codes", 828f, 156f, new Runnable() {
+            @Override
+            public void run() {
+                openCodes(warnings);
+            }
+        });
+
+        phoneTab = tab(warnings, "Phone", 656f, 156f, new Runnable() {
+            @Override
+            public void run() {
+                go(phonePage);
+            }
+        });
+        warnList = new Controls.WarnList(this);
+        warnings.v.addView(warnList, Ui.at(40f, 104f, 944f, 276f));
+        warnings.pieces.add(warnList);
+        demoBox = new FrameLayout(this);
+        warnings.v.addView(demoBox, Ui.full());
+        warnings.pieces.add(demoBox);
+        TextView demoHint = Ui.text(this, "Demo buttons, here while demo data is on. Each one brings its warning on; touch it again to take it out.",
+                12.5f, 300, 106, 0xff8f9296);
+        demoBox.addView(demoHint, Ui.at(40f, 392f, 900f, 18f));
+        pCaution = demo(0, "Caution", new Runnable() {
+            @Override
+            public void run() {
+                toggleWarn("CHANGE ENGINE OIL", "Oil life 4%");
+            }
+        });
+        pRed = demo(1, "Red banner", new Runnable() {
+            @Override
+            public void run() {
+                toggleWarn("BATTERY NOT CHARGING", "11.8 V");
+            }
+        });
+        pStop = demo(2, "Stop engine", new Runnable() {
+            @Override
+            public void run() {
+                toggleWarn("OIL PRESSURE LOW - STOP ENGINE", "6 psi");
+            }
+        });
+        demo(3, "Light banner", new Runnable() {
+            @Override
+            public void run() {
+                Warn.set("TRACTION ENGAGED", true, "");
+            }
+        });
+        pList = demo(4, "List only", new Runnable() {
+            @Override
+            public void run() {
+                toggleWarn("CHECK WASHER FLUID", "");
+            }
+        });
+        pTrunk = demo(5, "Trunk", new Runnable() {
+            @Override
+            public void run() {
+                Car.setOpen(Car.TRUNK, (Car.open & Car.TRUNK) == 0);
+                refreshDemoPills();
+            }
+        });
+        pDoor = demo(6, "Door", new Runnable() {
+            @Override
+            public void run() {
+                boolean open = (Car.open & Car.DOOR_LF) == 0;
+                Car.demoSpeed = open ? 30f : 0f;
+                feed();
+                Car.setOpen(Car.DOOR_LF, open);
+                refreshDemoPills();
+            }
+        });
+        final String[] names = {"Traction off", "Competitive", "Stability off", "Traction on"};
+        final int[] states = {Car.TC_OFF, Car.COMPETITIVE, Car.STABILITY_OFF, Car.TC_ON};
+        for (int i = 0; i < names.length; i++) {
+            final int st = states[i];
+            demo(7 + i, names[i], new Runnable() {
+                @Override
+                public void run() {
+                    Car.setTraction(st);
+                }
+            });
+        }
+        pHot = demo(11, "Hot gauges", new Runnable() {
+            @Override
+            public void run() {
+                Car.demoHot = (Car.demoHot + 1) % 4;
+                feed();
+                refreshDemoPills();
+            }
+        });
+        pDriver = demo(12, "", new Runnable() {
+            @Override
+            public void run() {
+                Car.setDriver(LauncherActivity.this, 3 - Car.driver);
+            }
+        });
+        demo(13, "Clear all", new Runnable() {
+            @Override
+            public void run() {
+                Car.demoHot = 0;
+                Car.demoSpeed = 0f;
+                Car.setOpen(Car.DOORS | Car.TRUNK, false);
+                clearWarnings();
+                feed();
+            }
+        });
+    }
+
+    Widgets.Pill demo(int n, String text, Runnable action) {
+        return pillIn(demoBox, demoPills, text, 40f + (n % 7) * 136.33f, n < 7 ? 414f : 462f, 126f, 40f, action);
+    }
+
+    static boolean isOn(String text) {
+        for (Warn.Entry e : Warn.active) if (e.text.equals(text)) return true;
+        return false;
+    }
+
+    void toggleWarn(String text, String detail) {
+        Warn.set(text, !isOn(text), detail);
+    }
+
+    void clearWarnings() {
+        Warn.clearAll();
+        Warn.cleared.clear();
+        warnChanged();
+        CarLink.again();
+    }
+
+    /** The car is there: whatever the demo showed is gone, so it cannot stand in for a real warning. */
+    static void endDemo() {
+        LauncherActivity a = now;
+        if (!Car.demo || a == null) return;
+        Car.setDemo(a, false);
+        a.clearWarnings();
+        if (a.built) a.refreshDemo();
+    }
+
+    void refreshDemoPills() {
+        if (pCaution == null) return;
+        pCaution.set("Caution", isOn("CHANGE ENGINE OIL"));
+        pRed.set("Red banner", isOn("BATTERY NOT CHARGING"));
+        pStop.set("Stop engine", isOn("OIL PRESSURE LOW - STOP ENGINE"));
+        pList.set("List only", isOn("CHECK WASHER FLUID"));
+        pTrunk.set("Trunk", (Car.open & Car.TRUNK) != 0);
+        pDoor.set("Door", (Car.open & Car.DOOR_LF) != 0);
+        pHot.set(Car.demoHot == 1 ? "Hot: trans" : Car.demoHot == 2 ? "Hot: amber" : Car.demoHot == 3 ? "Hot: red" : "Hot gauges", Car.demoHot != 0);
+        pDriver.set("Driver " + (3 - Car.driver), false);
+    }
+
+    void warnCame(Warn.Entry e) {
+        if (!built || e.kind == Warn.LIST) return;
+        if (booting) return;
+        boolean front = resumed || mapUp;
+        if (!front) {
+            if (over == null) over = new WarnOver(this);
+            if (e.kind == Warn.STOP) stopOver(e);
+            else if (over.stopOn == null) over.banner(e);
+            return;
+        }
+        if (e.text.equals(Warn.HEADLAMPS)) {
+            e.shown = true;
+            checkLamp();
+            return;
+        }
+        if (e.kind == Warn.STOP) {
+            showStopFor(e);
+            return;
+        }
+        if (stop.getVisibility() == View.VISIBLE) return;
+        e.shown = true;
+        bannerQueue.add(e);
+        if (!bannerBusy) nextBanner();
+    }
+
+    WarnOver over;
+
+    NotifyOver notify;
+
+    String notifyBlocked() {
+        if (!built || booting) return "the start-up show";
+        if (stop.getVisibility() == View.VISIBLE || (over != null && over.stopOn != null)) return "a stop-engine warning";
+        if (HeadUnit.reversing()) return "the reverse camera";
+        if (bannerBusy || (over != null && over.busy())) return "a car warning";
+        String extra = Addon.get().showing();
+        if (extra != null) return extra;
+        if (mode != null && mode.active()) return "a show";
+        return null;
+    }
+
+    void stopOver(final Warn.Entry e) {
+        if (e.shown || !Warn.active.contains(e)) return;
+        if (resumed || mapUp) {
+            h.post(pendingStop);
+            return;
+        }
+        if (HeadUnit.reversing()) {
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    stopOver(e);
+                }
+            }, 1000);
+            return;
+        }
+        Addon.get().hide();
+        String[] w = stopWords(e);
+        over.stop(e, w[0], w[1], w[2], w[3], w[4]);
+    }
+
+    void warnChanged() {
+        if (!built) return;
+        status.setDot(Warn.worst());
+        warnList.invalidate();
+        int n = Warn.active.size();
+        warnSub.setText(n == 0 ? "No warnings right now" : n + " on now");
+        refreshDemoPills();
+        if (stopEntry != null && !Warn.active.contains(stopEntry)) hideStop();
+        if (over != null && over.stopOn != null && !Warn.active.contains(over.stopOn)) over.endStop();
+        checkLamp();
+    }
+
+    void showStopFor(Warn.Entry e) {
+        Addon.get().hide();
+        // two at once: the one this pushes aside comes back when this one is dismissed
+        if (stopEntry != null && stopEntry != e) stopEntry.shown = false;
+        e.shown = true;
+        String[] w = stopWords(e);
+        showStop(w[0], w[1], w[2], w[3], w[4]);
+        stopEntry = e;
+    }
+
+    static String[] stopWords(Warn.Entry e) {
+        String l1 = e.text, l2 = "";
+        int cut = e.text.indexOf(" - ");
+        if (cut > 0) {
+            l1 = e.text.substring(0, cut);
+            l2 = e.text.substring(cut + 3);
+        }
+        String value = e.detail, unit = "";
+        int sp = e.detail.indexOf(' ');
+        if (sp > 0) {
+            value = e.detail.substring(0, sp);
+            unit = e.detail.substring(sp + 1);
+        }
+        return new String[]{l1, l2, value, unit, value.length() == 0 ? "" : e.text.startsWith("OIL") ? "Oil pressure" : "Coolant"};
+    }
+
+    void nextBanner() {
+        while (!bannerQueue.isEmpty()) {
+            Warn.Entry e = bannerQueue.remove(0);
+            if (e.kind != Warn.LIGHT && !Warn.active.contains(e)) continue;
+            showBanner(e.kind == Warn.RED ? Widgets.Banner.RED : e.kind == Warn.LIGHT ? Widgets.Banner.LIGHT : Widgets.Banner.AMBER,
+                    e.text, e.detail, e.kind == Warn.LIGHT ? 4000 : 3000);
+            return;
+        }
+        bannerBusy = false;
+        if (mapUp) mapTell("inset", 0);
+    }
+
+    static final String[] PART = {"lf", "rf", "lr", "rr", "trunk"}, DOOR = {"Driver", "Passenger", "Rear left", "Rear right"};
+
+    void checkOpen() {
+        if (!built) return;
+        int open = Car.open;
+        openAcked &= open;
+        boolean moving = Car.speedNow() >= 5f;
+        boolean front = (resumed || mapUp) && !booting && stop.getVisibility() != View.VISIBLE && nameCard == null;
+        int want = !front ? 0 : (openShown & open) | (((open & Car.TRUNK) | (moving ? open & Car.DOORS : 0)) & ~openAcked);
+        if (want == openShown) return;
+        int came = want & ~openShown;
+        if (came != 0) openNewest = Integer.highestOneBit(came);
+        if ((openNewest & want) == 0) openNewest = Integer.highestOneBit(want);
+        boolean was = openShown != 0;
+        openShown = want;
+        if (want == 0) {
+            hideOpen();
+            return;
+        }
+        int doors = want & Car.DOORS, n = Integer.bitCount(doors);
+        boolean trunk = (want & Car.TRUNK) != 0;
+        StringBuilder who = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            if ((doors & (1 << i)) != 0) who.append(who.length() > 0 ? ", " : "").append(DOOR[i]);
+        }
+        if (trunk && n > 0) who.append(", and the trunk");
+
+        boolean one = Integer.bitCount(want) == 1;
+        String pic = one ? PART[Integer.numberOfTrailingZeros(want)] : String.format(Locale.US, "m%02d", want);
+        openCard.set(this, pic, n == 0 ? "Trunk open" : n == 1 ? "Door open" : "Doors open", who.toString(), 0f, 0f);
+        if (!was) {
+            closeMap();
+            openCard.animate().cancel();
+            openCard.setAlpha(0f);
+            openCard.setVisibility(View.VISIBLE);
+            openCard.animate().alpha(1f).setStartDelay(0).setDuration(Ui.d(250)).withLayer();
+        }
+    }
+
+    void okOpen() {
+        openAcked |= openShown;
+        openShown = 0;
+        hideOpen();
+    }
+
+    void hideOpen() {
+        openCard.animate().cancel();
+        openCard.animate().alpha(0f).setStartDelay(0).setDuration(Ui.d(220)).withLayer().withEndAction(new Runnable() {
+            @Override
+            public void run() {
+                if (openShown != 0) return;
+                openCard.setVisibility(View.INVISIBLE);
+                openCard.drop();
+                mapSoon();
+            }
+        });
+    }
+
+    void checkLamp() {
+        if (!built) return;
+        boolean on = Warn.on(Warn.HEADLAMPS);
+        if (!on) lampAcked = false;
+        boolean front = (resumed || mapUp) && !booting && stop.getVisibility() != View.VISIBLE && nameCard == null;
+        boolean want = on && !lampAcked && front;
+        if (want == lampShown) return;
+        lampShown = want;
+        lampCard.animate().cancel();
+        if (want) {
+            lampCard.set(this, "headlamps", "Headlamps suggested", "Turn on the headlamps", 0f, 0f);
+            closeMap();
+            lampCard.setAlpha(0f);
+            lampCard.setVisibility(View.VISIBLE);
+            lampCard.animate().alpha(1f).setStartDelay(0).setDuration(Ui.d(250)).withLayer();
+            return;
+        }
+        lampCard.animate().alpha(0f).setStartDelay(0).setDuration(Ui.d(220)).withLayer().withEndAction(new Runnable() {
+            @Override
+            public void run() {
+                if (lampShown) return;
+                lampCard.setVisibility(View.INVISIBLE);
+                lampCard.drop();
+                mapSoon();
+            }
+        });
+    }
+
+    void driverChanged(int d) {
+        Sender.radio(Sound.all());
+        Theme.load(this);
+        if (!built) return;
+        invalidateAll(root);
+        status.setWho(initial());
+        fillSound();
+        fillVehicle();
+        fillSystem();
+        refreshDemoPills();
+        boolean front = (resumed || mapUp) && !booting && stop.getVisibility() != View.VISIBLE && nameCard == null;
+        if (!front) {
+            if (mapUp) {
+                closeMap();
+                mapSoon();
+            }
+            return;
+        }
+        closeMap();
+        driverCard.who = "Driver " + d;
+        driverCard.name = Car.driverName();
+        driverCard.invalidate();
+        driverCard.animate().cancel();
+        if (driverCard.getVisibility() != View.VISIBLE) driverCard.setAlpha(0f);
+        driverCard.setVisibility(View.VISIBLE);
+        driverCard.animate().alpha(1f).setStartDelay(0).setDuration(Ui.d(250)).withLayer();
+
+        final int token = ++driverToken;
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (token != driverToken) return;
+                driverCard.animate().alpha(0f).setStartDelay(0).setDuration(Ui.d(350)).withLayer();
+            }
+        }, 250 + 3000);
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (token != driverToken) return;
+                driverCard.setVisibility(View.INVISIBLE);
+                mapSoon();
+            }
+        }, 250 + 3000 + 400);
+    }
+
+    int driverToken;
+
+    void refreshDemo() {
+        refreshNotes();
+        pillDemo.set(Car.demo ? "Demo data: on" : "Demo data: off", Car.demo);
+        warnChanged();
+        refreshLog();
+        fillSystem();
+        feed();
+    }
+
+    void refreshNotes() {
+        boolean box = CarLink.open();
+        // made-up warnings must never mix with the car's own
+        demoBox.setVisibility(Car.demoNow() ? View.VISIBLE : View.INVISIBLE);
+        String tag = box ? "" : Car.demo ? "Demo data. The car is not connected yet." : "No data. The car is not connected yet.";
+        if (!tag.contentEquals(demoTagPerf.getText())) demoTagPerf.setText(tag);
+        readings.setNote(box ? "" : Car.demo ? "Demo data" : "No data yet");
+    }
+
+    void setLook(int step) {
+        if (!Look.set(this, step)) return;
+        lookForm.set("bg", Look.step);
+        invalidateAll(root);
+    }
+
+    void setTheme(Theme th) {
+        Theme.set(this, th);
+        invalidateAll(root);
+        if (mapUp) {
+            closeMap();
+            mapSoon();
+        }
+    }
+
+    void invalidateAll(View v) {
+        v.invalidate();
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) invalidateAll(g.getChildAt(i));
+        }
+    }
+
+    final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            if (!resumed && !(mapUp && started)) return;
+            wakeLook("the clocks", 0);
+            if (built) feed();
+            h.removeCallbacks(this);
+            boolean lively = cur == perf && !booting;
+            h.postDelayed(this, lively ? 100 : 1000);
+        }
+    };
+
+    static String deg(float v) {
+        return Float.isNaN(v) ? "--" : Math.round(Units.temp(v)) + "°";
+    }
+
+    static String g(float v) {
+        return v > 0.004f ? String.format(Locale.US, "%.2f g", v) : "--";
+    }
+
+    void feed() {
+        Car.tick((SystemClock.uptimeMillis() - shownAt) / 1000f);
+
+        checkOpen();
+        checkLamp();
+        if (cur == phonePage) phoneList.invalidate();
+        Date now = new Date();
+        String time = new SimpleDateFormat("h:mm", Locale.US).format(now);
+
+        if (status.set(time, Car.demoNow() || Float.isNaN(Car.outsideF) ? "--°" : deg(Car.outsideF))) np.invalidate();
+        if (cur == perf) {
+            arcOil.set(Car.oilPsi);
+            arcCool.set(Car.coolantF);
+
+            float minNow = Float.isNaN(Car.rpm) || Car.rpm < 400f ? 0f : OilWatch.least(Car.rpm);
+            arcOil.zones(Float.NaN, Float.NaN, minNow > 0f ? 0f : Float.NaN, minNow);
+            int hotBatt = Car.tone(Car.level(Car.BATTERY, Car.batteryV), 0);
+            perfIntake.setText(Float.isNaN(Car.intakeF) ? "--" : deg(Car.intakeF));
+            perfBatt.setText(Float.isNaN(Car.batteryV) ? "--" : String.format(Locale.US, "%.1f V", Car.batteryV));
+            perfBatt.setTextColor(hotBatt != 0 ? hotBatt : 0xffffffff);
+            perfLat.setText(Float.isNaN(Car.lateralG) ? "--" : String.format(Locale.US, "%.2f g", Math.abs(Car.lateralG)));
+            int worst = Math.max(Car.level(Car.OIL, Car.oilPsi), Math.max(Car.level(Car.COOLANT, Car.coolantF), Car.level(Car.BATTERY, Car.batteryV)));
+            boolean known = !Float.isNaN(Car.oilPsi) && !Float.isNaN(Car.coolantF) && !Float.isNaN(Car.batteryV);
+            String st = worst == 2 ? "CHECK GAUGES" : worst == 1 ? "WATCH GAUGES" : known ? "ALL SYSTEMS NORMAL" : "WAITING FOR THE ENGINE";
+            perfLine.setText(st + "   ·   OUTSIDE " + (Float.isNaN(Car.outsideF) ? "--" : deg(Car.outsideF)) + "   ·   OIL LIFE "
+                    + (Float.isNaN(Car.oilLife) ? "--" : Math.round(Car.oilLife) + "%"));
+            perfLine.setTextColor(worst == 2 ? Car.HOT_RED : worst == 1 ? Car.HOT_AMBER : 0xff8d96a0);
+        }
+        if (cur == vehicle) {
+            readings.set(0, num(Car.fuelPct, "%.0f"));
+            readings.set(1, num(Units.dist(Car.tripAMi), "%,.1f"));
+            readings.set(2, num(Units.dist(Car.rangeMi), "%.0f"));
+            readings.set(3, num(Units.dist(Car.tripBMi), "%,.1f"));
+            readings.set(4, num(Units.econ(Car.mpgAvg), "%.1f"));
+            readings.set(5, num(Car.oilLife, "%.0f"));
+            readings.set(6, num(Units.econ(Car.mpgInst), "%.1f"));
+            readings.set(7, num(Units.press(Car.oilPsi), "%.0f"));
+            readings.color(7, Car.tone(Car.level(Car.OIL, Car.oilPsi), 0));
+            readings.set(8, num(Units.vol(Car.fuelUsedGal), "%.1f"));
+            readings.set(9, num(Car.batteryV, "%.1f"));
+            readings.color(9, Car.tone(Car.level(Car.BATTERY, Car.batteryV), 0));
+            readings.set(10, num(Units.speed(Car.avgSpeedMph), "%.0f"));
+            readings.set(11, num(Units.temp(Car.outsideF), "%.0f"));
+        }
+    }
+
+    static String num(float v, String format) {
+        return Float.isNaN(v) ? "--" : String.format(Locale.US, format, v);
+    }
+
+    void go(final Page p) {
+        if (p == cur || booting) return;
+        final Page old = cur;
+        cur = p;
+        shownAt = SystemClock.uptimeMillis();
+        if (old == map) closeMap();
+        if (old == map || p == map) showTag(p != map);
+        if (old == apps && hideEdit) setHideEdit(false);
+        if (p == settings) settingsTab(setTab, false);
+        if (p == sound) fillSound();
+        if (p == buslog) {
+            logNote = "";
+            refreshLog();
+        }
+        if (p == home) {
+            h.removeCallbacks(mapWarm);
+            h.postDelayed(mapWarm, 1500);
+        }
+
+        np.setQuiet(p == map && !mapFull);
+        if (p == map) {
+            mapFrame.setFull(mapFull);
+            mapCard.setVisibility(mapFull ? View.INVISIBLE : View.VISIBLE);
+
+            h.removeCallbacks(mapOpener);
+            h.postDelayed(mapOpener, 30);
+        }
+        if (old != null) {
+            old.v.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setStartDelay(0).setDuration(Ui.d(200)).withLayer()
+                    .withEndAction(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (cur != old) old.v.setVisibility(View.INVISIBLE);
+                            old.v.setScaleX(1f);
+                            old.v.setScaleY(1f);
+                        }
+                    });
+        }
+        feed();
+        p.v.animate().cancel();
+        p.v.setAlpha(1f);
+        p.v.setScaleX(1f);
+        p.v.setScaleY(1f);
+        p.v.setVisibility(View.VISIBLE);
+        settle(p, 120);
+        dock.setActive(p.dock);
+        if (p == perf) {
+            if (!keyOnSwept && SystemClock.elapsedRealtime() - keyOnAt < 90000L) sweepArcs();
+            else growRings();
+        }
+        tick.run();
+    }
+
+    void settle(Page p, int firstDelay) {
+        settleViews(p.pieces, firstDelay);
+    }
+
+    void settleViews(List<View> pieces, int firstDelay) {
+        for (int i = 0; i < pieces.size(); i++) {
+            View v = pieces.get(i);
+            v.animate().cancel();
+            v.setAlpha(0f);
+            v.setTranslationY(14f * Ui.s);
+            v.animate().alpha(1f).translationY(0f).setStartDelay(Ui.d(firstDelay + Math.min(i, 9) * 45)).setDuration(Ui.d(420))
+                    .setInterpolator(dec).withLayer();
+        }
+    }
+
+    void launch(String... pkgs) {
+        Intent i = null;
+        for (int k = 0; k < pkgs.length && i == null; k++) i = getPackageManager().getLaunchIntentForPackage(pkgs[k]);
+        if (i == null) {
+            Toast.makeText(this, "That app is not on this unit", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        start(i);
+    }
+
+    static final String[] UNIT_REMEMBERS = {"com.acloud.stub.cdplay", "com.acloud.stub.localmusic", "com.acloud.stub.localradio",
+            "com.acloud.stub.extradio", "com.android.fmradio", "com.acloud.stub.newonlinemusic", "com.autochips.avin"};
+
+    static boolean unitRemembers(android.content.ComponentName cn) {
+        if (cn == null) return false;
+        String s = cn.flattenToShortString();
+        for (String p : UNIT_REMEMBERS) if (s.contains(p)) return true;
+        return false;
+    }
+
+    void start(Intent i) {
+        try {
+            if (unitRemembers(i.getComponent())) i = new Intent(Intent.ACTION_MAIN).setComponent(i.getComponent());
+            else i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        } catch (Exception e) {
+            Journal.warn("start " + i, e);
+            Toast.makeText(this, "Could not open that app", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    void showHomeNow() {
+        cur = home;
+        home.v.setVisibility(View.VISIBLE);
+        home.v.setAlpha(1f);
+        dock.setAlpha(1f);
+        status.setAlpha(1f);
+        dock.setActive(0);
+        refreshDemo();
+    }
+
+    void wakeLook(String why, long dark) {
+        long e = SystemClock.elapsedRealtime(), u = SystemClock.uptimeMillis();
+        long asleep = wakeE >= 0 ? (e - wakeE) - (u - wakeU) : 0;
+        wakeE = e;
+        wakeU = u;
+        if (asleep >= 1000L && asleep < WAKE_OFF_MS) wakeKeep();
+        long off = Math.max(asleep, dark);
+        if (off >= WAKE_OFF_MS && e - wokeAt >= WAKE_AGAIN_MS) {
+            wokeAt = e;
+            wakeKeep();
+            // only after a real sleep: a screen that was just dark may have music playing
+            if (asleep >= WAKE_OFF_MS) {
+                SteadyAudio.woke(this);
+                PhoneLink.woke();
+                Sender.newKey();
+                PhoneNotes.muteKeyOff = false;
+            }
+            Clock.check(this, "wake");
+            CarLink.power(this, true, "wake");
+            Journal.debug("wake: the unit was off " + off / 1000 + " s (asleep " + asleep / 1000 + " s, screen dark " + dark / 1000
+                    + " s; seen by: " + why + "), launcher " + (resumed ? "in front" : "not in front"));
+            if (resumed && built) wakeShow(why);
+            else wakeOwedAt = e;
+        } else if (wakeOwedAt >= 0 && resumed && built) {
+            long owed = wakeOwedAt;
+            wakeOwedAt = -1;
+            if (e - owed <= WAKE_OWED_MS) wakeShow(why);
+            else Journal.debug("wake: no start-up show, the launcher came to the front " + (e - owed) / 1000 + " s after the wake");
+        }
+    }
+
+    void wakeKeep() {
+        wakeE = SystemClock.elapsedRealtime();
+        wakeU = SystemClock.uptimeMillis();
+        Prefs.of(this).edit().putLong("wakeE", wakeE).putLong("wakeU", wakeU).putLong("wakeSlept", wakeE - wakeU)
+                .putInt("wakeBoot", boots()).apply();
+    }
+
+    private int boots() {
+        int boots = android.provider.Settings.Global.getInt(getContentResolver(), "boot_count", -1);
+        return boots >= 0 ? boots : (int) ((System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 120000L);
+    }
+
+    private boolean wakeAtStart() {
+        android.content.SharedPreferences sp = Prefs.of(this);
+        long e = SystemClock.elapsedRealtime(), u = SystemClock.uptimeMillis();
+        long se = sp.getLong("wakeE", -1), su = sp.getLong("wakeU", -1), seen = sp.getLong("wakeSlept", -1);
+        long total = e - u;
+        wakeKeep();
+        if (se < 0 || su < 0 || seen < 0 || se > e || su > u || seen > total) return false;
+        long asleep = total - seen;
+        if (asleep < WAKE_OFF_MS) return false;
+        wokeAt = e;
+        SteadyAudio.woke(this);
+        String no = wakeNo();
+        Journal.debug("wake: the launcher was started, the unit had been asleep " + asleep / 1000 + " s since it was last on the glass"
+                + (no == null ? ": the start-up show" : ": no start-up show, " + no));
+        if (no == null) h.postDelayed(wakeWatch, 100);
+        return no == null;
+    }
+
+    private String wakeNo() {
+        if (!Prefs.of(this).getBoolean("wakeshow", false)) return "it is switched off (wakeshow, off unless switched on)";
+        if (startup != null || booting) return "a start-up is playing already";
+        if (HeadUnit.reversing()) return "the reverse camera has the screen";
+        if (stopOwed()) return "a stop warning has the screen";
+        return null;
+    }
+
+    private boolean stopOwed() {
+        if (!built) return false;
+        if (stop.getVisibility() == View.VISIBLE) return true;
+        for (Warn.Entry en : Warn.active) if (en.kind == Warn.STOP && !en.shown) return true;
+        return false;
+    }
+
+    void wakeShow(String why) {
+        String no = wakeNo();
+        if (no != null) {
+            Journal.debug("wake: no start-up show, " + no);
+            return;
+        }
+        Journal.debug("wake: the start-up show (" + why + ")");
+        startBoot(Startup.WAKE);
+        h.removeCallbacks(wakeWatch);
+        h.postDelayed(wakeWatch, 100);
+    }
+
+    final Runnable wakeWatch = new Runnable() {
+        @Override
+        public void run() {
+            if (startup == null || !startup.wake()) return;
+            boolean camera = HeadUnit.reversing();
+            if (camera || stopOwed()) {
+                Journal.debug("wake: " + (camera ? "the reverse camera came up" : "a stop warning came on") + ", the show is gone");
+                startup.end();
+                if (built) h.post(pendingStop);
+                return;
+            }
+            h.postDelayed(this, 100);
+        }
+    };
+
+    void startBoot(int how) {
+        if (startup != null) return;
+        if (mode.active()) {
+            mode.cancel();
+            showTag(false);
+        }
+        closeMap();
+        np.setQuiet(false);
+        play(how);
+        h.removeCallbacks(wakeWatch);
+        h.postDelayed(wakeWatch, 100);
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                for (Page p : pages) {
+                    if (p == home) continue;
+                    p.v.animate().cancel();
+                    p.v.setVisibility(View.INVISIBLE);
+                }
+                showHomeNow();
+                park();
+            }
+        }, 450);
+    }
+
+    void park() {
+        if (startup == null) return;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View v = root.getChildAt(i);
+            if (v != startup && v.getVisibility() == View.VISIBLE) {
+                parked.add(v);
+                v.setVisibility(View.INVISIBLE);
+            }
+        }
+    }
+
+    void play(int mode) {
+        booting = true;
+        startup = new Startup(this, mode, new Startup.Events() {
+            @Override
+            public void asked() {
+                if (setup != null) setup.run();
+            }
+
+            @Override
+            public void gone() {
+                if (setup != null) setup.run();
+            }
+
+            @Override
+            public void home() {
+                if (!built) return;
+                for (View v : parked) v.setVisibility(View.VISIBLE);
+                parked.clear();
+                settle(home, 0);
+                dock.setActive(0);
+            }
+
+            @Override
+            public void done(String note) {
+                root.removeView(startup);
+                startup = null;
+                for (View v : parked) v.setVisibility(View.VISIBLE);
+                parked.clear();
+                booting = false;
+                shownAt = SystemClock.uptimeMillis();
+                if (built) np.start();
+                if (built) h.post(pendingStop);
+
+                CarLink.start(LauncherActivity.this);
+                h.postDelayed(mapWarm, 6000);
+                h.postDelayed(afterStart, 3000);
+                if (Setup.needed(LauncherActivity.this)) openSetup();
+                if (note.length() > 0) {
+                    String line = "Last start-up: " + note + ".";
+                    Prefs.of(LauncherActivity.this).edit().putString("lastBoot", line).apply();
+                    if (verText != null) verText.setText("CTS-V launcher " + versionName() + ". " + line);
+                }
+                tick.run();
+            }
+        });
+        root.addView(startup, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+    }
+
+    void traction(int to) {
+        if (!built) return;
+
+        boolean free = (resumed || mapUp) && !booting && stop.getVisibility() != View.VISIBLE;
+        if (to != Car.TC_ON && free) {
+            closeMap();
+            mode.show(to);
+            return;
+        }
+
+        if (to != Car.TC_ON && !booting && stop.getVisibility() != View.VISIBLE) {
+            if (!HeadUnit.reversing() && (over == null || over.stopOn == null)) tractionOverApps(to);
+            modeTag.set(Car.traction);
+            if (cur != map) modeTag.setAlpha(1f);
+            return;
+        }
+        if (overMode != null && overMode.active() && to == Car.TC_ON) {
+            overMode.leave();
+            showTag(true);
+            return;
+        }
+        if (mode.active() && to == Car.TC_ON) {
+            mode.leave();
+            return;
+        }
+        if (mode.active()) mode.cancel();
+        showTag(true);
+    }
+
+    ModeScreen overMode;
+    FrameLayout overWin;
+
+    void tractionOverApps(int to) {
+        try {
+            if (overMode != null && overMode.active() && overWin != null && overWin.getParent() != null) {
+                overMode.show(to);
+                Journal.debug("mode screen over another app: " + to + " (swap)");
+                return;
+            }
+
+            removeOverApps();
+            final FrameLayout win = new FrameLayout(this) {
+                @Override
+                public boolean onTouchEvent(android.view.MotionEvent e) {
+                    return true;
+                }
+            };
+            final ModeScreen ms = new ModeScreen(this, new ModeScreen.Host() {
+                @Override
+                public void covered(int state) {
+                }
+
+                @Override
+                public void tag(int state) {
+                }
+
+                @Override
+                public void ended() {
+                    removeOverApps(win);
+                }
+            });
+            win.addView(ms, Ui.full());
+            overWin = win;
+            overMode = ms;
+
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (ms.active()) ms.cancel();
+                    removeOverApps(win);
+                }
+            }, 20000);
+            if (overWin.getParent() == null) {
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,
+                        WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_FULLSCREEN
+                                | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                        android.graphics.PixelFormat.TRANSLUCENT);
+                lp.gravity = Gravity.TOP | Gravity.START;
+                lp.windowAnimations = 0;
+                lp.setTitle("CTS-V traction mode");
+                overWin.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                ((WindowManager) getSystemService(WINDOW_SERVICE)).addView(overWin, lp);
+            }
+            overMode.show(to);
+            Journal.debug("mode screen over another app: " + to);
+        } catch (Throwable t) {
+            Journal.warn("mode screen over another app: " + t);
+            removeOverApps();
+        }
+    }
+
+    void removeOverApps() {
+        removeOverApps(overWin);
+    }
+
+    void removeOverApps(FrameLayout w) {
+        try {
+            if (w != null && w.getParent() != null) ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(w);
+        } catch (Throwable t) {
+            Journal.warn("mode screen window: " + t);
+        }
+    }
+
+    void showTag(boolean fade) {
+        final int st = Car.traction;
+        modeTag.animate().cancel();
+        if (cur == map) {
+            modeTag.setAlpha(0f);
+            modeTag.set(st);
+            return;
+        }
+        if (st == Car.TC_ON) {
+            if (!fade || modeTag.getAlpha() == 0f) {
+                modeTag.setAlpha(0f);
+                modeTag.set(st);
+                return;
+            }
+            modeTag.animate().alpha(0f).setStartDelay(0).setDuration(Ui.d(250)).withEndAction(new Runnable() {
+                @Override
+                public void run() {
+                    modeTag.set(Car.traction);
+                }
+            });
+            return;
+        }
+        if (modeTag.state != st) {
+            if (fade && modeTag.getAlpha() > 0f && modeTag.state != Car.TC_ON) {
+                modeTag.animate().alpha(0f).setStartDelay(0).setDuration(Ui.d(150)).withEndAction(new Runnable() {
+                    @Override
+                    public void run() {
+                        modeTag.set(Car.traction);
+                        if (Car.traction != Car.TC_ON) modeTag.animate().alpha(1f).setStartDelay(0).setDuration(Ui.d(350));
+                    }
+                });
+                return;
+            }
+            modeTag.setAlpha(0f);
+            modeTag.set(st);
+        }
+        if (fade) modeTag.animate().alpha(1f).setStartDelay(0).setDuration(Ui.d(500));
+        else modeTag.setAlpha(1f);
+    }
+
+    void showBanner(int kind, String title, String detail, final int holdMs) {
+        bannerBusy = true;
+
+        if (mapUp) mapTell("inset", Ui.px(MapPage.BANNER));
+        banner.kind = kind;
+        banner.title = title;
+        banner.detail = detail == null ? "" : detail;
+        banner.invalidate();
+        banner.animate().cancel();
+        banner.setVisibility(View.VISIBLE);
+        banner.setTranslationY(-92f * Ui.s);
+        banner.setAlpha(1f);
+        banner.animate().translationY(0f).setStartDelay(0).setDuration(Ui.d(400)).setInterpolator(dec).withLayer();
+
+        final int token = ++bannerToken;
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (token != bannerToken) return;
+                banner.animate().translationY(-92f * Ui.s).setStartDelay(0).setDuration(Ui.d(400)).withLayer();
+            }
+        }, 400 + holdMs);
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (token != bannerToken) return;
+                banner.setVisibility(View.INVISIBLE);
+                nextBanner();
+            }
+        }, 900 + holdMs);
+    }
+
+    int bannerToken;
+
+    void showStop(String l1, String l2, String value, String unit, String name) {
+        Addon.get().hide();
+        closeMap();
+        if (mode.active()) {
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (mode.active() && stop.getVisibility() == View.VISIBLE) {
+                        mode.cancel();
+                        showTag(false);
+                    }
+                }
+            }, 520);
+        }
+        stopEntry = null;
+        bannerQueue.clear();
+        stop.line1 = l1;
+        stop.line2 = l2;
+        stop.value = value;
+        stop.unit = unit;
+        stop.name = name;
+        // over whatever was opened after it: the name, the phone options, the blocked words
+        stop.bringToFront();
+        stop.animate().cancel();
+        stop.setAlpha(0f);
+        stop.setVisibility(View.VISIBLE);
+        stop.animate().alpha(1f).setStartDelay(0).setDuration(Ui.d(500)).withLayer();
+        if (stopAnim != null) stopAnim.cancel();
+        final long t0 = SystemClock.uptimeMillis();
+        stopAnim = ValueAnimator.ofFloat(0f, 1f);
+        stopAnim.setDuration(Ui.d(1000));
+        stopAnim.setRepeatCount(ValueAnimator.INFINITE);
+        stopAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                float t = (SystemClock.uptimeMillis() - t0) / 1000f;
+                stop.setPulse(0.5f + 0.5f * (float) Math.sin(t * 5.2f));
+            }
+        });
+        stopAnim.start();
+    }
+
+    void hideStop() {
+        stopEntry = null;
+        if (stopAnim != null) stopAnim.cancel();
+        stop.animate().alpha(0f).setStartDelay(0).setDuration(Ui.d(350)).withLayer().withEndAction(new Runnable() {
+            @Override
+            public void run() {
+                stop.setVisibility(View.INVISIBLE);
+                mapSoon();
+                // another one may have come while this one had the screen
+                pendingStop.run();
+            }
+        });
+    }
+}

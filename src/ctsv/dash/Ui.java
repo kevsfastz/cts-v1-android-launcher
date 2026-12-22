@@ -1,0 +1,160 @@
+package ctsv.dash;
+
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.content.Context;
+import android.content.res.AssetManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.Typeface;
+import android.util.Log;
+import android.util.TypedValue;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import java.util.HashMap;
+
+/** Sizes, fonts, colors and pictures. All pages are drawn for 1024 x 600 and scaled. */
+final class Ui {
+    static final String TAG = "CTSV";
+    static final int WHITE = 0xffffffff, TEXT = 0xffe9ebed, SOFT = 0xffcbcdd0, DIM = 0xff909396, FAINT = 0xff84878b;
+    static final int RED = 0xffff3b46, AMBER = 0xfff5a800;
+
+    static float s = 1f, ox, oy;
+    static int W = 1024, H = 600;
+
+    static float durScale = 1f;
+    private static AssetManager am;
+    private static final HashMap<String, Typeface> FACES = new HashMap<String, Typeface>();
+    private static final HashMap<String, Bitmap> BITMAPS = new HashMap<String, Bitmap>();
+
+    private Ui() {
+    }
+
+    static void init(Activity a, int w, int h) {
+        am = a.getAssets();
+        W = w;
+        H = h;
+        s = Math.min(w / 1024f, h / 600f);
+        ox = (w - 1024 * s) / 2f;
+        oy = (h - 600 * s) / 2f;
+        try {
+            durScale = (Float) ValueAnimator.class.getMethod("getDurationScale").invoke(null);
+        } catch (Throwable t) {
+            durScale = 1f;
+        }
+        if (durScale <= 0f) durScale = 1f;
+    }
+
+    static long d(long ms) {
+        return Math.round(ms / durScale);
+    }
+
+    static Typeface face(int wght, int wdth) {
+        String k = wght + "/" + wdth;
+        Typeface t = FACES.get(k);
+        if (t == null) {
+            try {
+                t = new Typeface.Builder(am, "saira.ttf").setFontVariationSettings("'wght' " + wght + ", 'wdth' " + wdth).build();
+            } catch (Throwable e) {
+                t = Typeface.DEFAULT;
+            }
+            FACES.put(k, t);
+        }
+        return t;
+    }
+
+    static Bitmap bmp(String name) {
+        Bitmap b = BITMAPS.get(name);
+        if (b == null) {
+            try {
+                b = BitmapFactory.decodeStream(am.open(name));
+            } catch (Exception e) {
+                Journal.warn("asset " + name, e);
+                b = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            }
+            BITMAPS.put(name, b);
+        }
+        return b;
+    }
+
+    static int px(float v) {
+        return Math.round(v * s);
+    }
+
+    static FrameLayout.LayoutParams at(float x, float y, float w, float h) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(w), px(h));
+        lp.leftMargin = Math.round(ox + x * s);
+        lp.topMargin = Math.round(oy + y * s);
+        return lp;
+    }
+
+    static FrameLayout.LayoutParams full() {
+        return new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+    }
+
+    static TextView text(Context c, String t, float size, int wght, int wdth, int color) {
+        TextView v = new TextView(c);
+        v.setText(t);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * s);
+        v.setTypeface(face(wght, wdth));
+        v.setTextColor(color);
+        v.setIncludeFontPadding(false);
+        return v;
+    }
+
+    static Paint paint(float size, int wght, int wdth, int color, Paint.Align align) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        p.setTextSize(size);
+        p.setTypeface(face(wght, wdth));
+        p.setColor(color);
+        p.setTextAlign(align);
+        return p;
+    }
+
+    static Paint stroke(float width, int color) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(width);
+        p.setColor(color);
+        return p;
+    }
+
+    static float base(Paint p, float top, float lineHeight) {
+        Paint.FontMetrics fm = p.getFontMetrics();
+        float content = fm.descent - fm.ascent;
+        float lh = lineHeight > 0 ? lineHeight : content + fm.leading;
+        return top + (lh - content) / 2f - fm.ascent;
+    }
+
+    static int alpha(int color, float a) {
+        int v = Math.max(0, Math.min(255, Math.round(a * 255)));
+        return (color & 0x00ffffff) | (v << 24);
+    }
+
+    static int dim(int color, float k) {
+        int r = Math.min(255, Math.round(((color >> 16) & 255) * k)), g = Math.min(255, Math.round(((color >> 8) & 255) * k)),
+                b = Math.min(255, Math.round((color & 255) * k));
+        return (color & 0xff000000) | (r << 16) | (g << 8) | b;
+    }
+
+    static int a255(float a) {
+        return Math.max(0, Math.min(255, Math.round(a * 255)));
+    }
+
+    static PorterDuffColorFilter tint(int color) {
+        return new PorterDuffColorFilter(color | 0xff000000, PorterDuff.Mode.SRC_IN);
+    }
+
+    static float clamp(float x, float a, float b) {
+        return Math.max(a, Math.min(b, x));
+    }
+
+    static float sm(float t, float a, float b) {
+        float x = clamp((t - a) / (b - a), 0f, 1f);
+        return x * x * (3f - 2f * x);
+    }
+}

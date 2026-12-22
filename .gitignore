@@ -1,0 +1,9 @@
+build/
+__pycache__/
+config.properties
+*.jks
+*.keystore
+*.key
+*.apk
+*.idsig
+.idea/

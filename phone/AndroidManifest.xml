@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="ctsv.notify"
+    android:versionCode="200"
+    android:versionName="2.0.0">
+
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- the name and icon of the app a notification came from -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- voice replies: the sound comes from the radio, but the phone's recognizer wants its caller to be allowed to record -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- favorites (starred contacts) -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- an app's own notification sound, to play it in the car -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- call back from the radio -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- optional: Android lets an app start a call from the background only when it has this one -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@drawable/ic_launcher"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".Listener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>
