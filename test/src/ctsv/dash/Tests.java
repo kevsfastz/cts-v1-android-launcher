@@ -42,6 +42,7 @@ public final class Tests {
         checkAnswer();
         tornLine();
         slowBox();
+        night();
         busy();
         limits();
         lists();
@@ -338,6 +339,40 @@ public final class Tests {
         r.run(30000, true);
         for (String q : new String[]{"89 CE F1 07", "A9 DE F1 11", "A9 DA F1 01", "A9 DA F1 04", "89 48 F1 10", "A9 84 F1 03"})
             same("a slow box on a busy bus: once each, " + q, 1, count(r.device.onBus, q));
+    }
+
+    /** The dash module names the headlamps when they change and at key-on, never in between. */
+    private static void night() {
+        Night n = new Night();
+        same("nothing said yet: day", 255, n.target(255, 120, 100));
+        n.dash(true, 200);
+        same("parking lamps alone do not dim", 255, n.target(255, 120, 100));
+        n.head(true);
+        same("headlamps on: the dimmer wheel's share", 200, n.target(255, 120, 100));
+        n.dash(true, 100);
+        same("the dimmer wheel is followed", 100, n.target(255, 120, 100));
+        same("and the driver's own share of it", 50, n.target(255, 120, 50));
+        for (int day = 0; day <= 255; day++) for (int level = 0; level <= 255; level += 5) {
+            n.dash(true, level);
+            if (n.target(day, 120, 100) > day) check("never brighter than by day: day " + day + ", dimmer " + level, false);
+        }
+        n.dash(true, 158);
+        same("a day at 122 with the wheel at 158", 76, n.target(122, 153, 100));
+        same("never quite black", Night.FLOOR, n.target(255, 120, 1));
+        n.head(false);
+        same("headlamps off, parking lamps still on: day", 255, n.target(255, 120, 100));
+        n.head(true);
+        n.dash(false, 158);
+        same("everything off: day", 255, n.target(255, 120, 100));
+        n.dash(true, 158);
+        same("and it does not come back with the parking lamps", 255, n.target(255, 120, 100));
+        Night again = new Night();
+        again.before(true);
+        again.dash(true, 128);
+        same("the launcher was started again in the dark", 128, again.target(255, 120, 100));
+        again.head(false);
+        again.before(true);
+        same("the car's own word counts more", 255, again.target(255, 120, 100));
     }
 
     private static void busy() {

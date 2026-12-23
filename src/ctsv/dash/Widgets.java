@@ -55,13 +55,13 @@ final class Widgets {
     }
 
     static final class Dock extends View {
-        static final String[] ICONS = {"home", "apps", "music", "nav", "phone"};
+        static final String[] ICONS = {"home", "apps", "music", "nav", "phone", "moon"};
         static final float TOP = 517f;
 
         private static final float[] P = {44f, 527f, 392f, 527f, 418f, 587f, 18f, 587f};
         private static final float ROUND = 10f;
 
-        private static final float SIZE = 30f, FIRST = 69f, STEP = 66f, ICON_TOP = 542f;
+        private static final float SIZE = 30f, FIRST = 58f, STEP = 58f, ICON_TOP = 542f;
         int active = 0;
         Tap tap;
         private final Bitmap[] bm = new Bitmap[ICONS.length];

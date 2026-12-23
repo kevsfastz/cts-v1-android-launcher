@@ -19,6 +19,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -76,6 +77,7 @@ public class LauncherActivity extends Activity {
     Page home, apps, perf, vehicle, map, sound, settings, buslog, warnings, codes, cur;
     final List<Page> pages = new ArrayList<Page>();
     Widgets.Dock dock;
+    Dark dark;
     Widgets.Status status;
 
     NowPlaying np;
@@ -287,8 +289,11 @@ public class LauncherActivity extends Activity {
                     wakeLook("the screen came on", dark);
                     if (CarLink.parked) CarLink.power(c, true, "the screen came on");
                 } else if (HeadUnit.KEY_OFF.equals(a)) {
+                    displayOn("key off");
                     CarLink.power(c, false, "key off");
                 } else {
+                    displayOn("key on");
+                    Dim.again(c);
                     wakeLook("the unit's key-on message", 0);
                     PhoneNotes.muteKeyOff = false;
                     CarLink.power(c, true, "key on");
@@ -305,6 +310,7 @@ public class LauncherActivity extends Activity {
         cameraCame = new BroadcastReceiver() {
             @Override
             public void onReceive(Context c, Intent i) {
+                displayOn("the reverse camera");
                 if (startup != null && startup.wake()) {
                     Journal.debug("wake: the reverse camera is coming up (" + i.getAction() + "), the show is gone");
                     startup.end();
@@ -353,6 +359,7 @@ public class LauncherActivity extends Activity {
             PhoneLink.listener = null;
             PhoneLink.onStatus = null;
         }
+        if (dark != null) dark.close();
         if (over != null) over.close();
         if (notify != null) notify.close();
         removeOverApps();
@@ -411,6 +418,20 @@ public class LauncherActivity extends Activity {
         if (built) h.post(pendingStop);
     }
 
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        return dark != null && dark.touch(e) || super.dispatchTouchEvent(e);
+    }
+
+    void displayOff() {
+        if (booting || startup != null || HeadUnit.reversing() || stopOwed()) return;
+        dark.off();
+    }
+
+    void displayOn(String why) {
+        if (dark != null) dark.on(why);
+    }
+
     final Runnable pendingStop = new Runnable() {
         @Override
         public void run() {
@@ -431,6 +452,7 @@ public class LauncherActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
+        displayOn("something else came to the front");
 
         if (!mapUp) h.removeCallbacks(tick);
 
@@ -527,7 +549,8 @@ public class LauncherActivity extends Activity {
                 else if (i == 1) go(apps);
                 else if (i == 2) openMusic();
                 else if (i == 3) launch("com.google.android.apps.maps", "com.waze");
-                else launch("com.autochips.bluetooth");
+                else if (i == 4) launch("com.autochips.bluetooth");
+                else displayOff();
             }
         };
         root.addView(dock, Ui.at(0f, Widgets.Dock.TOP, 440f, 600f - Widgets.Dock.TOP));
@@ -697,6 +720,7 @@ public class LauncherActivity extends Activity {
             }
         };
         root.addView(stop, Ui.full());
+        dark = new Dark(this, root, h);
     }
 
     Page page(String name) {
@@ -3367,6 +3391,7 @@ public class LauncherActivity extends Activity {
     int bannerToken;
 
     void showStop(String l1, String l2, String value, String unit, String name) {
+        displayOn("a stop warning");
         Addon.get().hide();
         closeMap();
         if (mode.active()) {

@@ -29,6 +29,7 @@
 - Steering wheel buttons: volume up and down, next and previous
 - **Camera button:** look at the backup camera any time, not just in reverse
 - Dims with the headlights and follows the car's own dimmer wheel, with a slider for how dark it gets at night
+- **Moon button:** turns the display completely off while the music plays on. A touch, the reverse camera or a stop engine warning brings it back
 - Sleeps and wakes with the key, with a start-up show if you want one
 - Five colors: Platinum, V Red, Ice Blue, Violet, Bronze
 - The song that's playing is in the bottom bar
