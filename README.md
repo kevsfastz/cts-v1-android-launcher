@@ -219,6 +219,21 @@ radio joins by itself.
 again. It uses your phone's data, so keep an eye on your plan. Other Android phones may have something similar. If yours doesn't,
 switch the hotspot on by hand.
 
+**On an iPhone:** the **Shortcuts** app that's already on it can do the same.
+
+> **Not verified yet.** I'm on Android, so I couldn't test this. The steps come from iPhone owners who use it in other cars, so it should
+> work here too. If you try it, let me know.
+
+1. In the iPhone's **Settings**, **Personal Hotspot**, switch on **Allow Others to Join**. Then do the four steps under "Do this once" above.
+2. Open **Shortcuts** and tap **+**. Search for **hotspot**, tap **Set Personal Hotspot**, and check that it says **Turn Personal Hotspot On**.
+   Save it.
+3. Go to the **Automation** tab and tap **+**. Search for **Bluetooth** and tap it.
+4. Under **Device** choose the radio, **CarBT**. Leave it on **Is Connected** and tap **Run Immediately**.
+5. On the next screen pick the shortcut you just made. That's it.
+
+If the radio doesn't see the hotspot, switch on **Maximize Compatibility** on the Personal Hotspot page. If you use CarPlay instead, skip all of
+this and leave **Phone link (ZLink)** on.
+
 ### The helper app: your phone's notifications on the radio
 
 It's a small app for your Android phone. It sends your notifications to the radio, so you don't need Android Auto for that:
