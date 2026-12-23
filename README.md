@@ -275,3 +275,7 @@ Want the engine data before I get to it? What I know so far is in
 - Something doesn't work, or you want to go back to the radio's own screen: **[docs/HELP.md](docs/HELP.md)**
 - The questions I get the most: **[docs/FAQ.md](docs/FAQ.md)**
 - How it works, and how to build it yourself: **[docs/DEVELOPERS.md](docs/DEVELOPERS.md)**
+
+---
+
+If this helped you, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
