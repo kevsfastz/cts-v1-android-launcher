@@ -2,16 +2,15 @@
 
 ## 2.1.0
 
-- **Your car in your color.** Pick it in Settings, Vehicle: Black Raven, Light Platinum, Red Line, Stealth Gray, Infrared or Thunder Gray, plus white and blue. Black is built in. The others download when you tap them.
-- **Your year and engine.** Pick the year and the factory engine fills in. Not stock anymore? Tap Edit and write your own.
-- **Updates on the radio.** It tells you when there's a new version, shows what's new and always asks first. You can also check yourself: Settings, System, Launcher, Check.
-- **Locks, lights and seats.** The factory radio's menu for them is back: Settings, Vehicle, Locks, lights and seats.
-- **Something doesn't work? Tap Report.** It sends me what I need to help you. You see all of it first, and there are no names, places or messages in it.
-- **Go back a version** if you don't like an update.
-- **A copy of your settings.** Save it on the radio and restore it any time.
-- **Beta versions,** if you want to try new things early.
+- **Car colors.** The car on the screen can match yours, 8 colors to pick from. Settings, Vehicle.
+- **Year and engine.** Pick your year, or type in your own engine. Settings, Vehicle.
+- **Easy updates.** The radio tells you when there's a new version and always asks first.
+- **Locks, lights and seats.** The factory radio's menu for them is back. Settings, Vehicle.
+- **Report button.** Something doesn't work? It sends me what I need to help you. Settings, System, More.
+- **Go back a version,** from your next update on. Settings, System, More.
+- **Save and restore your settings.** Settings, System, More.
+- **Beta versions,** if you want to try new things early. Settings, System, More.
 - **Radio check.** The setup tells you if yours is the radio this was made on.
-- Report, go back, the copy and the beta switch are all in one place: Settings, System, Launcher, More.
 
 ## 2.0.1
 

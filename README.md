@@ -1,5 +1,37 @@
 # CTS-V1 Android Launcher
 
+## New version: 2.1.0
+
+| What's new | | Where it is on the radio |
+|---|---|---|
+| **Car colors** | The car on the screen can match yours. 8 colors to pick from | Settings → Vehicle |
+| **Year and engine** | Pick your year, or type in your own engine | Settings → Vehicle |
+| **Easy updates** | The radio tells you when there's a new version. Tap **Update** and it does the rest | It comes up by itself |
+| **Locks, lights and seats** | The factory radio's menu for them is back | Settings → Vehicle → Locks, lights and seats |
+| **Report button** | Something doesn't work? It sends me what I need to help you | Settings → System → More |
+
+**[Everything that's new in this version](https://github.com/kevsfastz/cts-v1-android-launcher/releases/latest)**
+
+### Already have it on your radio?
+
+You only have to do this by hand one more time. After that the radio tells you about new versions, and you just tap **Update**.
+
+1. On the radio, open **Chrome**, come to this page and tap this: **[download version 2.1.0](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v2.1.0/cts-v1-launcher-2.1.0.apk)**. If Chrome asks whether to keep the file, keep it.
+2. Go back to the home screen. Tap the **four little squares** at the bottom, then **File Manager**.
+3. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-2.1.0.apk**.
+4. Tap **INSTALL**, then **OPEN**. If the radio warns you about unknown apps first, tap **CONTINUE**.
+5. Pick your color: **Settings**, then **Vehicle**.
+
+**Don't uninstall the old one.** That way you keep your settings.
+
+### New to this?
+
+Keep reading. The steps start at [Read this first](#read-this-first), and they go from what to buy to how to install it.
+
+---
+
+## What this is
+
 The goal of this project was to replace the factory head unit with a modern setup that still has that factory GM feel, like the
 car came this way.
 
@@ -194,8 +226,8 @@ You can open this screen again any time: **Settings**, **System**, **Set up this
 **The radio tells you.** You see what's new and pick **Update**, **Later** or **Skip this version**. Nothing installs without you. To check
 yourself: **Settings**, **System**, then **Check** next to **Launcher**. It says **Update** when there is one.
 
-**Still on 2.0.1 or older?** That one can't update by itself yet. Do it by hand this one time: download the new file from Step 3 and install it right
-over the old one. **Don't uninstall the old one first,** then you keep your settings.
+**Still on 2.0.1 or older?** That one can't update by itself yet. Do it by hand this one time:
+[here's how](#already-have-it-on-your-radio).
 
 What changed in each version is in the [list of changes](CHANGELOG.md).
 
