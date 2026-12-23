@@ -43,6 +43,9 @@ public final class Tests {
         tornLine();
         slowBox();
         night();
+        news();
+        carMenu();
+        scrub();
         busy();
         limits();
         lists();
@@ -373,6 +376,96 @@ public final class Tests {
         again.head(false);
         again.before(true);
         same("the car's own word counts more", 255, again.target(255, 120, 100));
+    }
+
+    /** What the update card tells: everything since the version on the radio, and never an older one. */
+    private static void news() {
+        check("later", News.later("2.1.0", "2.0.1") && News.later("2.0.10", "2.0.9") && News.later("3.0.0", "2.99.99"));
+        check("not later", !News.later("2.0.1", "2.0.1") && !News.later("2.0.0", "2.0.1") && !News.later("next", "2.0.1") && !News.later("2.1", "2.0.1"));
+        String log = "# Changes\n\n## 2.2.0\n\n- **New:** colors, see [the guide](docs/A.md)\n- Two `words`\n\n## 2.1.0\n- Older\n\n## 2.0.1\n\n- Had that\n";
+        List<News.Part> p = News.since(log, "2.0.1");
+        same("two versions since then", 2, p.size());
+        same("the newest first", "2.2.0", p.get(0).version);
+        same("plain words", "\u2022  New: colors, see the guide", p.get(0).lines.get(0));
+        same("only what is new", 1, p.get(1).lines.size());
+        same("in any order", "2.2.0", News.since("## 2.1.0\n- a\n## 2.2.0\r\n- b\r\n", "2.0.0").get(0).version);
+        same("nothing newer", 0, News.since(log, "2.2.0").size());
+        same("a page that is something else", 0, News.since("<html>404</html>", "2.0.1").size());
+    }
+
+    /** The factory radio's menu, message by message as it was recorded: what is sent, and what counts as saved. */
+    private static void carMenu() {
+        for (String[] x : new String[][]{{"0", "15", "A8 DA 80 90 0F"}, {"0", "0", "A8 DA 80 10 00"}, {"1", "160", "AA C8 80 31 22 A0"}, {"1", "32", "AA C8 80 31 22 20"},
+                {"2", "96", "A8 DA 80 33 60"}, {"2", "112", "A8 DA 80 33 70"}, {"3", "240", "A8 C4 80 31 00 F0 F0 F0 F0 F0"}, {"3", "128", "A8 C4 80 31 00 F0 80 F0 F0 F0"},
+                {"3", "0", "A8 C4 80 31 00 F0 00 F0 F0 F0"}, {"4", "0", "A8 C4 80 33"}, {"4", "1", "A8 C4 80 B3"}, {"5", "1", "C8 CA 80 31 07 07"}, {"5", "0", "C8 CA 80 31 06 07"},
+                {"6", "0", "AA C2 80 31 1E 00"}, {"6", "1", "AA C2 80 31 1E 01"}, {"7", "0", "A8 96 80 31 00"}, {"7", "1", "A8 96 80 31 80"}}) {
+            String f = CarMenu.frame(Integer.parseInt(x[0]), Integer.parseInt(x[1]));
+            same("as the factory radio sends it", x[2], f);
+            check("and it may go out: " + f, Sender.isMenu(f));
+        }
+        for (String f : new String[]{"A8 DA 80 90 FF", "A8 DA 80 11 00", "A8 C4 80 31 00 F0 40 F0 F0 F0", "C8 CA 80 31 05 07", "A8 CE 80 08", "A8 C4 80 34", "AA C2 80 31 1E 02"})
+            check("nothing near them: " + f, !Sender.isMenu(f));
+        Rig r = new Rig(false);
+        r.run(70000, true);
+        int before = r.device.onBus.size();
+        CarMenu.read();
+        r.run(6000, true);
+        List<String> sent = r.device.onBus.subList(before, r.device.onBus.size());
+        for (String q : CarMenu.ASK) check("asked: " + q, sent.contains(q));
+        for (String a : new String[]{"A8 DB 40 10 00", "AA C9 A6 31 22 20", "A8 DB 40 33 70", "A8 C5 42 31 00 F0 F0 F0 F0 F0", "A8 C5 42 B3", "C8 CB A4 31 06 07", "CA C3 A1 31 1E 01",
+                "A8 97 40 31 80"}) CarMenu.heard(a);
+        same("what the car had on the day of the recording", "[0, 32, 112, 240, 1, 0, 1, 1]", Arrays.toString(CarMenu.has));
+        CarMenu.heard("A8 DB 40 01 08");
+        CarMenu.heard("A8 C5 42 31 00 F0 40 F0 F0 F0");
+        same("other messages change nothing", "[0, 32, 112, 240, 1, 0, 1, 1]", Arrays.toString(CarMenu.has));
+        before = r.device.onBus.size();
+        CarMenu.bit(CarMenu.LIGHTS, CarMenu.FLASH_UNLOCK, false);
+        r.run(1000, true);
+        check("only its own bit is changed", r.device.onBus.subList(before, r.device.onBus.size()).contains("A8 DA 80 33 60"));
+        same("not saved before the car says so", 112, CarMenu.has[CarMenu.LIGHTS]);
+        CarMenu.heard("A8 DB 40 33 60");
+        same("the car has confirmed it", 96, CarMenu.has[CarMenu.LIGHTS]);
+        same("and it says so", "Saved in the car.", CarMenu.status);
+        CarMenu.set(CarMenu.DELAYED, 0);
+        r.run(5000, true);
+        check("no answer: nobody knows what it has", CarMenu.has[CarMenu.DELAYED] == -1 && !CarMenu.saving() && CarMenu.status.contains("Reading it again"));
+        check("so it is asked again", r.device.onBus.subList(before, r.device.onBus.size()).contains("C9 C4 80 33"));
+        CarMenu.set(CarMenu.DELAYED, 0);
+        check("and can't be changed before it has answered", !CarMenu.saving());
+        CarMenu.heard("A8 C5 42 B3");
+        same("then it is there again", 1, CarMenu.has[CarMenu.DELAYED]);
+        Car.moves = true;
+        before = r.device.onBus.size();
+        CarMenu.set(CarMenu.HORN, 0);
+        Sender.menu("A8 96 80 31 00");
+        r.run(1500, true);
+        CarMenu.read();
+        check("and nothing is asked in one", !CarMenu.any() && CarMenu.status.contains("parked"));
+        check("nothing is changed in a moving car", !r.device.onBus.subList(before, r.device.onBus.size()).contains("A8 96 80 31 00"));
+        Car.moves = false;
+    }
+
+    /** What may be in a problem report, and what never is. */
+    private static void scrub() {
+        String t = "2026-12-23 07:50:02.298  ";
+        same("a line about the box goes out", t + "box: connected, Class 2 box", Scrub.line(t + "box: connected, Class 2 box"));
+        same("a problem too", t + "PROBLEM update: too slow", Scrub.line(t + "PROBLEM update: too slow"));
+        for (String l : new String[]{"phone: connected", "now playing: Some Song", "gps: fix", "some voice ready", "map: on the glass", "audio: sessions: com.sirius playing",
+                "phone card closed", "somebody wrote something", "PROBLEM phone link: x"}) check("never sent: " + l, Scrub.line(t + l) == null);
+        check("nor what is no log line", Scrub.line("a second line of an error message") == null);
+        same("no VIN", "it has ... in it", Scrub.text("it has 1G6XX00X000000000 in it"));
+        same("no network addresses", "at ... and ...", Scrub.text("at 203.0.113.7 and AA:BB:CC:DD:EE:FF"));
+        same("no mail address", "write ...", Scrub.text("write somebody" + "@example.com"));
+        same("no place", "near ...", Scrub.text("near 12.345678, -98.765432"));
+        same("not with three digits either", "near ...", Scrub.text("near 12.345,-98.765"));
+        same("a small VIN", "it has ... in it", Scrub.text("it has 1g6xx00x000000000 in it"));
+        same("the long network address", "at ...", Scrub.text("at fe80:0:0:0:200:f8ff:fe21:67cf"));
+        same("a phone number with words after it", "call ... please", Scrub.text("call 352-555-0123 please"));
+        same("no phone number", "call (...", Scrub.text("call (352) 555-0123 4"));
+        same("what the car says stays", "send: A8 DA 80 33 70", Scrub.text("send: A8 DA 80 33 70"));
+        same("the seat's bytes stay too", "car menu: saved, AA C9 A6 31 22 80", Scrub.text("car menu: saved, AA C9 A6 31 22 80"));
+        same("a number after a number goes", "at ...", Scrub.text("at 12 352-555-0123"));
+        same("numbers stay", "dim: screen 122, night 24 %", Scrub.text("dim: screen 122, night 24 %"));
     }
 
     private static void busy() {

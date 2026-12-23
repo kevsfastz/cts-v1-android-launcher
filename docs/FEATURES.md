@@ -13,6 +13,10 @@
   warns much lower
 - **Trouble codes:** read and clear them in 18 of the car's computers. It shows which ones are there now and which are history
 - **Oil life reset** and **daytime running lights** (Domestic, Canadian or off)
+- **Locks, lights and seats:** the factory radio's menu. Delayed locking, which doors unlock at key off, lights and horn at lock, how long the
+  headlights stay on, seat memory, and the mirror that tilts in reverse. You see the ones your car has
+- **Your own car on the screen:** pick the year and the color, and write your own engine under the name. It has the six CTS-V colors (Black Raven,
+  Light Platinum, Red Line, Stealth Gray, Infrared, Thunder Gray), plus white and blue. Black is built in, the others download when you pick them
 - **Two drivers:** give each of them a name
 - Miles and °F, or kilometers and °C
 
@@ -31,7 +35,7 @@
 - Dims with the headlights and follows the car's own dimmer wheel, with a slider for how dark it gets at night
 - **Moon button:** turns the display completely off while the music plays on. A touch, the reverse camera or a stop engine warning brings it back
 - Sleeps and wakes with the key, with a start-up show if you want one
-- Five colors: Platinum, V Red, Ice Blue, Violet, Bronze
+- Five colors for the screen: Platinum, V Red, Ice Blue, Violet, Bronze
 - The song that's playing is in the bottom bar
 - Google Maps, Spotify, SiriusXM or anything else from Google Play. Apps you don't want to see can be hidden
 
@@ -49,6 +53,15 @@ With the [helper app](PHONE.md) on your Android phone:
 - Today's notifications in one list
 - Encrypted, straight from the phone to the radio
 
+## Updates and help
+
+- Tells you when there's a new version, shows what's new and always asks first
+- Beta versions, if you want to try new things early
+- Go back to the version you had before
+- Save a copy of your settings and restore it
+- Report a problem right from the radio. [What's in a report](HELP.md#send-me-a-report)
+- Tells you if yours is the radio this was made on
+
 ## If you like to tinker
 
 - A live log of everything the car says, and a recorder for it
@@ -57,4 +70,4 @@ With the [helper app](PHONE.md) on your Android phone:
 
 ## On the roadmap
 
-- [Live engine data](DEVELOPERS.md#on-the-roadmap-engine-data) through the same cable: fuel trims, timing, airflow, and knock if it answers
+What I'd like to build next is on the [front page](../README.md#roadmap).

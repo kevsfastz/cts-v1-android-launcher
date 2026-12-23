@@ -24,16 +24,21 @@ final class Sound {
 
     private static final String K = "s_";
 
+    /** what the sliders allow; a damaged settings file may hold anything */
+    private static int within(int v, int from, int to) {
+        return Math.max(from, Math.min(to, v));
+    }
+
     static void load(Context c) {
         SharedPreferences sp = Prefs.of(c);
-        for (int p = 0; p < 3; p++) for (int t = 0; t < 3; t++) tone[p][t] = sp.getInt(K + "tone" + p + t, 0);
-        preset = sp.getInt(K + "preset", 0);
-        field = sp.getInt(K + "field", 0);
+        for (int p = 0; p < 3; p++) for (int t = 0; t < 3; t++) tone[p][t] = within(sp.getInt(K + "tone" + p + t, 0), -6, 6);
+        preset = within(sp.getInt(K + "preset", 0), 0, tone.length - 1);
+        field = within(sp.getInt(K + "field", 0), 0, FIELDS.length - 1);
         auto = sp.getBoolean(K + "auto", true);
-        balance = sp.getInt(K + "balance", 0);
-        fade = sp.getInt(K + "fade", 0);
-        volume = sp.getInt(K + "volume", 14);
-        nav = sp.getInt(K + "nav", 10);
+        balance = within(sp.getInt(K + "balance", 0), -15, 15);
+        fade = within(sp.getInt(K + "fade", 0), -15, 15);
+        volume = within(sp.getInt(K + "volume", 14), 0, 28);
+        nav = within(sp.getInt(K + "nav", 10), 0, 28);
         chimesLoud = sp.getBoolean(K + "chimes", false);
         chimesDue = sp.getBoolean(K + "chimesDue", false);
         prefs = sp;

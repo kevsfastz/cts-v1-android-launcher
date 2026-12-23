@@ -103,7 +103,8 @@ def assets(where):
 def config_class():
     actions = (CONFIG.get("map.actions") or "").split()
     fields = {"MAP_PACKAGE": CONFIG.get("map.package"), "MAP_ACTIVITY": CONFIG.get("map.activity"), "CAR_NAME": CONFIG.get("car.name"),
-              "CAR_LINE": CONFIG.get("car.line"), "CAR_BADGE": CONFIG.get("car.badge"), "MUSIC_APPS": CONFIG.get("music.apps"),
+              "CAR_LINE": CONFIG.get("car.line"), "CAR_BADGE": CONFIG.get("car.badge"), "MUSIC_APPS": CONFIG.get("music.apps"), "REPO": CONFIG.get("repo"),
+              "UPDATES": CONFIG.get("updates"), "REPORTS": CONFIG.get("reports"),
               "YOUTUBE_APPS": CONFIG.get("youtube.apps")}
     for i, name in enumerate(("MAP_COMMAND", "MAP_EVENT", "MAP_WARM")):
         fields[name] = actions[i] if i < len(actions) else ""

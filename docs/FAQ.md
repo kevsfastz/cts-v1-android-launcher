@@ -18,8 +18,20 @@ No. Bluetooth and Wi-Fi plugs don't work, and the EX is the only cable I tried.
 
 ### I already have an Android radio. Will this work on it?
 
-If it's the same radio, yes. On another one nobody has tried it. It needs Android 8 or newer and a USB port. The steering wheel buttons, the
-backup camera and sleeping with the key may not work there.
+If it's the [same radio](../README.md#confirmed-radios-and-cars), yes. If it's a similar one, try it. It needs Android 8 or newer and a USB port.
+
+The car's data comes through the cable, so that part should still work. The steering wheel buttons, the backup camera, the moon button and
+sleeping with the key may not.
+
+The setup tells you if yours is a different radio. If something doesn't work, [send me a report](HELP.md#send-me-a-report). It shows me what's
+different on yours. If you don't like it, you can always uninstall it.
+
+### I cut my factory radio harness. Will it still work?
+
+The car's data doesn't go through the radio harness. It comes from the OBD port, through the cable, into the radio's USB. So cutting the harness
+doesn't matter for that part.
+
+The steering wheel buttons do go through the radio's own harness and its Protocol box. I haven't tried them, or the chimes, with a PAC box.
 
 ### My radio has no USB port.
 
@@ -40,10 +52,22 @@ steering wheel buttons did nothing with that one.
 
 ## The car
 
+### How do I change the color of the car?
+
+**Settings**, **Vehicle**, and tap the color. The first time it has to download, so the radio needs internet. After that it stays on the radio.
+
+### My engine isn't stock. Can I change the text?
+
+Yes. **Settings**, **Vehicle**, then **Edit** next to **Under the name**. Write whatever you like, up to 40 characters. Leave it empty to get the factory
+engine back.
+
 ### Does it keep everything from the factory info center?
 
-Yes: fuel, range, trips, economy, oil life, oil pressure, outside temperature and the car's warnings. There is no menu for locks, lights
-and seats. The car keeps those the way they were.
+Yes: fuel, range, trips, economy, oil life, oil pressure, outside temperature and the car's warnings.
+
+### What about the menu for locks, lights and seats?
+
+It's in **Settings**, **Vehicle**, **Locks, lights and seats**. The car itself keeps these settings, so they stay even if you change the radio.
 
 ### Do the steering wheel buttons work?
 
@@ -55,9 +79,15 @@ For reading and clearing trouble codes, yes. Not for programming.
 
 ### Can it show what HP Tuners shows?
 
-It's on the [roadmap](../README.md#use-it-like-a-tech-2-and-hp-tuners).
+It's on the [roadmap](../README.md#roadmap).
 
 ## Sound
+
+### Does the cable have to stay plugged in?
+
+Yes, all the time, not just for the install. The radio reads the car through it, and it also uses it to talk to the factory Bose amplifier.
+
+Need the OBD2 port for HP Tuners or a scan tool? Unplug it for as long as you need, or use an OBD2 splitter. While you write a tune, always unplug the radio's cable.
 
 ### Does it work with the factory Bose amplifier?
 
@@ -89,6 +119,21 @@ From my phone's hotspot. It [turns on by itself](../README.md#internet-in-the-ca
 ### Spotify, SiriusXM, maps?
 
 Install them from Google Play, like on a phone.
+
+## Updates
+
+### Does it update by itself?
+
+It tells you when there's a new version, but it always asks first. You can say **Later** or **Skip this version**, and still get it any time in
+**Settings**, **System**.
+
+### Do I lose my settings with an update?
+
+No, they stay.
+
+### I don't like the new version.
+
+You can [go back to the one before](HELP.md#go-back-to-the-version-before).
 
 ## Was this made with AI?
 

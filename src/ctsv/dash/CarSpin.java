@@ -51,18 +51,64 @@ final class CarSpin extends View {
         });
     }
 
+    /** counts the changes of color: what was begun for the one before stops */
+    private volatile int round;
+
+    /** Another color was chosen. The old picture stays on the glass until the new one is there. */
+    void reload() {
+        round++;
+        loader.removeCallbacksAndMessages(null);
+        loader.post(new Runnable() {
+            @Override
+            public void run() {
+                int i = index();
+                Bitmap now = null;
+                try {
+                    now = whole(i);
+                } catch (Exception e) {
+                    Journal.warn("spin picture " + i, e);
+                }
+                for (int k = 0; k < N; k++) if (k != i) full[k] = low[k] = null;
+                full[i] = now;
+                low[i] = null;
+                postInvalidate();
+            }
+        });
+        if (!released) readAll();
+    }
+
     private void readAll() {
+        final int mine = round;
         loader.post(new Runnable() {
             @Override
             public void run() {
                 readFull(0);
                 for (int k = 1; k <= N / 2; k++) {
+                    if (mine != round) return;
                     read(k);
                     if (k < N / 2) read(N - k);
                 }
                 loader.post(fill);
             }
         });
+    }
+
+    private Bitmap decode(int i, BitmapFactory.Options o) throws java.io.IOException {
+        try (java.io.InputStream in = CarLook.open(am, name(i))) {
+            return BitmapFactory.decodeStream(in, null, o);
+        }
+    }
+
+    private Bitmap whole(int i) throws java.io.IOException {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inPreferredConfig = Bitmap.Config.HARDWARE;
+        Bitmap b = null;
+        try {
+            b = decode(i, o);
+        } catch (RuntimeException e) {
+            Journal.debug("spin picture " + i + ": the plain way, " + e);
+        }
+        return b != null ? b : decode(i, null);
     }
 
     private final Runnable fill = new Runnable() {
@@ -85,16 +131,7 @@ final class CarSpin extends View {
     private void readFull(int i) {
         if (full[i] != null) return;
         try {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inPreferredConfig = Bitmap.Config.HARDWARE;
-            Bitmap b;
-            try {
-                b = BitmapFactory.decodeStream(am.open(name(i)), null, o);
-            } catch (RuntimeException e) {
-                b = BitmapFactory.decodeStream(am.open(name(i)));
-            }
-            if (b == null) b = BitmapFactory.decodeStream(am.open(name(i)));
-            full[i] = b;
+            full[i] = whole(i);
             low[i] = null;
             if (i == index()) postInvalidate();
         } catch (Exception e) {
@@ -107,7 +144,7 @@ final class CarSpin extends View {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inSampleSize = 2;
-            low[i] = BitmapFactory.decodeStream(am.open(name(i)), null, o);
+            low[i] = decode(i, o);
             if (i == index()) postInvalidate();
         } catch (Exception e) {
             Journal.warn("spin picture " + i, e);

@@ -18,7 +18,7 @@ final class Dim {
     static void load(Context c) {
         if (loaded) return;
         loaded = true;
-        pct = Prefs.of(c).getInt("nightPct", 100);
+        pct = Math.max(5, Math.min(100, Prefs.of(c).getInt("nightPct", 100)));
         NIGHT.before(Prefs.of(c).getBoolean("headlampsOn", false));
     }
 

@@ -27,6 +27,7 @@ final class Prefs {
             } catch (Throwable t) {
                 Journal.warn("moving the settings file", t);
             }
+            Keep.guard(early);
             sp = early.getSharedPreferences("ctsv", Context.MODE_PRIVATE);
         }
         return sp;

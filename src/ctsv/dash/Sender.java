@@ -68,6 +68,14 @@ final class Sender {
     private static final Pattern TECH = Pattern.compile("6C FE F1 19 1A FF 00|6C [0-9A-E][0-9A-F] F1 14|6C 40 F1 3C 80"
             + "|6C 40 F1 3B 80( [0-9A-F]{2}){6}");
 
+    /** The factory radio's menu for locks, lights, seats and mirrors: its questions, and what it sends for a change. */
+    private static final Pattern MENU_SET = Pattern.compile("A8 DA 80 (10 00|90 (0F|1E|3C|5A|78|96|B4)|33 [0-9A-F]{2})|AA C8 80 31 22 [0-9A-F]{2}"
+            + "|A8 C4 80 (31 00 F0 (00|80|F0) F0 F0 F0|33|B3)|C8 CA 80 31 0[67] 07|AA C2 80 31 1E 0[01]|A8 96 80 31 (00|80)");
+
+    static boolean isMenu(String f) {
+        return f != null && (Arrays.asList(CarMenu.ASK).contains(f) || MENU_SET.matcher(f).matches());
+    }
+
     static boolean isRead(String f) {
         return f != null && (Arrays.asList(FIRST).contains(f) || f.equals(KEY_POSITION) || f.equals(VOLTAGE) || f.equals(OIL_LIFE))
                 && READ.matcher(f).matches();
@@ -249,7 +257,7 @@ final class Sender {
             fault(why);
             return;
         }
-        if (frame == null || (check != RUNNING && check != PASSED)) return;
+        if (frame == null || frame.equals(dropped) || (check != RUNNING && check != PASSED)) return;
         if (++retries <= RETRIES) {
             retryAt = SystemClock.elapsedRealtime() + RETRY_MS;
             retry = frame;
@@ -346,6 +354,14 @@ final class Sender {
         return true;
     }
 
+    /** A question or a change of the factory radio's own menu; false when it cannot go out now. */
+    static boolean menu(String frame) {
+        if (!may() || !isMenu(frame) || !CarLink.talking()) return false;
+        if (frame.equals(dropped)) dropped = null;
+        if (!queue.contains(frame)) queue.add(frame);
+        return true;
+    }
+
     // ---------- the amplifier, in the radio's place ----------
 
     private static int overrides;
@@ -438,6 +454,8 @@ final class Sender {
     private static final long[] questions = new long[40], settings = new long[120];
     private static int questionAt, settingAt, writeFails;
     private static long wroteAt;
+    /** given up by the screen: not sent and not tried again, until somebody asks for the same again */
+    private static volatile String dropped;
 
     /** The reader's thread: the bus sleeps or the port is a new one. What was meant for before does not go out any more. */
     static void drop() {
@@ -471,8 +489,12 @@ final class Sender {
         }
         String no = objection(f, now);
         if (no != null) {
-            done(again);
+            done(again, f);
             Journal.debug("send: " + f + " not sent, " + no);
+            return null;
+        }
+        if (f.equals(dropped)) {
+            done(again, f);
             return null;
         }
         int went = a.send(f, now);
@@ -480,7 +502,7 @@ final class Sender {
         if (went == BusAdapter.BROKEN) return ++writeFails >= WRITE_FAILS ? "it takes nothing we write" : null;
         writeFails = 0;
         wroteAt = now;
-        done(again);
+        done(again, f);
         if (isRadio(f)) {
             radioSentAt = now;
             settings[settingAt] = now;
@@ -492,18 +514,20 @@ final class Sender {
         return null;
     }
 
-    private static void done(String again) {
+    /** Takes out the one that was looked at: the main thread may have changed what is first since then. */
+    private static void done(String again, String f) {
         if (again != null) retry = null;
-        else queue.poll();
+        else queue.remove(f);
     }
 
-    /** Clears codes, saves the lamp setting or resets the oil life: only while the car stands, also when it was tapped before that. */
+    /** Clears codes, saves a setting or resets the oil life: only while the car stands, also when it was tapped before that. */
     private static boolean changesTheCar(String f) {
-        return OIL_RESET.equals(f) || (isTech(f) && (f.endsWith(" F1 14") || f.startsWith("6C 40 F1 3B")));
+        return OIL_RESET.equals(f) || (f != null && MENU_SET.matcher(f).matches()) || (isTech(f) && (f.endsWith(" F1 14") || f.startsWith("6C 40 F1 3B")));
     }
 
     /** The screen has given up on this one: it does not go out later. */
     static void forget(String frame) {
+        dropped = frame;
         queue.remove(frame);
         if (frame != null && frame.equals(retry)) retry = null;
     }
@@ -511,7 +535,7 @@ final class Sender {
     /** Why a frame may not go out, or null. The last gate: whatever got into the queue passes here. */
     private static String objection(String f, long now) {
         boolean radio = isRadio(f);
-        if (!radio && !isRead(f) && !isTech(f)) return "it is not on a list";
+        if (!radio && !isRead(f) && !isTech(f) && !isMenu(f)) return "it is not on a list";
         // the check itself is asked once for a connection or a key-on: the limit below must not stand in its way
         if (KEY_POSITION.equals(f)) return check == RUNNING ? null : "no check is running";
         if (check != PASSED) return "the check has not passed";

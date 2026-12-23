@@ -146,9 +146,16 @@ final class ModeScreen extends FrameLayout implements TextureView.SurfaceTexture
         try {
             mp = new MediaPlayer();
             mp.setSurface(surface);
-            AssetFileDescriptor fd = getContext().getAssets().openFd(CLIP[state]);
-            mp.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
-            fd.close();
+            java.io.File f = CarLook.file(CLIP[state]);
+            if (f != null) {
+                try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                    mp.setDataSource(in.getFD());
+                }
+            } else {
+                AssetFileDescriptor fd = getContext().getAssets().openFd(CLIP[state]);
+                mp.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+                fd.close();
+            }
             final MediaPlayer mine = mp;
             mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override

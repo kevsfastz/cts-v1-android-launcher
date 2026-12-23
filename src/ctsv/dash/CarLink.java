@@ -280,6 +280,7 @@ final class CarLink {
     private static void closed(String why) {
         open = false;
         Sender.disconnected();
+        CarMenu.forget("Car not connected.");
         settleTrip();
         OilWatch.reset();
         car.forget();
@@ -298,6 +299,7 @@ final class CarLink {
         Sender.heard(f, bytes);
         Codes.heard(bytes);
         Drl.heard(bytes);
+        CarMenu.heard(bytes);
     }
 
     private static void quiet() {
@@ -305,6 +307,7 @@ final class CarLink {
         car.quiet();
         OilWatch.reset();
         Sender.quiet();
+        CarMenu.forget("The car sleeps. Turn the key on and open this page again.");
         settleTrip();
     }
 

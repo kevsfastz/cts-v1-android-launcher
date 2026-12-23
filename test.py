@@ -7,13 +7,14 @@ Time is simulated, so an hour of driving takes seconds.
 """
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "build", "test")
-REAL = ["Signals", "Night", "Warnings", "CarState", "Sender", "BusAdapter", "BoxAdapter", "ObdLinkAdapter", "SerialPort", "UsbPort", "ZipSigned"]
+REAL = ["Signals", "Night", "News", "CarMenu", "Scrub", "Warnings", "CarState", "Sender", "BusAdapter", "BoxAdapter", "ObdLinkAdapter", "SerialPort", "UsbPort", "ZipSigned"]
 
 
 def android_jar():
@@ -26,6 +27,21 @@ def android_jar():
     sys.exit("No Android SDK found: set ANDROID_HOME.")
 
 
+def colors():
+    """Every color has a name, a size, a fingerprint and its small picture."""
+    def words(name, field):
+        text = open(os.path.join(HERE, "src", "ctsv", "dash", name + ".java"), encoding="utf-8").read()
+        return [w.strip().strip('"') for w in re.search(field + r" = \{(.*?)\};", text, re.S).group(1).split(",")]
+    keys = words("CarLook", "KEY")
+    for name, field in (("CarLook", "NAME"), ("CarPacks", "SIZE"), ("CarPacks", "SHA256")):
+        if len(words(name, field)) != len(keys):
+            sys.exit("%s has %d of %s, there are %d colors" % (name, len(words(name, field)), field, len(keys)))
+    for k in keys:
+        if not os.path.exists(os.path.join(HERE, "assets", "car", (k or "black") + ".webp")):
+            sys.exit("No small picture for " + k)
+
+
+colors()
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
 sources = [os.path.join(HERE, "src", "ctsv", "dash", n + ".java") for n in REAL]

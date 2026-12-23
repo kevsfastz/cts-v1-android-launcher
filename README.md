@@ -12,6 +12,7 @@ way the original radio did, so you keep what the car had and get a lot on top.
 - **The factory Bose amp,** with bass, treble, balance and fade
 - **Steering wheel buttons**
 - **The car's warnings,** plus door and trunk alerts
+- **Your own car on the screen,** in its color, with its year and engine
 - **Fuel, range, trips, oil life** and outside temperature
 - **Trouble codes, like a Tech 2.** Read and clear the codes of the whole car: engine, ABS, airbag, doors, climate and more. If you
   don't have a Tech 2, you can use this for your codes instead
@@ -38,11 +39,15 @@ the community, so everything is here for you to do it yourself.
 | ![Traction modes](docs/pictures/traction.jpg) | ![Phone message](docs/pictures/message.jpg) |
 | A show for the traction modes | Phone messages you can answer |
 
+**Your car in your color.** Pick it on the radio, black is built in and the others download when you tap them.
+
+![Car colors](docs/pictures/colors.jpg)
+
 ## Read this first
 
 - **I don't sell kits and I can't build one for you.** Everything you need is on this page.
 - I tested it on **one car** (2006 CTS-V, LS2, 6-speed, Bose) and **one radio** (the one below). Other cars and radios may work
-  partly or not at all.
+  partly or not at all. [What's confirmed so far](#confirmed-radios-and-cars)
 - **Do this at your own risk.** Nothing in here should cause any permanent damage to your car. But it's your car, and I can't be
   responsible for it.
 
@@ -141,9 +146,9 @@ Do this with the key on and the car parked. If you want to take your time, put a
 The radio needs Wi-Fi for this. Your phone's hotspot is fine. If it asks for a language, pick yours.
 
 1. On the radio, open **Chrome** and go to this page: **github.com/kevsfastz/cts-v1-android-launcher**
-2. Tap here to download it: **[cts-v1-launcher-2.0.1.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v2.0.1/cts-v1-launcher-2.0.1.apk)**. If Chrome asks whether to keep the file, keep it.
+2. Tap here to download it: **[cts-v1-launcher-2.1.0.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v2.1.0/cts-v1-launcher-2.1.0.apk)**. If Chrome asks whether to keep the file, keep it.
 3. Go back to the home screen and open **File Manager**.
-4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-2.0.1.apk**.
+4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-2.1.0.apk**.
 5. If the radio warns you about unknown apps, tap **CONTINUE**. If it says that isn't allowed, tap **SETTINGS**, switch on
    **Allow from this source** and go back.
 6. Tap **INSTALL**.
@@ -155,11 +160,15 @@ The radio needs Wi-Fi for this. Your phone's hotspot is fine. If it asks for a l
 
 The first time it opens, the launcher sets up the radio for you:
 
-![Set up your radio](docs/pictures/setup.jpg)
+1. Pick your car's **year** and **color**, then tap **Next**. Every color but black is a download, so the radio needs internet for it.
 
-1. Tap your **time zone**.
-2. Tap **Set up** and wait for the check marks.
-3. Tap **Restart the radio**. If it says **Done** instead, tap that. Orange lines tell you what to do by hand.
+![Which car do you have?](docs/pictures/setup-car.jpg)
+
+2. Tap your **time zone**.
+3. Tap **Set up** and wait for the check marks.
+4. Tap **Restart the radio**. If it says **Done** instead, tap that. Orange lines tell you what to do by hand.
+
+![Set up your radio](docs/pictures/setup.jpg)
 
 That does all of this in one go:
 
@@ -172,6 +181,9 @@ That does all of this in one go:
 
 If the radio asks **Open CTS-V when this USB device is connected?**, check the box and tap **OK**.
 
+**The line "This radio"** tells you if yours is the one this was made on. If it says **A different one**, keep going. The car's data should still
+work, and the steering wheel, camera and moon buttons may not.
+
 **Check that it worked:** start the engine and open **Performance**. The numbers fill in within about 15 seconds. If they don't, look at
 [Help](docs/HELP.md).
 
@@ -179,10 +191,13 @@ You can open this screen again any time: **Settings**, **System**, **Set up this
 
 ### When there's a new version
 
-The number in the file name is the version. The one you have is in **Settings**, **System**, next to **Launcher**.
+**The radio tells you.** You see what's new and pick **Update**, **Later** or **Skip this version**. Nothing installs without you. To check
+yourself: **Settings**, **System**, then **Check** next to **Launcher**. It says **Update** when there is one.
 
-Download the new one and install it right over the old one. **Don't uninstall the old one first,** then you keep your settings. What changed is in
-the [list of changes](CHANGELOG.md).
+**Still on 2.0.1 or older?** That one can't update by itself yet. Do it by hand this one time: download the new file from Step 3 and install it right
+over the old one. **Don't uninstall the old one first,** then you keep your settings.
+
+What changed in each version is in the [list of changes](CHANGELOG.md).
 
 **You're done.** Everything after this is extra.
 
@@ -261,6 +276,26 @@ The OBDLink EX can do a lot more than fill the gauges.
 | **Change the tune** | No. You still need HP Tuners for that |
 | **Program modules,** and the other special jobs of a real Tech 2 | No |
 
+## Roadmap
+
+What I'd like to build next, in no special order:
+
+- **Live engine data.** Everything a scan tool can read, through the same cable. You pick what you want to see
+- **Steering wheel buttons on other radios**
+- **Other OBDLink USB cables.** The EX is the only one I've tried so far
+- **Maybe a shift light,** if the car's data turns out to be fast enough for it
+
+**Got an idea?** Put it in the comments of my Facebook post for now.
+
+## Confirmed radios and cars
+
+| Radio | Car | Cable |
+|---|---|---|
+| EWLSAC 10 inch for the 2003 to 2007 CTS ([this one](https://www.amazon.com/dp/B0F6N6BL6R)) | 2006 CTS-V, LS2, 6-speed, Bose | OBDLink EX |
+| The eBay version of the same radio | Another owner's CTS-V | The launcher runs, cable not tried yet |
+
+The first one is mine. If it works on yours with another radio or another year, let me know and I'll add it.
+
 ## Make it your own
 
 Most of this was built with **Claude** and reviewed with **Codex** (both AI). If you want to change something or add your own page, I'd suggest doing it the same way:
@@ -272,7 +307,7 @@ Want the engine data before I get to it? What I know so far is in
 ## Help
 
 - Everything it can do: **[docs/FEATURES.md](docs/FEATURES.md)**
-- Something doesn't work, or you want to go back to the radio's own screen: **[docs/HELP.md](docs/HELP.md)**
+- Something doesn't work, you want to send me a report, or go back to the radio's own screen: **[docs/HELP.md](docs/HELP.md)**
 - The questions I get the most: **[docs/FAQ.md](docs/FAQ.md)**
 - How it works, and how to build it yourself: **[docs/DEVELOPERS.md](docs/DEVELOPERS.md)**
 

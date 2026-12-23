@@ -78,6 +78,12 @@ final class Controls {
             return it;
         }
 
+        void clear() {
+            items.clear();
+            laid = false;
+            invalidate();
+        }
+
         Item group(String label) {
             return add(GROUP, "", label);
         }
@@ -335,6 +341,7 @@ final class Controls {
                                 it.value = i;
                                 invalidate();
                                 if (change != null) change.on(it, 0);
+                                break;
                             }
                         }
                     } else if (it.kind == STEP && it.x0 != null) {
@@ -346,8 +353,12 @@ final class Controls {
                             if (change != null) change.on(it, d);
                         }
                     } else if (it.kind == VALUE && it.x0 != null) {
-                        for (int i = 0; i < it.x0.length; i++)
-                            if (x >= it.x0[i] - 8f && x <= it.x1[i] + 8f && change != null) change.on(it, i);
+                        // the answer to a tap may give the row other buttons, so nothing of it is looked at afterwards
+                        for (int i = 0; i < it.x0.length; i++) {
+                            if (x < it.x0[i] - 8f || x > it.x1[i] + 8f) continue;
+                            if (change != null) change.on(it, i);
+                            break;
+                        }
                     }
                     return true;
                 default:
@@ -500,14 +511,15 @@ final class Controls {
             this.sub = sub;
             glowX = floorX;
             glowY = floorY;
-            if (!name.equals(picName) || pic == null) {
+            String file = CarLook.KEY[CarLook.color] + "/" + name;
+            if (!file.equals(picName) || pic == null) {
                 drop();
-                try {
-                    pic = BitmapFactory.decodeStream(c.getAssets().open("open_" + name + ".webp"));
+                try (java.io.InputStream in = CarLook.open(c.getAssets(), "open_" + name + ".webp")) {
+                    pic = BitmapFactory.decodeStream(in);
                 } catch (Exception e) {
                     Journal.warn("open picture " + name, e);
                 }
-                picName = name;
+                picName = file;
             }
 
             titles.clear();

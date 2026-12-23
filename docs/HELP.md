@@ -1,5 +1,13 @@
 # Help
 
+- [When something does not work](#when-something-does-not-work)
+- [Send me a report](#send-me-a-report)
+- [Updates](#updates)
+- [Go back to the version before](#go-back-to-the-version-before)
+- [Save and restore your settings](#save-and-restore-your-settings)
+- [Things to know](#things-to-know)
+- [Going back to the radio's own screen](#going-back-to-the-radios-own-screen)
+
 ## When something does not work
 
 ### Connection says "Not connected"
@@ -44,7 +52,7 @@ Switch **Phone link (ZLink)** off in **Settings**, **System**.
 
 ### The radio's own home screen comes up now and then
 
-Switch it off in **Settings**, **Display**, **Factory home**. Read "Going back" first.
+Switch it off in **Settings**, **Display**, **Factory home**. Read [Going back to the radio's own screen](#going-back-to-the-radios-own-screen) first.
 
 ### The phone row says "Enter the code on the phone"
 
@@ -58,9 +66,78 @@ The phone and the radio are not on the same Wi-Fi.
 
 There is already an app with the same name inside (`com.xygala.launcher`), built by somebody else. Make sure the radio's own home screen works, remove the old app, then try again.
 
+### A color says "Failed, tap again"
+
+Most of the time the radio has no internet, or it dropped out. Connect it and tap the color again. If it still fails, tap **Report**.
+
+### Locks, lights and seats stays empty
+
+The key has to be on, and **Sending to the car** has to be on in **Settings**, **System**. Then open the page again. It only shows what your car has, so
+some rows can be missing. You can only change something while the car is parked.
+
 ### No pop-ups over the map or the music
 
 See "Permissions" in [DEVELOPERS.md](DEVELOPERS.md).
+
+## Send me a report
+
+The radio can send me what I need to see to help you. It needs internet for this.
+
+1. Open **Settings**, **System**, then **More** next to **Launcher**.
+2. Tap **Report** next to **Something doesn't work**.
+3. Write down what doesn't work, and tap **Send**.
+4. You get a code with 5 letters or numbers. Take a picture of it and mention it when you ask for help.
+
+**You see all of it before it goes out.** This is what's in it:
+
+- What you wrote
+- The launcher's version, and what kind of radio you have: its model, its software and its screen size
+- Which car the radio is set to, the year you picked, and whether the cable is connected
+- The last steering wheel button signals the radio got
+- The last lines of the launcher's own log: the cable, the setup, updates, the camera and things like that
+
+**This is not in it:** your messages, your contacts, your music, or where you've been. The launcher also takes these out of everything it sends, even out of
+what you wrote: VIN, phone numbers, email addresses, network addresses, map locations and file names.
+
+It goes into a private list that only I can see.
+
+## Updates
+
+The launcher looks once a day if there's a new version. It only tells you on the home screen, while you're parked. You see what's new and pick:
+
+- **Update:** downloads and installs it. The launcher starts again by itself, and your settings stay
+- **Later:** asks you again in two days
+- **Skip this version:** stays quiet until the next one
+
+**To check yourself,** or to get one you skipped: **Settings**, **System**, then **Check** next to **Launcher**. It says
+**Update** when there is one.
+
+On a different radio, Android itself may ask before it installs. Allow it.
+
+**Want new things early?** Switch on **Get beta versions** in **Settings**, **System**, **Launcher**, **More**. They come out first and are less
+tested.
+
+## Go back to the version before
+
+1. Open **Settings**, **System**, then **More** next to **Launcher**.
+2. Tap **Go back** next to **Previous version**, then tap **Tap again**.
+3. Give it a minute. The launcher starts again by itself.
+
+Your settings stay. If it says **None yet**, there's nothing to go back to. The radio keeps the old version from your first update on.
+
+If it says the radio can't do it or doesn't allow it, nothing has changed: you still have the version you had. Tap **Report** and tell me what's
+wrong with the new one, that's the quicker way.
+
+## Save and restore your settings
+
+An update keeps your settings, so you don't need this for updates. It's for when you uninstall the launcher and install it again.
+
+1. Open **Settings**, **System**, then **More** next to **Launcher**.
+2. Next to **Copy of your settings** tap **Save**. If the radio asks for permission, allow it.
+3. To get them back, tap **Restore** in the same place. The launcher starts again by itself.
+
+The copy is on the radio, in the folder **CTS-V**. It stays there when you uninstall the launcher, but not when you reset the whole radio. After you
+install the launcher fresh, connect your phone again and tap your car's color once so it downloads.
 
 ## Things to know
 
@@ -75,7 +152,9 @@ See "Permissions" in [DEVELOPERS.md](DEVELOPERS.md).
 - **Don't put a banking app or your main Google account on this radio.** The way it left the factory, any app on it can do anything.
 - **The first word of navigation prompts is cut off?** Switch **Sound**, **Keep the first word of prompts** on.
 
-## Going back
+## Going back to the radio's own screen
+
+Want to keep your settings for later? [Save a copy](#save-and-restore-your-settings) first.
 
 Do it in this order. **Without steps 2 and 3 the radio could end up without any home screen.**
 

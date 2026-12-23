@@ -54,6 +54,11 @@ class Addon {
     void rows(Controls.Form f) {
     }
 
+    /** The names of its own on/off settings, with a space between them: they belong in the copy of the settings too. */
+    String switches() {
+        return "";
+    }
+
     /** Its rows need their values. */
     void fill(Controls.Form f) {
     }

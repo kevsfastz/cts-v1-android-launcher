@@ -41,8 +41,8 @@ final class Setup extends FrameLayout {
             ZONE_NAMES = {"Eastern", "Central", "Mountain", "Pacific", "Alaska"};
 
     private static final int TODO = 0, BUSY = 1, GOOD = 2, BAD = 3;
-    private static final int RIGHTS = 0, HOME = 1, LANG = 2, ZONE = 3, WHEEL = 4, CABLE = 5;
-    private static final String[] LABELS = {"Permissions", "Home screen", "Language question at start-up", "Time zone", "Steering wheel buttons", "OBD cable"};
+    private static final int RIGHTS = 0, HOME = 1, LANG = 2, ZONE = 3, WHEEL = 4, CABLE = 5, RADIO = 6;
+    private static final String[] LABELS = {"Permissions", "Home screen", "Language question at start-up", "Time zone", "Steering wheel buttons", "OBD cable", "This radio"};
 
     private final LauncherActivity a;
     private final Host host;
@@ -92,7 +92,7 @@ final class Setup extends FrameLayout {
             });
         }
         rows = new Rows(a);
-        addView(rows, Ui.at(40f, 172f, 944f, 270f));
+        addView(rows, Ui.at(40f, 168f, 944f, 276f));
         hint = label("", 16f, Ui.TEXT, 40f, 456f);
         main = a.pillIn(this, none, "Set up", 40f, 510f, 264f, 54f, new Runnable() {
             @Override
@@ -111,6 +111,50 @@ final class Setup extends FrameLayout {
         for (int i = 0; i < ZONES.length; i++) if (ZONES[i].equals(now)) pick(i);
         look();
         h.post(cable);
+        if (CarLook.year == 0) askCar();
+    }
+
+    /** First of all: whose car is it. Lies over the rest until it is answered. */
+    private void askCar() {
+        final FrameLayout page = new FrameLayout(a);
+        page.setBackgroundColor(Color.BLACK);
+        page.setClickable(true);
+        page.addView(Ui.text(a, "Which car do you have?", 30f, 300, 104, Ui.WHITE), Ui.at(40f, 26f, 944f, 48f));
+        page.addView(Ui.text(a, "Pick the year and the color. You can change both later in Settings, Vehicle.", 15f, 300, 104, Ui.DIM), Ui.at(40f, 70f, 944f, 24f));
+        final List<View> none = new ArrayList<View>();
+        final Widgets.Pill[] next = new Widgets.Pill[1];
+        final CarPicker[] pick = new CarPicker[1];
+        pick[0] = new CarPicker(a, new CarPicker.Host() {
+            @Override
+            public void carChanged(boolean color) {
+                a.carHost.carChanged(color);
+                pick[0].fill();
+                next[0].set("Next", CarLook.year != 0);
+            }
+
+            @Override
+            public void editLine() {
+            }
+        }, false);
+        page.addView(pick[0], Ui.at(40f, 150f, CarPicker.W, CarPicker.H));
+        next[0] = a.pillIn(page, none, "Next", 40f, 510f, 264f, 54f, new Runnable() {
+            @Override
+            public void run() {
+                removeView(page);
+            }
+        });
+        next[0].set("Next", false);
+        if (Keep.there()) {
+            final TextView words = Ui.text(a, "There is a copy of your settings on this radio.", 16f, 300, 104, Ui.TEXT);
+            page.addView(words, Ui.at(40f, 456f, 640f, 28f));
+            a.pillIn(page, none, "Restore my settings", 320f, 510f, 264f, 54f, new Runnable() {
+                @Override
+                public void run() {
+                    a.restoreInSetup(words);
+                }
+            });
+        }
+        addView(page, Ui.full());
     }
 
     private TextView label(String t, float size, int color, float x, float y) {
@@ -141,6 +185,11 @@ final class Setup extends FrameLayout {
 
     /** What is right already, before anything was tapped. */
     private void look() {
+        boolean same = RadioKind.same(a);
+        set(RADIO, same ? GOOD : BAD, RadioKind.words(a));
+        if (!same) {
+            hint.setText(RadioKind.MAY_NOT);
+        }
         if (HeadUnit.allAllowed(a)) set(RIGHTS, GOOD, "Given");
         if (isHome(a)) set(HOME, GOOD, "CTS-V");
         if (!"1".equals(HeadUnit.prop(LANGUAGE))) set(LANG, GOOD, "Off");
@@ -264,7 +313,7 @@ final class Setup extends FrameLayout {
     }
 
     private final class Rows extends View {
-        private static final float STEP = 44f;
+        private static final float STEP = 39f;
         private final Paint name = Ui.paint(18f, 300, 104, Ui.TEXT, Paint.Align.LEFT), text = Ui.paint(17f, 300, 104, Ui.DIM, Paint.Align.RIGHT),
                 line = Ui.stroke(1f, 0x14ffffff), mark = Ui.stroke(2.4f, 0xff6fd38a), ring = Ui.stroke(1.4f, 0x55ffffff);
 
