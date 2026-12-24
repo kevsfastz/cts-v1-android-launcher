@@ -324,7 +324,7 @@ What I'd like to build next, in no special order:
 | Radio | Car | Cable |
 |---|---|---|
 | EWLSAC 10 inch for the 2003 to 2007 CTS ([this one](https://www.amazon.com/dp/B0F6N6BL6R)) | 2006 CTS-V, LS2, 6-speed, Bose | OBDLink EX |
-| The eBay version of the same radio | Another owner's CTS-V | The launcher runs, cable not tried yet |
+| The eBay version of the same radio | Another owner's CTS-V, LS6 | OBDLink EX. Everything works so far except the oil life, I'm looking into that |
 
 The first one is mine. If it works on yours with another radio or another year, let me know and I'll add it.
 
