@@ -24,6 +24,11 @@ You only have to do this by hand one more time. After that the radio tells you a
 
 **Don't uninstall the old one.** That way you keep your settings.
 
+### Did you install it? Tell me how it went
+
+**[Tap here, it takes a minute](https://ctsv1-reports.pages.dev/feedback)**. What car, which radio, did it work, did anything break, and what you'd like me to add. You don't need an
+account, and only I can read it.
+
 ### New to this?
 
 Keep reading. The steps start at [Read this first](#read-this-first), and they go from what to buy to how to install it.
@@ -231,7 +236,7 @@ yourself: **Settings**, **System**, then **Check** next to **Launcher**. It says
 
 What changed in each version is in the [list of changes](CHANGELOG.md).
 
-**You're done.** Everything after this is extra.
+**You're done.** Everything after this is extra. If you have a minute, **[tell me how it went](https://ctsv1-reports.pages.dev/feedback)**.
 
 ## How I use mine: no Android Auto, no CarPlay
 
@@ -317,7 +322,7 @@ What I'd like to build next, in no special order:
 - **Other OBDLink USB cables.** The EX is the only one I've tried so far
 - **Maybe a shift light,** if the car's data turns out to be fast enough for it
 
-**Got an idea?** Put it in the comments of my Facebook post for now.
+**Got an idea?** [Send it to me here](https://ctsv1-reports.pages.dev/feedback), or put it in the comments of my Facebook post.
 
 ## Confirmed radios and cars
 
