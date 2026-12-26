@@ -1,5 +1,21 @@
 # CTS-V1 Android Launcher
 
+## Quick answers
+
+**Do I need an Android phone?** No. It all runs on the radio in your dash, so it doesn't matter if you have an iPhone or an Android phone.
+
+**What do I need to buy?**
+
+1. **The radio.** [This is the one I have](https://www.amazon.com/dp/B0F6N6BL6R). Already have an Android radio in your CTS? Try it on that one first
+2. **The cable.** [OBDLink EX](https://www.amazon.com/dp/B081VQVD3F). It plugs into the port under your dash, and that's how the radio talks to the car
+3. **The antenna adapter.** [This one](https://www.amazon.com/dp/B07TT4F1TM), so the radio works with the car's antenna
+
+It was about $260 for all three when I wrote this. The software is free.
+
+**How do I install or update it?** You do it on the radio itself, not on your phone or a computer. **[Here are the steps, with a picture for every tap](https://github.com/kevsfastz/cts-v1-android-launcher/releases/tag/v3.0.1)**
+
+**Which cars?** The 2004 to 2007 CTS-V. I have a 2006, so if yours is another year, tell me how it goes.
+
 ## New version: 3.0
 
 This is the biggest update so far. **Your radio can now do what a Tech 2 does** (that's the scan tool GM dealers use), and you get gauge pages you can build yourself.

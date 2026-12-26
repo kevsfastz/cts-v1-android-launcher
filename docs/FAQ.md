@@ -104,6 +104,10 @@ Pull down from the top of the screen and turn the **Amplifier** button off and o
 
 ## Phone and apps
 
+### Do I need an Android phone?
+
+No. The launcher runs on the radio in your dash, so an iPhone is fine too. There's an [extra app for Android phones](PHONE.md) that shows your messages on the radio, but you don't need it.
+
 ### Do CarPlay and Android Auto work?
 
 Yes, with a wire or wireless. Open the radio's own app, **ZLINK5**, under **All Apps**. I haven't tried a phone on the second USB lead while the OBD
