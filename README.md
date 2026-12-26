@@ -16,6 +16,8 @@ It was about $260 for all three when I wrote this. The software is free.
 
 **Which cars?** The 2004 to 2007 CTS-V. I have a 2006, so if yours is another year, tell me how it goes.
 
+It's all free, so please don't feel obligated. But if you insist, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
+
 ## Try the new 3.0 beta
 
 It's the biggest update so far. **Your radio can now do what a Tech 2 does** (that's the scan tool GM dealers use), and you get gauge pages you can build yourself, a Track page with a shift light, a light show and a lot more.
@@ -375,7 +377,3 @@ Want the engine data before I get to it? What I know so far is in
 - Something doesn't work, you want to send me a report, or go back to the radio's own screen: **[docs/HELP.md](docs/HELP.md)**
 - The questions I get the most: **[docs/FAQ.md](docs/FAQ.md)**
 - How it works, and how to build it yourself: **[docs/DEVELOPERS.md](docs/DEVELOPERS.md)**
-
----
-
-If this helped you, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
