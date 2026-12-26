@@ -46,7 +46,11 @@ final class Codes {
     static final LinkedHashMap<String, String> cleared = new LinkedHashMap<String, String>();
     static Runnable onChange;
     private static final Handler H = new Handler(Looper.getMainLooper());
-    private static final long READ_MS = 3000L, CLEAR_MS = 3000L, ENGINE_MS = 6000L;
+    /** so long they have for their answers, from the moment in which the request is on the wire; and so long it may take to get there */
+    static final long HEARS_MS = 1900L;
+    /** all of them have answered long before this, within 0.6 s in the recordings: then they are asked a second time */
+    private static final long AGAIN_MS = 1000L;
+    private static final long READ_MS = 3000L, OUT_MS = 10000L, CLEAR_MS = 3000L, ENGINE_MS = 6000L;
     private static final String ENGINE = "10";
     /** the engine's codes on its own network: not asked, being read, all there, or not all of them */
     static final int NOT = 0, READING = 1, WHOLE = 2, FAILED = 3;
@@ -73,18 +77,52 @@ final class Codes {
         reading = true;
         readAt = SystemClock.elapsedRealtime();
         looked = false;
-        // eighteen computers answer now, each once: nobody goes over to the engine meanwhile
+        asks = 1;
         Asks.hush(readAt, READ_MS - 200);
+        H.removeCallbacks(second);
         H.removeCallbacks(readDone);
         H.removeCallbacks(engineLate);
-        H.postDelayed(readDone, READ_MS);
+        H.postDelayed(readDone, OUT_MS);
         tell();
         return true;
     }
 
+    /** how often all of them were asked for this list */
+    private static int asks;
+
+    /** Main thread: the request is on the wire, and their time begins. */
+    static void out() {
+        if (!reading || engine != NOT || looked) return;
+        H.removeCallbacks(readDone);
+        H.removeCallbacks(second);
+        if (asks == 1) H.postDelayed(second, AGAIN_MS);
+        H.postDelayed(readDone, asks == 2 ? READ_MS - AGAIN_MS : READ_MS);
+    }
+
+    /**
+     * With so many at once a message gets lost now and then, and nobody can see that: a list has an end, but no word for how long it is. So
+     * everybody is asked twice, and what was heard in either counts. A Tech 2 asks every half second for as long as its page is there.
+     */
+    private static final Runnable second = new Runnable() {
+        @Override
+        public void run() {
+            if (!reading || engine != NOT || looked || asks != 1) return;
+            Sender.hereFirst();
+            if (Sender.tech(READ_ALL)) asks++;
+        }
+    };
+
     private static final Runnable readDone = new Runnable() {
         @Override
         public void run() {
+            // not one of them, and the car is heard: that is no answer. It is asked once more before anybody says that nobody is there
+            if (engine == NOT && !looked && found.isEmpty() && asks < 3 && Sender.tech(READ_ALL)) {
+                H.removeCallbacks(second);
+                asks++;
+                Journal.note("codes: nobody answered, asked once more");
+                H.postDelayed(this, OUT_MS);
+                return;
+            }
             if (engine == NOT && !looked && Engine.way() == Engine.UNKNOWN && Engine.reaches()) {
                 looked = true;
                 Engine.want(SystemClock.elapsedRealtime() + FIND_MS);
@@ -199,6 +237,7 @@ final class Codes {
 
     /** Another connection may be another car, or this one after somebody has repaired it. */
     static void forget() {
+        H.removeCallbacks(second);
         H.removeCallbacks(readDone);
         H.removeCallbacks(engineLate);
         found.clear();

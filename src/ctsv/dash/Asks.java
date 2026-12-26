@@ -132,7 +132,7 @@ final class Asks {
     private static double wire, wireNow;
     private static long wireAt;
     /** the body network has something to say that comes only once: no visits and no questions until then */
-    private static volatile long hushUntil;
+    private static volatile long hushUntil, stillUntil;
     private static boolean looking;
     /** the body network was left for the engine last, by the only adapter there is */
     private static volatile long visitAt = -10000L;
@@ -314,6 +314,16 @@ final class Asks {
         hushUntil = Math.max(hushUntil, now + ms);
     }
 
+    /** Many of the car's computers answer now, each once: nothing at all is asked, and nobody goes over to the engine, whoever wants it. */
+    static void still(long now, long ms) {
+        hush(now, ms);
+        stillUntil = now + ms;
+    }
+
+    static boolean stillNow(long now) {
+        return now < stillUntil;
+    }
+
     static boolean hushed(long now) {
         return now < hushUntil;
     }
@@ -326,6 +336,8 @@ final class Asks {
     static String next(boolean body, boolean can, long away, boolean first, long now) {
         boolean wanted = Engine.wanted(now) || Sender.engineOwes();
         if (!any && !wanted) return null;
+        // next to a box the engine's own cable goes on: nobody stops listening for that
+        if (stillNow(now) && (body || away > 0)) return null;
         if (!first && away > 0 && away + QUESTION_MS + BACK_MS > AWAY_MS) return null;
         synchronized (lock) {
             expire(now);

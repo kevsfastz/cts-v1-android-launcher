@@ -408,7 +408,10 @@ final class JobTests {
             blocks.put("40 80", "FF FF 01 0E 93 00");
             blocks.put("40 82", "FF FF 01 27 93 00");
             blocks.put("40 83", "F0 F0 40 80 80 00");
-            blocks.put("42 8A", "00 00 00 00 F0 00");
+            // these three as a real 2006 said them on 12/26/2026: the first is only three bytes long
+            blocks.put("42 80", "F8 00 03");
+            blocks.put("42 8A", "00 F0 F0 F0 F0 F0");
+            blocks.put("42 8B", "00 F0 F0 F0 F0 F0");
         }
 
         void say(String f) {
@@ -884,7 +887,7 @@ final class JobTests {
         // three bytes at once
         j = Job.begin(new OptionJob("42 3C8A", new int[]{0xF0, 0, 0xF0, 0, 0xF0, 0}, new int[]{0x80, 0, 0, 0, 0xF0, 0}));
         check(w + "a choice in three bytes: " + j.said, b.until(j, Job.DONE, 9000));
-        same(w + "all three", "80 00 00 00 F0 00", b.m.blocks.get("42 8A"));
+        same(w + "all three", "80 F0 00 F0 F0 F0", b.m.blocks.get("42 8A"));
         // not on the list
         String before = b.m.blocks.toString();
         for (Job n : new Job[]{new OptionJob("40 3C82", new int[]{0, 0, 0, 0, 0x10, 0}, NONE), new OptionJob("40 3C82", TPM, new int[]{0, 0, 0, 0, 9, 0}), new OptionJob("40 3C01", TPM, ON), new OptionJob("58 3C80", TPM, ON),

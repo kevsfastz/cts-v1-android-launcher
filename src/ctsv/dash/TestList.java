@@ -167,6 +167,8 @@ final class TestList {
         // TV antennas, OnStar's two lights
         for (String m : new String[]{"00", "11", "22", "33", "44"}) add("87", 0, "AE 01 88 " + m + " 00 00 00 00", 10, "");
         for (String m : new String[]{"20", "40"}) all("97", 0, 5, "", "AE 01 " + m + " " + m + " 00 00 00 00", "AE 01 " + m + " 00 00 00 00 00");
+        // "off while it is still in our hands" is also a part of giving something back, see Trial
+        for (String[] t : BookSends.TESTS) if (!t[1].equals("10") && !t[4].isEmpty()) OFF.add("6C " + t[1] + " F1 " + Signals.spaced(t[4]));
     }
 
     /** The same in the form of a question: "10 AE20000000C000". */

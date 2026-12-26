@@ -32,6 +32,7 @@ final class GaugeTests {
         WarmUp.load(new FakePrefs());
         for (int year = 2004; year <= 2007; year++) values(year);
         for (int year = 2004; year <= 2007; year++) soon(year);
+        for (int year = 2004; year <= 2007; year++) sameThing(year);
         numbers();
         styles();
         scales();
@@ -50,6 +51,7 @@ final class GaugeTests {
         twin();
         fourth();
         for (int kind = 0; kind < 3; kind++) feed(kind);
+        for (int kind = 0; kind < 3; kind++) unsaid(kind);
         for (int kind = 0; kind < 3; kind++) why(kind);
         light();
         warm();
@@ -565,8 +567,10 @@ final class GaugeTests {
         f.fast = (x, y, at) -> fast[0]++;
         List<GaugeValue> l = new ArrayList<GaugeValue>();
         for (GaugePages.Place p : g.find("main").places) l.add(v.find(p.value()));
+        said(true);
         f.show(l, false);
-        check(w + "the main page needs no questions: the car says all of it by itself", !f.asking());
+        check(w + "the main page needs no questions once the car has said all of it by itself", !f.asking());
+        said(false);
         l.clear();
         for (GaugePages.Place p : g.find("tuning").places) if (v.find(p.value()).ask != null) l.add(v.find(p.value()));
         int before = out(r);
@@ -624,6 +628,105 @@ final class GaugeTests {
         Car.oilPsi = Float.NaN;
         check(w + "never a 0 for what nobody knows", Double.isNaN(f.now(v.find("oil"), android.os.SystemClock.now)) && Double.isNaN(f.now(v.find("fuel"), 0)) == Float.isNaN(Car.fuelPct));
         LinkTests.clean(w, r);
+    }
+
+    /** The car has said everything, or nothing yet. */
+    private static void said(boolean is) {
+        Car.oilPsi = is ? 42 : Float.NaN;
+        Car.coolantF = is ? 196 : Float.NaN;
+        Car.transF = is ? 148 : Float.NaN;
+        Car.intakeF = is ? 104 : Float.NaN;
+        Car.batteryV = is ? 14.1f : Float.NaN;
+        Car.outsideF = is ? 81 : Float.NaN;
+        Car.fuelPct = is ? 62 : Float.NaN;
+        Car.oilLife = is ? 62 : Float.NaN;
+        Car.speed = Car.rpm = is ? 0 : Float.NaN;
+        Car.lateralG = is ? 0 : Float.NaN;
+    }
+
+    /** How often the engine was asked for that so far. */
+    private static int asked(Rig r, String id) {
+        int n = 0;
+        for (String s : r.device.module instanceof Rig.Ls6 ? r.device.onBus : LinkTests.ecu(r).told) if (s.replace(" ", "").contains("22" + id)) n++;
+        return n;
+    }
+
+    /**
+     * 3.0.0 on a 2006, key on, engine off: "--" for the transmission on Track and Warm-up. The car had said it when the key was turned
+     * on, and nobody asked. What the car has not said is asked for, on every page, until the car says it.
+     */
+    private static void unsaid(int kind) {
+        String w = LinkTests.KIND[kind] + ", not said: ";
+        Rig r = LinkTests.car(kind);
+        boolean old = kind == LinkTests.OLD_BOX;
+        ThisCar.load(new FakePrefs());
+        ThisCar.choose(old ? 2004 : 2006);
+        java.util.Map<String, String> module = old ? ((Rig.Ls6) r.device.module).values : LinkTests.ecu(r).values;
+        // 12 degrees Celsius
+        module.put("1940", "34");
+        module.put("0005", "32");
+        GaugeValues v = of(old ? 2004 : 2006);
+        GaugeValue trans = v.find("trans"), cool = v.find("cool");
+        said(false);
+        GaugeFeed f = new GaugeFeed();
+        for (int page = 0; page < 3; page++) {
+            // Warm-up, Track, and one with nothing else on it
+            List<GaugeValue> l = new ArrayList<GaugeValue>();
+            for (String id : page == 0 ? new String[]{GaugeValue.OIL_TEMP, "cool", "trans"} : page == 1 ? new String[]{"rpm", "oil", GaugeValue.OIL_TEMP, "cool", "trans", GaugeValue.KNOCK} : new String[]{"trans"}) if (v.find(id) != null) l.add(v.find(id));
+            f.stop();
+            r.run(6000, true);
+            f.show(l, page == 1);
+            check(w + "nobody knows it yet, " + page, Double.isNaN(f.now(trans, android.os.SystemClock.now)));
+            int gone = 0;
+            for (int i = 0; i < 40; i++) {
+                r.run(200, true);
+                if (i % 5 == 0) f.unsaid();
+                if (i >= 15 && Double.isNaN(f.now(trans, android.os.SystemClock.now))) gone++;
+            }
+            same(w + "as on the Tech 2 page, " + page, "54", trans.text(f.now(trans, android.os.SystemClock.now)));
+            same(w + "and it does not come and go, " + page, 0, gone);
+            if (page < 2) same(w + "the coolant too, " + page, "50", cool.text(f.now(cool, android.os.SystemClock.now)));
+            int n = asked(r, "1940");
+            r.run(5000, true);
+            check(w + "once a second at most: " + (asked(r, "1940") - n), asked(r, "1940") - n >= 2 && asked(r, "1940") - n <= 7);
+        }
+        // now the car says it: that counts, and nobody asks any more
+        Car.transF = 55;
+        f.unsaid();
+        r.run(2500, true);
+        same(w + "the car says it", 55.0, f.now(trans, android.os.SystemClock.now));
+        int n = asked(r, "1940");
+        r.run(5000, true);
+        same(w + "and is not asked any more", n, asked(r, "1940"));
+        check(w + "nothing at all", !f.asking());
+        // the key was turned off and on, and it was missed again
+        Car.transF = Float.NaN;
+        f.unsaid();
+        r.run(2500, true);
+        same(w + "missed once more", "54", trans.text(f.now(trans, android.os.SystemClock.now)));
+        // the page is left: not one question more
+        f.stop();
+        r.run(500, true);
+        n = asked(r, "1940");
+        r.run(5000, true);
+        same(w + "nobody looks", n, asked(r, "1940"));
+        ThisCar.load(new FakePrefs());
+        LinkTests.clean(w, r);
+    }
+
+    /** What the car says by itself and what it answers mean the same, in the same unit: the gauge does not jump when one takes over from the other. */
+    private static void sameThing(int year) {
+        GaugeValues v = of(year);
+        // the bytes of the answer, what the launcher makes of the car's own message, and how far apart they may be
+        Object[][] x = {{"trans", new int[]{0x34}, 53.6, 1.0}, {"cool", new int[]{0x7D}, 185.0, 1.0}, {"intake", new int[]{0x33}, 51.8, 1.0}, {"speed", new int[]{100}, 62.1, 0.5}, {"fuel", new int[]{0xE8}, 91.0, 0.5},
+                {"life", new int[]{0x9E}, 62.0, 0.5}, {"batt", new int[]{124}, 12.4, 0.05}};
+        for (Object[] o : x) {
+            GaugeValue g = v.find((String) o[0]);
+            if (g.ask == null) continue;
+            double is = g.book.number((int[]) o[1]);
+            check(year + " " + o[0] + " " + g.ask + ": " + is, Math.abs(is - (Double) o[2]) <= (Double) o[3]);
+            check(year + " " + o[0] + " may be asked", AskList.not(g.ask) == null);
+        }
     }
 
     /** A page without readings says why, in one line. */

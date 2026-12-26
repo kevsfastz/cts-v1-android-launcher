@@ -32,10 +32,22 @@ final class ObdLinkAdapter extends BusAdapter {
     private static final long IDLE_MS = 60L;
     /** the car's modules answer within a few hundredths of a second; the tool waits this long for one more */
     private static final int ANSWER_MS = 100, ANSWERS = 6;
+    /**
+     * Eighteen computers say their trouble codes at once, 50 to 65 messages one right after the other, never more than 23 ms apart. After the
+     * number it waits for the tool is deaf until it listens again: with 6 one or two were lost each time, and always about the same ones.
+     */
+    private static final int ALL_ANSWERS = 200;
     /** for a light show and a question for one value: the module's one answer is enough, it comes after 18 ms and never took longer than 37 */
     private static final int LIVE_ANSWER_MS = 45, LIVE_ANSWERS = 1;
     /** and the tool listens only a moment in between: long enough to hear that the car moves */
     private static final long LIVE_LISTEN_MS = 40L;
+    /**
+     * To the tool only that is an answer which comes to this request: from the computer that was asked, or with the function one higher.
+     * What the car says to a press of the traction button or of the lock switch is neither, and the tool keeps it to itself while it waits
+     * (12/26/2026: the car locked, unlocked and switched its traction control, and nothing of it was heard). So after everything that is
+     * no question it does not wait, and listens again at once.
+     */
+    private static final int NOBODY_MS = 5;
     /** "we are here" is never answered on the body network: 429 of them in the recordings */
     private static final int HERE_MS = 20;
     private static final String BODY_NET = "STP 12", ENGINE_NET = "STP 33";
@@ -436,7 +448,7 @@ final class ObdLinkAdapter extends BusAdapter {
             // trouble codes are the one thing that comes in several answers
             boolean here = all.endsWith("F13F"), one = (live && !all.startsWith("F119", 4)) || here || AskList.isQuestion(frame);
             brief &= one;
-            how = "STPX H:" + all.substring(0, 6) + ", D:" + all.substring(6) + ", T:" + (here ? HERE_MS : one ? LIVE_ANSWER_MS : ANSWER_MS) + ", R:" + (one ? LIVE_ANSWERS : ANSWERS);
+            how = "STPX H:" + all.substring(0, 6) + ", D:" + all.substring(6) + ", T:" + (here ? HERE_MS : !asks(f) ? NOBODY_MS : one ? LIVE_ANSWER_MS : ANSWER_MS) + ", R:" + (frame.equals(Codes.READ_ALL) ? ALL_ANSWERS : one || !asks(f) || (f[1] != 0xFE && f[3] != 0x19 && (f[0] & 0x0F) == 0x0C) ? LIVE_ANSWERS : ANSWERS);
         }
         if (!port.write(how + "\r")) return broken();
         state = SENDING;
@@ -446,6 +458,14 @@ final class ObdLinkAdapter extends BusAdapter {
         told = false;
         answers.clear();
         return TAKEN;
+    }
+
+    /** Somebody answers this in the way the tool knows: it is from the tester, or a question of the radio's own. */
+    static boolean asks(int[] f) {
+        int kind = f[0] & 0x0F;
+        // what the keyless entry computer says when it learns fobs comes from it as from the fob, and nobody knows how soon
+        if (f[1] == 0x86 && f.length > 5 && f[3] == 0xAE && f[5] == 0x80) return false;
+        return f[2] == Signals.TESTER || kind == 0x09 || kind == 0x0B;
     }
 
     /** How long the engine computer has for its answer: to a question it came within 22 ms in the car, whole way included. */

@@ -31,11 +31,14 @@ final class LightShow {
     /**
      * THE TABLE. Slow bulbs belong to the bass, where the big hits are and a light stays on longest; quick ones to the treble.
      * The high beams are in both halves of the bass, so they come with every big hit.
+     *
+     * Not the reverse lamps: the wire of the backup camera hangs on them. The radio brought the camera up, made the music quiet and took the
+     * show for a car in reverse (12/26/2026, four times out of four).
      */
     static final Row[] TABLE = {
             new Row(HIGH | HAZARD, HIGH | FOG, 0.20),     // BASS
             new Row(FRONT, FRONT, 0.14),                  // MIDDLE: voices, guitars, the snare
-            new Row(REVERSE, REVERSE, 0.12)};             // TREBLE: cymbals
+            new Row(FRONT, FRONT, 0.12)};                 // TREBLE: cymbals
     /** on all the time while there is music: so the car is never dark between two hits */
     static final int GLOW = PARK;
 
@@ -53,7 +56,7 @@ final class LightShow {
         return String.format(java.util.Locale.US, "6C 40 F1 AE 01 1A %02X A0 %02X 00 00", a, b);
     }
 
-    /** The rear module's: only the reverse lamps. */
+    /** The rear module's: only the reverse lamps. No show has them any more; one of an older version may still owe the end of it. */
     static String rear(int lights) {
         return "6C 42 F1 AE 01 00 00 10 " + ((lights & REVERSE) != 0 ? "10" : "00") + " 00 00";
     }

@@ -141,13 +141,25 @@ final class OptionSet {
     /** The same in words. */
     static String word(Book.Option o) {
         Book.Choice c = now(o);
-        return c != null ? c.name : block(o.ask, o) != null ? "Something else" : no.containsKey(o.ask) ? "No answer" : Book.NONE;
+        int[] b = block(o.ask, o);
+        return c != null ? c.name : b != null ? o.in(b) ? "Something else" : "Not in this car" : no.containsKey(o.ask) ? "No answer" : Book.NONE;
     }
 
-    /** Why none of the choices has "Now" on it. */
+    /** Its block came with fewer bytes than the launcher knows: it can be read, but nothing is written into it. */
+    static boolean onlyLook(Book.Option o) {
+        int[] b = block(o.ask, o);
+        return b != null && b.length != o.mask.length;
+    }
+
+    /** Why none of the choices has "Now" on it, or why none can be picked; "" = all is as usual. */
     static String why(Book.Option o) {
         String w = no.get(o.ask);
-        return w != null ? w : block(o.ask, o) != null && now(o) == null ? "What the car has now is none of these. It is saved before you change it." : "";
+        if (w != null) return w;
+        int[] b = block(o.ask, o);
+        if (b == null) return "";
+        if (!o.in(b)) return "The computer of this car has no such setting.";
+        if (onlyLook(o)) return "You can only look at this one: this car keeps it in another form than the launcher can change.";
+        return now(o) == null ? "What the car has now is none of these. It is saved before you change it." : "";
     }
 
     private static String bits(Book.Option o, int[] block) {

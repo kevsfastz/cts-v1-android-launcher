@@ -29,9 +29,9 @@ The radio tells you about the new version by itself. Tap **Update**, that's it. 
 
 Only if your radio doesn't tell you about the new version:
 
-1. On the radio, open **Chrome**, come to this page and tap this: **[download version 3.0.0](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.0/cts-v1-launcher-3.0.0.apk)**. If Chrome asks whether to keep the file, keep it.
+1. On the radio, open **Chrome**, come to this page and tap this: **[download version 3.0.1](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.1/cts-v1-launcher-3.0.1.apk)**. If Chrome asks whether to keep the file, keep it.
 2. Go back to the home screen. Tap the **four little squares** at the bottom, then **File Manager**.
-3. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.0.apk**.
+3. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.1.apk**.
 4. Tap **INSTALL**, then **OPEN**. If the radio warns you about unknown apps first, tap **CONTINUE**.
 
 **Don't uninstall the old one.** That way you keep your settings.
@@ -161,7 +161,7 @@ The camera and its cables come in the box with the radio. I ran everything along
 
 | | Only in reverse | Any time |
 |---|---|---|
-| **What you see** | The picture comes up when you shift into reverse | The same, plus the **Camera** button on the screen works while you drive forward |
+| **What you see** | The picture comes up when you shift into reverse | The same, plus the **Camera** button on the screen shows it any time. It closes when you drive faster than 10 mph |
 | **Where the camera gets its power** | From the reverse light, so it's off the rest of the time | From its own wire that has power whenever the key is on |
 | **What you need** | Only what's in the box | One extra wire from the dash to the trunk |
 
@@ -201,9 +201,9 @@ Do this with the key on and the car parked. If you want to take your time, put a
 The radio needs Wi-Fi for this. Your phone's hotspot is fine. If it asks for a language, pick yours.
 
 1. On the radio, open **Chrome** and go to this page: **github.com/kevsfastz/cts-v1-android-launcher**
-2. Tap here to download it: **[cts-v1-launcher-3.0.0.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.0/cts-v1-launcher-3.0.0.apk)**. If Chrome asks whether to keep the file, keep it.
+2. Tap here to download it: **[cts-v1-launcher-3.0.1.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.1/cts-v1-launcher-3.0.1.apk)**. If Chrome asks whether to keep the file, keep it.
 3. Go back to the home screen and open **File Manager**.
-4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.0.apk**.
+4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.1.apk**.
 5. If the radio warns you about unknown apps, tap **CONTINUE**. If it says that isn't allowed, tap **SETTINGS**, switch on
    **Allow from this source** and go back.
 6. Tap **INSTALL**.

@@ -28,6 +28,7 @@ final class JoinTests {
         book();
         names();
         shift();
+        trace();
         Car.demo = false;
         Units.metric = false;
         ThisCar.load(new FakePrefs());
@@ -303,6 +304,16 @@ final class JoinTests {
             r.run(500, true);
             check("and it stays there", !Lane.in());
             ShiftLight.at = ShiftLight.NORMAL;
+        }
+    }
+
+    /** What went out and what came back after a tap is for whoever reads a report: it goes into one, with all of its bytes. */
+    private static void trace() {
+        for (String s : new String[]{"Lock: +0 OUT 8A C5 A4 A0 22; +84 6A C4 42 8A 00; +151 88 2B 28 07;", "All windows down: +0 OUT 6C A0 F1 AE 02 10 10 00 00 00 00; +31 6C F1 A0 EE 02 E1; +1502 OUT 6C A0 F1 AE 02 00 00 00 00 00 00;",
+                "traction: +0 OUT 88 2B 60 A0; +78 88 2B 28 87; +81 8A EA 28 A0 9B 00; +2950 OUT 88 2B 60 20;"}) {
+            String l = "2026-12-26 08:03:14.000  " + Trace.WORDS + s;
+            check("it may go into a report: " + l, Scrub.may(l));
+            same("with all of its bytes", l, Scrub.line(l));
         }
     }
 

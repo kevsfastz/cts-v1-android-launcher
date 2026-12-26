@@ -36,6 +36,7 @@ final class FallTests {
             Thread.setDefaultUncaughtExceptionHandler(was);
         }
         howItEnded();
+        afterAnUpdate();
         notTooOften();
         threeInARow();
         damaged();
@@ -707,7 +708,7 @@ final class FallTests {
         same("a crash, and then the key", Runs.CRASH, again(r).begin(note, 47000, now(T + 3700000, 30000, "6", "30000/1")).kind);
         same("an update", Runs.UPDATE, again(r).begin(note, -1, now(T + 3700000, 3800000, "5", "30001/2")).kind);
         same("the same version put on again", Runs.UPDATE, again(r).begin(note, -1, now(T + 3700000, 3800000, "5", "30000/2")).kind);
-        same("closed before the second note", "the radio closed it, in its first minute", again(r).begin(r.note(T, 20000), -1, now(T, 30000, "5", "30000/1")).words());
+        same("closed before the second note", "the radio closed it, in its first minute, page Vehicle, in front", again(r).begin(r.note(T, 20000), -1, now(T, 30000, "5", "30000/1")).words());
         r.keyOff = true;
         same("the key went off, and the radio ended its apps", Runs.KEY, again(r).begin(r.note(T, 3000000), -1, now(T, 3800000, "5", "30000/1")).kind);
         r.keyOff = false;
@@ -722,10 +723,12 @@ final class FallTests {
         // a week of it
         Runs w = new Runs();
         w.begin(null, -1, now(T - 9 * DAY, 1000, "1", "v"));
+        w.seen = true;
         for (int i = 0; i < 5; i++) {
             // the first two are older than a week
             Runs n = again(w);
             n.begin(w.note(T - (8 - i * 2) * DAY - 3600000, 100000), i % 2 == 0 ? 90000 : -1, now(T - (8 - i * 2) * DAY, 200000, "1", "v"));
+            n.seen = true;
             w = n;
         }
         same("counted", "In the last 7 days: closed by the radio 2 times, by a crash 2 times, started 5 times", w.counts(T));
@@ -745,6 +748,48 @@ final class FallTests {
             x = n;
         }
         check("never endless: " + x.write().length(), x.write().split("\n").length == 200);
+    }
+
+    /** From a version that left no note, as 2.1.0: Android starts the new one for the service that hears of the music, ends it once more, and then it is there. */
+    private static void afterAnUpdate() {
+        final String v3 = "30001/7", none = "In the last 7 days: closed by the radio 0 times, by a crash 0 times, started 1 time";
+        Runs service = new Runs();
+        check("nobody knows how 2.1.0 ended: nothing is said", service.begin(null, -1, new Runs.Now(T, 20000, "5", v3, 100)) == null);
+        String note = service.note(T, 20100);
+        Runs home = again(service);
+        Runs.End e = home.begin(note, -1, new Runs.Now(T + 2000, 22000, "5", v3, 101));
+        check("the one Android had only started for its service is no end either", Runs.nothing(e) && home.open().size() == 1);
+        same("not in the counts, also before anybody has looked", none, again(home).counts(T + 2000));
+        same("nor in the report", "It has not closed by itself so far", again(home).report(T, "", Collections.<String>emptyList()).get(0));
+        Runs crashed = again(home);
+        home.looked();
+        check("Android has nothing about it: it is forgotten", home.open().isEmpty() && home.write().isEmpty());
+        // but when it was a crash, that is not hidden
+        Runs.End c = crashed.open().get(0);
+        crashed.found(c, Runs.CRASH);
+        crashed.looked();
+        same("a crash of it is one", "by a crash in Android's own code, in its first minute / In the last 7 days: closed by the radio 0 times, by a crash 1 time, started 2 times", c.words() + " / " + again(crashed).counts(T + 2000));
+        for (int i = 0; i < 2; i++) {
+            Runs n = again(crashed);
+            n.begin(note, i == 0 ? 500 : -1, new Runs.Now(T + 3000 + i, 23000, "5", v3, 102 + i));
+            if (i == 1) for (Runs.End x : n.open()) n.found(x, Runs.CRASH);
+            n.looked();
+            crashed = n;
+        }
+        check("three in a row are three in a row", crashed.loop());
+
+        // he had it in front: then the radio did close it
+        Runs seen = new Runs();
+        seen.begin(null, -1, new Runs.Now(T, 20000, "5", v3, 100));
+        seen.page = "Home";
+        seen.front = seen.seen = true;
+        e = again(seen).begin(seen.note(T, 21500), -1, new Runs.Now(T + 50000, 70000, "5", v3, 101));
+        same("and no time nobody has measured", "the radio closed it, in its first minute, page Home, in front", e.words());
+        same("another version since then", "by an update, in its first minute, page Home, in front", again(seen).begin(seen.note(T, 21500), -1, new Runs.Now(T + 50000, 70000, "5", "30002/9", 101)).words());
+        same("measured", "by an update, after 6 min, page Home, in front", again(seen).begin(seen.note(T, 380000), -1, new Runs.Now(T + 400000, 420000, "5", "30002/9", 101)).words());
+        // a note of 3.0.0, which did not say whether anybody had seen it
+        Runs old = new Runs();
+        same("one of 3.0.0 counts as before", "the radio closed it, in its first minute", old.begin("{\"up\":1000,\"last\":1100,\"boot\":\"5\",\"version\":\"v\",\"pid\":7}", -1, new Runs.Now(T, 9000, "5", "v", 8)).words());
     }
 
     /** The note goes to the storage once after the first minute and then every five. */

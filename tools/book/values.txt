@@ -14,6 +14,7 @@
 #   nofit           this car does not have it               unsure          what it means is not certain
 #   =set            these words instead of GM's (sets.txt)   bad:80          with this bit set the value is not known
 #   ff              all bits set = not known                 y:2006,2007     only in these years
+#   early:43        this number stands there until the engine runs, and nobody has measured it
 #   forgm           nobody can do anything with it but GM: it stands at the end of its group
 #   off by itself: gm:.. f:.. u:.. for a value that is not in the lists we read
 #   note:..         one more sentence, to the end of the line
@@ -25,7 +26,7 @@
 221154 | oil_temp | Oil temperature | temp | most face:OIL_TEMP scale:100:320 note:Worked out by the engine computer, not measured.
 221940 | trans_temp | Transmission temperature | temp | most face:TRANS_TEMP scale:50:300 normal::265:warm
 22000F | intake | Intake air temperature | temp | most face:INTAKE_AIR scale:0:200
-220046 | outside | Outside temperature, engine | temp | scale:0:120 note:Not right before the engine was started.
+220046 | outside | Outside temperature, engine | temp | scale:0:120 early:43 note:Until the engine runs its computer says 27 degrees C, whatever the weather.
 22116F | coolant_start | Coolant temperature at the start | temp | scale:0:260
 222005 | intake_start | Intake air temperature at the start | temp | scale:0:200
 22003C | cat_1 | Catalytic converter temperature, bank 1 | temp | most face:CONVERTER_1 scale:0:1800 normal:900:950:idle note:Worked out by the engine computer, not measured.

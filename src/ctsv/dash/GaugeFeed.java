@@ -24,6 +24,8 @@ final class GaugeFeed {
         Book.Value of;
         long at;
         int every;
+        /** asked for only because the car has not said it */
+        boolean lacks;
     }
 
     /** for values that come as fast as they go: called for each one, not only with the next picture */
@@ -47,7 +49,7 @@ final class GaugeFeed {
                 Got g = got.get(v.id);
                 if (g == null) continue;
                 // a wideband whose wire is dead reads 0 volts, and for some gauges that would be a very rich engine
-                g.v = v.id.equals(Book.WIDEBAND) && WidebandSet.dead(Wideband.volts(v.ask, data)) ? Double.NaN : v.book.number(data);
+                g.v = v.id.equals(Book.WIDEBAND) && WidebandSet.dead(Wideband.volts(v.ask, data)) || Reads.early(v.book, data) ? Double.NaN : v.book.number(data);
                 g.data = data;
                 g.at = at;
                 if (fast != null && g.every <= NEEDLE) fast.came(v, g.v, at);
@@ -88,22 +90,16 @@ final class GaugeFeed {
             if (v == null || v.ask == null || got.containsKey(v.id)) continue;
             boolean rpm = v.id.equals(GaugeValue.RPM);
             // the cable goes over to the engine about nine times a second: what it is asked there takes time from the engine speed
-            if (alone(v) && !rpm && !(track && (v.id.equals(GaugeValue.OIL) || v.id.equals(GaugeValue.COOLANT) && !older))) continue;
-            Got g = new Got();
-            g.every = track && rpm ? FAST : every(v);
+            boolean said = alone(v) && !rpm && !(track && (v.id.equals(GaugeValue.OIL) || v.id.equals(GaugeValue.COOLANT) && !older));
+            // on Track the older engine is asked in turns, see near(): what the car has not said takes its turn there
+            if (said && !(track && older && Double.isNaN(car(v.id)))) {
+                byItself.add(v);
+                continue;
+            }
+            Got g = put(v, track && rpm ? FAST : said ? SLOW : every(v), before);
             // the older engine is on the body network, ten answers a second for all of them: there the engine speed gets what it can
             if (track && !rpm && older) g.every = Math.max(g.every, SLOW);
-            g.of = v.book;
-            Got b = before.get(v.id);
-            if (b != null && (b.of == v.book || !v.id.equals(Book.WIDEBAND))) {
-                g.v = b.v;
-                g.data = b.data;
-                g.at = b.at;
-            }
-            got.put(v.id, g);
-            List<GaugeValue> same = by.get(v.ask);
-            if (same == null) by.put(v.ask, same = new ArrayList<GaugeValue>());
-            same.add(v);
+            g.lacks = said;
             boolean asked = false;
             for (List<String> a : asks.values()) asked |= a.contains(v.ask);
             if (asked) continue;
@@ -112,7 +108,8 @@ final class GaugeFeed {
         }
         if (Car.demoNow()) return;
         this.track = track;
-        ctsv.dash.Fast.shift(track ? ShiftLight.at : 0);
+        // only Track says so, see stop(): another page that asks for a coolant has nothing to do with the light
+        if (track) ctsv.dash.Fast.shift(ShiftLight.at);
         for (Map.Entry<Integer, List<String>> e : asks.entrySet()) {
             List<String> all = e.getValue();
             if (track && older && e.getKey() == SLOW) slow = all.toArray(new String[0]);
@@ -125,6 +122,54 @@ final class GaugeFeed {
             Asks.Sub s = Asks.watch(all.toArray(new String[0]), e.getKey(), heard);
             subs.add(s);
             if (e.getKey() == SLOW) first = s;
+        }
+        unsaid(before);
+    }
+
+    /** A place for what comes for it. before: what is still there keeps its reading */
+    private Got put(GaugeValue v, int every, Map<String, Got> before) {
+        Got g = new Got(), b = before.get(v.id);
+        g.every = every;
+        g.of = v.book;
+        if (b != null && (b.of == v.book || !v.id.equals(Book.WIDEBAND))) {
+            g.v = b.v;
+            g.data = b.data;
+            g.at = b.at;
+        }
+        got.put(v.id, g);
+        List<GaugeValue> same = by.get(v.ask);
+        if (same == null) by.put(v.ask, same = new ArrayList<GaugeValue>());
+        if (!same.contains(v)) same.add(v);
+        return g;
+    }
+
+    /** on the glass, and the car says them by itself; and for those of them it has not said: the question */
+    private final List<GaugeValue> byItself = new ArrayList<GaugeValue>();
+    private final Map<String, Asks.Sub> unsaid = new HashMap<String, Asks.Sub>();
+
+    /**
+     * Once a second. Some things the car says when the key is turned on, and then only when they change: the temperature of the
+     * transmission minutes later, with the engine off never. A launcher that began to listen after that, or was with the engine in just
+     * that moment, asks for them, as the Tech 2 page does, until the car says them.
+     */
+    void unsaid() {
+        unsaid(got);
+    }
+
+    private void unsaid(Map<String, Got> before) {
+        if (Car.demoNow()) return;
+        for (int i = 0; i < byItself.size(); i++) {
+            GaugeValue v = byItself.get(i);
+            Asks.Sub s = unsaid.get(v.id);
+            boolean lacks = Double.isNaN(car(v.id));
+            if (lacks == (s != null)) continue;
+            if (lacks) {
+                put(v, SLOW, before).lacks = true;
+                unsaid.put(v.id, Asks.watch(new String[]{v.ask}, SLOW, heard));
+            } else {
+                s.stop();
+                unsaid.remove(v.id);
+            }
         }
     }
 
@@ -185,14 +230,17 @@ final class GaugeFeed {
         quietAt = -10000;
         for (Asks.Sub s : subs) s.stop();
         subs.clear();
+        for (Asks.Sub s : unsaid.values()) s.stop();
+        unsaid.clear();
+        byItself.clear();
+        if (track) ctsv.dash.Fast.shift(0);
         track = false;
-        ctsv.dash.Fast.shift(0);
         by.clear();
         got.clear();
     }
 
     boolean asking() {
-        return !subs.isEmpty();
+        return !subs.isEmpty() || !unsaid.isEmpty();
     }
 
     /** The car says it without being asked. */
@@ -205,13 +253,13 @@ final class GaugeFeed {
         if (v == null) return Double.NaN;
         if (Car.demoNow()) return GaugeDemo.now(v);
         Got g = got.get(v.id);
-        if (g != null && !Double.isNaN(g.v) && now - g.at < stays(v, g.every)) return g.v;
+        if (g != null && !Double.isNaN(g.v) && now - g.at < stays(v, g)) return g.v;
         return alone(v) ? car(v.id) : Double.NaN;
     }
 
     /** How long an answer counts. What the car says by itself as well is only better than that as long as it is fresh. */
-    private long stays(GaugeValue v, int every) {
-        return every == FAST ? STAYS_FAST : alone(v) ? STAYS : Math.max(track ? STAYS_TRACK : STAYS, 3L * every);
+    private long stays(GaugeValue v, Got g) {
+        return g.every == FAST ? STAYS_FAST : alone(v) && !(g.lacks && Double.isNaN(car(v.id))) ? STAYS : Math.max(track ? STAYS_TRACK : STAYS, 3L * g.every);
     }
 
     /** The volts of the owner's wideband gauge, not a number while they do not come. */

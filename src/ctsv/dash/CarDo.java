@@ -17,22 +17,12 @@ final class CarDo {
 
     /**
      * THE DIRECTION, only here. In the recordings of 12/24/2026 a door says 10 in its live data while the Tech 2 has "Window
-     * Express Down" on, and 10 again for this DOWN, but 20 for this UP. Nobody has looked at a window while we sent it yet: SEEN
-     * says that somebody has, and until then a build only has the windows when its settings file says windows.untried = yes.
+     * Express Down" on, and 10 again for this DOWN, but 20 for this UP. Seen in the car on 12/26/2026, a 2006: down is down and up is up.
      *
      * Not Express Down itself: nobody ever ended it early, so it is not known whether the windows would stop then. These two do:
      * ended after 1.5 s and 2.4 s, the rear windows had 1.8 s and 0.9 s left to go when Express Down took them the rest of the way.
      */
     static final String UP = "20", DOWN = "10";
-    static final boolean SEEN = false;
-    /** from the settings file */
-    static boolean untried;
-    static final String UNTRIED = "Windows: up and down may be swapped, not tried yet.";
-
-    /** This build moves the windows. */
-    static boolean windows() {
-        return SEEN || untried;
-    }
 
     static final int WINDOWS_DOWN = 0, WINDOWS_UP = 1, LOCK = 2, UNLOCK = 3, TRUNK = 4;
     static final String[] NAME = {"All windows down", "All windows up", "Lock", "Unlock", "Open trunk"};
@@ -107,7 +97,7 @@ final class CarDo {
         if (now >= 0) return;
         said = "";
         went = NOT;
-        String no = what < 0 || what >= NAME.length ? "The launcher does not know this." : moves(what) && !windows() ? "Not tried on a car yet." : not();
+        String no = what < 0 || what >= NAME.length ? "The launcher does not know this." : not();
         op = no == null ? hold(what, within) : null;
         if (no == null && op == null) no = Sender.heldNot();
         if (no != null) {
@@ -122,6 +112,8 @@ final class CarDo {
         Arrays.fill(toldAt, 0L);
         Arrays.fill(endAt, 0L);
         Journal.note("car controls: " + NAME[what]);
+        Trace.begin(NAME[what]);
+        looked = false;
         h.removeCallbacks(look);
         h.postDelayed(look, LOOK_MS);
     }
@@ -209,11 +201,43 @@ final class CarDo {
                 if (refused[i] || !answered[i]) s.append(s.length() > 0 ? ", " : "").append(WHERE[i]);
             }
             if (refusedBy.length() == 0 && silent.length() > 0 && wait) return;
+            if (refusedBy.length() == 0 && silent.length() > 0 && there()) return;
             if (refusedBy.length() > 0) over("The car said no for " + refusedBy + ".", NOT);
             else if (silent.length() == 0) over("", ANSWERED);
             else over("No answer from " + silent + ".", SILENT);
         } else if (answered[0]) over(now == LOCK ? "Locked." : now == UNLOCK ? "Unlocked." : "The trunk is open.", ANSWERED);
         else if (!wait) over(now == TRUNK ? "The car didn't say that the trunk opened. With the key on, the parking brake has to be set." : Same.NO_ANSWER, SILENT);
+    }
+
+    private static final long THERE_MS = 1000L;
+    /** the doors that have not said anything were asked for something else */
+    private static boolean looked;
+    private static long lookedAt;
+
+    /**
+     * Four of them answer one right after the other, some only after 160 ms, and the cable misses one now and then (12/26/2026: "No answer from
+     * the left rear window"). So before that is said the door is asked for something else: one that says something then has only not been heard.
+     */
+    private static boolean there() {
+        long time = SystemClock.elapsedRealtime();
+        if (!looked) {
+            looked = true;
+            lookedAt = time;
+            for (int i = 0; i < 4; i++) if (toldAt[i] > 0 && !answered[i]) {
+                final int door = i;
+                Asks.once(DOOR[i] + " 2A0111", new Asks.Heard() {
+                    @Override
+                    public void answer(String ask, int[] data, long at) {
+                        if (now >= 0 && looked) answered[door] = true;
+                    }
+
+                    @Override
+                    public void no(String ask, String why) {
+                    }
+                });
+            }
+        }
+        return time - lookedAt < THERE_MS;
     }
 
     private static void over(String how, int result) {

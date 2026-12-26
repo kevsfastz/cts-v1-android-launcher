@@ -104,7 +104,7 @@ def config_class():
     actions = (CONFIG.get("map.actions") or "").split()
     fields = {"MAP_PACKAGE": CONFIG.get("map.package"), "MAP_ACTIVITY": CONFIG.get("map.activity"), "CAR_NAME": CONFIG.get("car.name"),
               "CAR_LINE": CONFIG.get("car.line"), "CAR_BADGE": CONFIG.get("car.badge"), "MUSIC_APPS": CONFIG.get("music.apps"), "REPO": CONFIG.get("repo"),
-              "UPDATES": CONFIG.get("updates"), "CAR_TEST": CONFIG.get("car.test"), "WINDOWS_UNTRIED": CONFIG.get("windows.untried"),
+              "UPDATES": CONFIG.get("updates"), "CAR_TEST": CONFIG.get("car.test"),
               "REPORTS": CONFIG.get("reports"),
               "YOUTUBE_APPS": CONFIG.get("youtube.apps")}
     for i, name in enumerate(("MAP_COMMAND", "MAP_EVENT", "MAP_WARM")):

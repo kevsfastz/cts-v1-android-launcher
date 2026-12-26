@@ -150,6 +150,7 @@ final class ScreenTests {
         part("the light and what holds it back", ScreenTests::holds);
         part("Track comes up", ScreenTests::entrance);
         part("too hot", ScreenTests::hot);
+        part("what the car has not said", ScreenTests::unsaid);
         part("wide screens", ScreenTests::wide);
         part("the light on wide screens", ScreenTests::lightWide);
         part("another year, another wideband", ScreenTests::books);
@@ -1105,6 +1106,31 @@ final class ScreenTests {
     private static int light(java.awt.image.BufferedImage i, int x, int y) {
         int c = i.getRGB(x, y);
         return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255);
+    }
+
+    /** Track and Warm-up, and the car has not said how warm the transmission is: the page asks, and stops when the car says it. */
+    private static void unsaid() {
+        for (String id : new String[]{"warm", "track"}) {
+            demo();
+            Screen s = on(id, new FakePrefs());
+            Car.demo = false;
+            Car.rpm = 0;
+            Car.transF = Float.NaN;
+            s.run(2500);
+            java.util.Map<?, ?> asks = (java.util.Map<?, ?>) get(s.a.mine.feed, "unsaid");
+            check(id + " asks for it, and for nothing the car has said: " + asks.keySet(), asks.keySet().toString().equals("[trans]"));
+            check(id + ": nobody knows it: " + s.says(), !s.says().contains("54"));
+            ((Asks.Heard) get(s.a.mine.feed, "heard")).answer("10 221940", new int[]{0x34}, SystemClock.now);
+            s.run(300);
+            check(id + ": 54 degrees, as on the Tech 2 page: " + s.says(), s.says().contains("54"));
+            Car.transF = 55;
+            s.run(3000);
+            check(id + ": the car has said it: " + asks.keySet() + " " + s.says(), asks.isEmpty() && s.says().contains("55"));
+            s.a.go(s.a.home);
+            s.run(1500);
+            check(id + " is left: nothing is asked", !s.a.mine.feed.asking());
+            Car.demo = true;
+        }
     }
 
     private static void hot() {

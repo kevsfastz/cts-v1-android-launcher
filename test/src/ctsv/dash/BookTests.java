@@ -442,7 +442,13 @@ final class BookTests {
                     for (int i = 0; i < 6; i++) check(o.id + " leaves the others alone", ((made[i] ^ block[i]) & ~o.mask[i]) == 0);
                     same(o.id + " is then set", c.name, o.now(made).name);
                 }
-                check(o.id + " never without the whole block", o.with(new int[5], o.choices.get(0)) == null && o.with(null, o.choices.get(0)) == null && o.now(null) == null && o.now(new int[3]) == null);
+                check(o.id + " never without the whole block", o.with(new int[5], o.choices.get(0)) == null && o.with(null, o.choices.get(0)) == null && o.now(null) == null);
+                // some computers have a shorter one: what lies in it can be read, and what does not is not made up
+                for (int n = 0; n < 6; n++) {
+                    boolean all = true;
+                    for (int i = n; i < 6; i++) all &= o.mask[i] == 0;
+                    check(o.id + " in a block of " + n, o.in(new int[n]) == all && (all || o.now(new int[n]) == null) && o.with(new int[n], o.choices.get(0)) == null);
+                }
             }
         }
         // recorded on a car: read, one bit changed, written back

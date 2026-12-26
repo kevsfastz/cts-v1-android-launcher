@@ -37,16 +37,14 @@ final class CarControlsPage {
         column = new android.widget.FrameLayout(a);
         piece.addView(column, Ui.full());
         float y = 0f;
-        if (CarDo.windows()) {
-            row("Windows", y + 4f);
-            button(CarDo.WINDOWS_DOWN, W - 276f, y + 4f);
-            button(CarDo.WINDOWS_UP, W - 132f, y + 4f);
-            TextView hint = a.textAt("One tap. Tap again to stop.", 18f, 300, 100, 0xff9da0a4, W - 276f, y + 88f, 276f);
-            hint.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            column.addView(Ui.in(hint));
-            line(y + WINDOWS - 1f);
-            y += WINDOWS;
-        }
+        row("Windows", y + 4f);
+        button(CarDo.WINDOWS_DOWN, W - 276f, y + 4f);
+        button(CarDo.WINDOWS_UP, W - 132f, y + 4f);
+        TextView hint = a.textAt("One tap. Tap again to stop.", 18f, 300, 100, 0xff9da0a4, W - 276f, y + 88f, 276f);
+        hint.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        column.addView(Ui.in(hint));
+        line(y + WINDOWS - 1f);
+        y += WINDOWS;
         row("Doors", y + 8f);
         button(CarDo.LOCK, W - 276f, y + 8f);
         button(CarDo.UNLOCK, W - 132f, y + 8f);
@@ -61,8 +59,6 @@ final class CarControlsPage {
         fan(Fans.HIGH, W - 132f, y + 8f);
         then = a.textAt(FanPanel.line(), 18f, 300, 100, 0xff9da0a4, W - 276f, y + 92f, 276f);
         column.addView(Ui.in(then));
-        // on a line of its own, whatever else is said: nobody has seen yet which way they go
-        if (CarDo.windows() && !CarDo.SEEN) column.addView(Ui.in(a.textAt(CarDo.UNTRIED, 15f, 300, 100, 0xffd5d7da, 0f, y + 126f, W)));
         fans = new FanPanel(a);
         page.v.addView(fans.v, Ui.full());
         stops = new View(a);

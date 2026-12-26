@@ -213,7 +213,7 @@ final class Deck {
             }
             if (a.cur == page && a.resumed) {
                 if (a.stopOwed()) s.calm("the car has a warning");
-                else if (HeadUnit.reversing()) s.calm("the car is in reverse");
+                else if (HeadUnit.reversing() && !Trial.reverses()) s.calm("the car is in reverse");
             }
             long next = s.look();
             // for the log, should it end here: the page alone could be any of forty

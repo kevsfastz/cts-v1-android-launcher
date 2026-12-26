@@ -9,8 +9,9 @@ import java.util.Map;
 
 /**
  * What the car counts, and the few values it says seldom: the trips, the fuel, the odometer. On the road they change all the time, and
- * for every change Android writes the whole file it is in. So they have a small one of their own, written once a minute at most, when the
- * car goes to sleep and when the key goes off.
+ * for every change Android writes the whole file it is in. So they have a small one of their own, written every ten seconds at
+ * most, when the car goes to sleep and when the key goes off: a radio that loses its power on the road loses a quarter of a mile at 60 mph
+ * and no more, together with the five seconds CarLink collects.
  *
  * The settings still have them under their old names, as of the last time the key went off: there an older version finds them after "Go
  * back", and the copy on the radio's storage is made from there. Whoever has written there since, that older version or a copy that came
@@ -24,7 +25,7 @@ final class Counters {
     private static final String[] NAMES = {TRIP_A, TRIP_B, FUEL, FED, FUEL_LEFT, MPG, MPH, Miles.KEY};
     /** in front of a name, in the small file: what the settings have of it */
     private static final String WAS = "was ";
-    static final long EVERY_MS = 60000L;
+    static final long EVERY_MS = 10000L;
 
     private static SharedPreferences settings, own;
     private static final HashMap<String, Object> now = new HashMap<String, Object>(), was = new HashMap<String, Object>();
@@ -69,7 +70,7 @@ final class Counters {
         news |= !v.equals(now.put(name, v));
     }
 
-    /** After every change: at most once a minute it goes to the storage. */
+    /** After every change: at most every ten seconds it goes to the storage. */
     static void look() {
         if (SystemClock.elapsedRealtime() - wroteAt >= EVERY_MS) write(false);
     }

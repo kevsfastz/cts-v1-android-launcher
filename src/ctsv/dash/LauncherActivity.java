@@ -548,7 +548,10 @@ public class LauncherActivity extends Activity {
 
         if (!mapUp) h.removeCallbacks(tick);
         // nobody sees the gauges any more: the car is not asked for them
-        if (built) mine.look();
+        if (built) {
+            mine.look();
+            missedLook();
+        }
 
         h.post(new Runnable() {
             @Override
@@ -638,7 +641,6 @@ public class LauncherActivity extends Activity {
         buildApps();
         buildPerf();
         CarTest.on = Config.CAR_TEST.equals("yes");
-        CarDo.untried = Config.WINDOWS_UNTRIED.equals("yes");
         buildVehicle();
         buildMap();
         buildSound();
@@ -3914,6 +3916,15 @@ public class LauncherActivity extends Activity {
     private long clockAt;
     private String clockSays = "";
 
+    /** Performance and Vehicle: what the car has said when nobody was listening. */
+    private final SaidOnce missed = new SaidOnce();
+
+    private void missedLook() {
+        // feed() runs once while the pages are being built, before there is a display-off page
+        boolean on = built && resumed && !booting && !dark.up() && !Car.demoNow() && CarLink.open();
+        if (missed.look(!on ? null : cur == perf ? SaidOnce.PERFORMANCE : cur == vehicle ? SaidOnce.VEHICLE : null, mine.values(), SystemClock.elapsedRealtime())) mine.book();
+    }
+
     void feed() {
         Car.tick((SystemClock.uptimeMillis() - shownAt) / 1000f);
 
@@ -3931,21 +3942,24 @@ public class LauncherActivity extends Activity {
         }
 
         if (status.set(clockSays, Car.demoNow() || Float.isNaN(Car.outsideF) ? "--°" : deg(Car.outsideF))) np.invalidate();
+        missedLook();
+        long up = SystemClock.elapsedRealtime();
         if (cur == perf) {
+            float cool = missed.now("cool", up), intake = missed.now("intake", up), life = missed.now("life", up);
             arcOil.set(Car.oilPsi);
-            arcCool.set(Car.coolantF);
+            arcCool.set(cool);
 
             arcOil.mark(OilWatch.shown(Car.rpm));
             int hotBatt = Car.tone(Car.level(Car.BATTERY, Car.batteryV), 0);
-            perfIntake.setText(Float.isNaN(Car.intakeF) ? "--" : deg(Car.intakeF));
+            perfIntake.setText(deg(intake));
             perfBatt.setText(Float.isNaN(Car.batteryV) ? "--" : String.format(Locale.US, "%.1f V", Car.batteryV));
             perfBatt.setTextColor(hotBatt != 0 ? hotBatt : 0xffffffff);
             perfLat.setText(Float.isNaN(Car.lateralG) ? "--" : String.format(Locale.US, "%.2f g", Math.abs(Car.lateralG)));
-            int worst = Math.max(Car.level(Car.OIL, Car.oilPsi), Math.max(Car.level(Car.COOLANT, Car.coolantF), Car.level(Car.BATTERY, Car.batteryV)));
-            boolean known = !Float.isNaN(Car.oilPsi) && !Float.isNaN(Car.coolantF) && !Float.isNaN(Car.batteryV);
+            int worst = Math.max(Car.level(Car.OIL, Car.oilPsi), Math.max(Car.level(Car.COOLANT, cool), Car.level(Car.BATTERY, Car.batteryV)));
+            boolean known = !Float.isNaN(Car.oilPsi) && !Float.isNaN(cool) && !Float.isNaN(Car.batteryV);
             String st = worst == 2 ? "CHECK GAUGES" : worst == 1 ? "WATCH GAUGES" : known ? "ALL SYSTEMS NORMAL" : "WAITING FOR THE ENGINE";
             perfLine.setText(st + "   ·   OUTSIDE " + (Float.isNaN(Car.outsideF) ? "--" : deg(Car.outsideF)) + "   ·   OIL LIFE "
-                    + (Float.isNaN(Car.oilLife) ? "--" : Math.round(Car.oilLife) + "%"));
+                    + (Float.isNaN(life) ? "--" : Math.round(life) + "%"));
             perfLine.setTextColor(worst == 2 ? Car.HOT_RED : worst == 1 ? Car.HOT_AMBER : 0xff8d96a0);
         }
         if (cur == mine.page) mine.feed();
@@ -3958,7 +3972,7 @@ public class LauncherActivity extends Activity {
             readings.set(2, num(Units.dist(Car.rangeMi), "%.0f"));
             readings.set(3, num(Units.dist(Car.tripBMi), "%,.1f"));
             readings.set(4, num(Units.econ(Car.mpgAvg), "%.1f"));
-            readings.set(5, num(Car.oilLife, "%.0f"));
+            readings.set(5, num(missed.now("life", up), "%.0f"));
             readings.set(6, num(Units.econ(Car.mpgInst), "%.1f"));
             readings.set(7, num(Units.press(Car.oilPsi), "%.0f"));
             readings.color(7, Car.tone(Car.level(Car.OIL, Car.oilPsi), 0));

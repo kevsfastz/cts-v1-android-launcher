@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /** Which car it is, its mileage, its limits, its fluids. */
 final class BaseTests {
@@ -28,6 +29,105 @@ final class BaseTests {
         logWords();
         why();
         codesFirst();
+        for (int kind = 0; kind < 3; kind++) saidOnce(kind);
+    }
+
+    // ---------- Performance and Vehicle: what the car says once ----------
+
+    private static void says(float cool, float intake, float life) {
+        Car.coolantF = cool;
+        Car.intakeF = intake;
+        Car.oilLife = life;
+    }
+
+    private static int asked(Rig r, String id) {
+        int n = 0;
+        for (String s : r.device.module instanceof Rig.Ls6 ? r.device.onBus : LinkTests.ecu(r).told) if (s.replace(" ", "").contains(id)) n++;
+        return n;
+    }
+
+    /** the shift point the cable is told to watch for */
+    private static int light() throws Exception {
+        java.lang.reflect.Field f = Lane.class.getDeclaredField("at");
+        f.setAccessible(true);
+        return (Integer) f.get(null);
+    }
+
+    /** The page for so long, as the launcher looks at it: ten times a second. Returns whether it wanted the Book. */
+    private static boolean page(Rig r, SaidOnce s, String[] page, GaugeValues v, int ms) {
+        boolean book = false;
+        for (int i = 0; i < ms / 100; i++) {
+            book |= s.look(page, v, android.os.SystemClock.now);
+            r.run(100, true);
+        }
+        return book;
+    }
+
+    /** The first real radio, 12/26: started with the key on, and "--" for what the car had said before. By cable alone, with a box, and on a 2004. */
+    private static void saidOnce(int kind) throws Exception {
+        String w = LinkTests.KIND[kind] + "said once: ";
+        boolean old = kind == LinkTests.OLD_BOX;
+        int year = old ? 2004 : 2006;
+        Rig r = LinkTests.car(kind);
+        ThisCar.load(new FakePrefs());
+        ThisCar.choose(year);
+        Map<String, String> module = old ? ((Rig.Ls6) r.device.module).values : LinkTests.ecu(r).values;
+        // 10 and 11 degrees Celsius, 62 percent
+        module.put("0005", "32");
+        module.put("000F", "33");
+        GaugeValues soon = GaugeValues.soon(year), v = new GaugeValues(Book.of(year));
+        String life = v.find("life").ask;
+        if (life != null) module.put(life.substring(life.length() - 4), "9E");
+        SaidOnce s = new SaidOnce();
+
+        // the usual start: the car says it in the first seconds
+        says(Float.NaN, Float.NaN, Float.NaN);
+        int n = asked(r, "0005");
+        check(w + "nothing yet, and nobody is asked", !page(r, s, SaidOnce.PERFORMANCE, soon, 2500));
+        says(196, 104, 62);
+        check(w + "it has said it: no questions, and the Book is not read", !page(r, s, SaidOnce.PERFORMANCE, soon, 10000) && !s.asking() && asked(r, "0005") == n);
+        same(w + "as the car says it", "196.0 104.0 62.0", s.now("cool", android.os.SystemClock.now) + " " + s.now("intake", android.os.SystemClock.now) + " " + s.now("life", android.os.SystemClock.now));
+
+        // it was missed
+        says(Float.NaN, Float.NaN, Float.NaN);
+        s = new SaidOnce();
+        check(w + "missed: now the Book is wanted", page(r, s, SaidOnce.PERFORMANCE, soon, 5000) && !s.asking());
+        page(r, s, SaidOnce.PERFORMANCE, v, 6000);
+        long t = android.os.SystemClock.now;
+        same(w + "the coolant and the intake air", "50 52", Math.round(s.now("cool", t)) + " " + Math.round(s.now("intake", t)));
+        if (life != null) same(w + "the oil life", 62, Math.round(s.now("life", t)));
+        int gone = 0;
+        n = asked(r, "0005");
+        for (int i = 0; i < 100; i++) {
+            page(r, s, SaidOnce.PERFORMANCE, v, 100);
+            if (Float.isNaN(s.now("cool", android.os.SystemClock.now))) gone++;
+        }
+        same(w + "it does not come and go", 0, gone);
+        check(w + "once a second at most: " + (asked(r, "0005") - n), asked(r, "0005") - n >= 5 && asked(r, "0005") - n <= 12);
+        // the car says one of them
+        Car.coolantF = 61;
+        page(r, s, SaidOnce.PERFORMANCE, v, 2500);
+        n = asked(r, "0005");
+        page(r, s, SaidOnce.PERFORMANCE, v, 5000);
+        same(w + "the car says it: that counts, and it is not asked for any more", "61.0 0", s.now("cool", android.os.SystemClock.now) + " " + (asked(r, "0005") - n));
+        // the other page shows only one of them, and then neither is on the glass
+        page(r, s, SaidOnce.VEHICLE, v, 1000);
+        n = asked(r, "000F");
+        page(r, s, SaidOnce.VEHICLE, v, 5000);
+        same(w + "Vehicle has no intake air", n, asked(r, "000F"));
+
+        // the light of Track has nothing to do with these pages
+        ShiftLight.at = 6200;
+        GaugeFeed track = new GaugeFeed();
+        track.show(Arrays.asList(v.find(GaugeValue.RPM)), true);
+        page(r, s, null, v, 500);
+        same(w + "leaving this page does not switch the light off", 6200, light());
+        check(w + "nobody looks: nothing is asked", !s.asking());
+        track.stop();
+        same(w + "leaving Track does", 0, light());
+        says(Float.NaN, Float.NaN, Float.NaN);
+        ThisCar.load(new FakePrefs());
+        LinkTests.clean(w, r);
     }
 
     // ---------- which car ----------
@@ -159,12 +259,12 @@ final class BaseTests {
             Miles.heard(odometer(99419.39 + i / 10.0));
         }
         check("three miles on", near(Miles.now(), 99422.39));
-        same("not written for every message", 4, p.writes);
+        same("not written for every message, but every second time, after twelve seconds", 16, p.writes);
         Miles.heard(odometer(99422.39 + 0.1));
         Miles.heard(odometer(99422.39 + 0.2));
         Counters.settle();
         Counters.settle();
-        same("and once more when the car goes to sleep", 5, p.writes);
+        same("and once more when the car goes to sleep", 17, p.writes);
         FakePrefs q = new FakePrefs(p.m);
         Miles.load(q);
         check("after a start it is known, but not as heard", Double.isNaN(Miles.now()) && near(Miles.last(), 99422.59));

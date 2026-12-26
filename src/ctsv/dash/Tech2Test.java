@@ -46,7 +46,7 @@ final class Tech2Test extends Deck.Screen {
         reads.want(watch, EVERY_MS);
         boolean on = s == TestRun.STARTS || s == TestRun.RUNS;
         long rest = on || s == TestRun.ENDS ? 0 : run.rest();
-        word(go, on || s == TestRun.ENDS ? "Stop" : rest > 0 ? "Ready again in " + (rest + 999) / 1000 + " s" : run.asks() ? Care.AGAIN : s == TestRun.REFUSED ? "Try again" : "Start",
+        word(go, on || s == TestRun.ENDS ? "Stop" : rest > 0 ? "Ready again in " + (rest + 999) / 1000 + " s" : run.stays() ? TestRun.SWITCH_OFF : run.asks() ? Care.AGAIN : s == TestRun.REFUSED ? "Try again" : "Start",
                 !on && s != TestRun.ENDS && moves == null && rest == 0);
         able(go, moves == null && s != TestRun.ENDS && rest == 0);
         note = on ? "" : run.note;

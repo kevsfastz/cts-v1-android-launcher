@@ -657,6 +657,11 @@ final class LinkTests {
             Tests.BrakeBox b = null;
             if (kind != OLD_BOX) {
                 b = new Tests.BrakeBox(r);
+                // it says its mode until somebody hears it: the cable is with the engine now and then
+                for (int k = 0; k < 40 && !CarLink.tractionKnown(); k++) {
+                    b.to(Car.TC_ON);
+                    r.run(37, true);
+                }
                 r.run(500, true);
                 Traction.tap(Car.STABILITY_OFF, false);
                 Traction.tap(Car.STABILITY_OFF, false);

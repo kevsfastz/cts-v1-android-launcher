@@ -9,6 +9,8 @@ import java.util.HashMap;
 /** A car on a table: a box or a scan tool, a bus that answers like the real one, and the launcher's own code between them. */
 final class Rig {
     static CarState car;
+    /** the engine is one of 2004 or 2005 and has its trouble codes on the body network */
+    boolean ls6;
     static long carAt;
     static boolean quiet;
     /** the key is off: CarLink.parked */
@@ -274,7 +276,7 @@ final class Rig {
             if (c.length() == 0) {
                 wrong.add("an empty line at the prompt: it would say the last command again");
                 toRadio.append("\r>");
-            } else if (!later.isEmpty()) wrong.add("the tool is not done yet: " + c);
+            } else if (!later.isEmpty() || waits > 0) wrong.add("the tool is not done yet: " + c);
             else if (c.equals("STDI")) toRadio.append("STDI\rOBDLink EX r2.5.1\r\r>");
             else if (c.equals("ATZ")) toRadio.append("\r\rELM327 v1.4b\r\r>");
             else if (c.equals("STMA")) {
@@ -347,18 +349,68 @@ final class Rig {
             }
             int before = toRadio.length();
             sending = true;
+            asked = Signals.bytes((m.group(1) + m.group(2)).replaceAll("(..)(?!$)", "$1 "));
             transmit((m.group(1) + m.group(2)).replaceAll("(..)(?!$)", "$1 "));
             sending = false;
             // R: is how many answers it waits for, T: how long after the last one
             java.util.regex.Matcher w = java.util.regex.Pattern.compile("T:(\\d+), R:(\\d+)").matcher(c);
             boolean all = w.find() && toRadio.length() > before && Integer.parseInt(w.group(2)) <= 1;
-            if (toRadio.length() == before) toRadio.append("NO DATA\r");
+            int come = toRadio.substring(before).split("\r", -1).length - 1, most = Integer.parseInt(w.group(2));
+            if (sendMs > 0 && most > 1 && come < most) {
+                // it waits for more of them, and is deaf for everything else
+                hold(before, sendMs);
+                waits = most - come;
+                waitMs = Integer.parseInt(w.group(1));
+                waitFrom = SystemClock.now + sendMs;
+                came = come > 0;
+                return;
+            }
+            boolean nobody = toRadio.length() == before;
+            if (nobody) toRadio.append("NO DATA\r");
             toRadio.append("\r>");
-            if (sendMs > 0) hold(before, sendMs + (all ? 0 : Integer.parseInt(w.group(1))));
+            if (sendMs > 0) hold(before, (nobody ? Math.min(ALONE_MS, sendMs) : sendMs) + (all ? 0 : Integer.parseInt(w.group(1))));
+        }
+
+        private int[] asked;
+        /** what the car says to something in a way the tool does not take for an answer, and when: not in the same moment, like the real one */
+        private final ArrayList<String> soon = new ArrayList<String>();
+        private final ArrayList<Long> soonAt = new ArrayList<Long>();
+        long repliesMs = 35;
+        /** the message itself, five bytes at 10 kbit, and the way through the USB: sendMs has the answer in it as well */
+        private static final long ALONE_MS = 10;
+
+        /** As the tool sees it: from the computer that was asked, or to that function. Everything else it keeps to itself while it waits. */
+        private boolean answers(String frame) {
+            int[] f = Signals.bytes(frame);
+            return (asked[0] & 0x0F) == 0x0C ? f[1] == asked[2] && (f[2] == asked[1] || asked[1] == 0xFE) : f[1] == asked[1] + 1;
+        }
+
+        /** after a message with several answers: how many more it waits for, for how long after the last one, and whether one came */
+        private int waits;
+        private long waitMs, waitFrom;
+        private boolean came;
+
+        private void after(String s) {
+            // in the order in which it was said
+            if (later.isEmpty()) toRadio.append(s);
+            else {
+                later.add(s);
+                laterAt.add(Math.max(SystemClock.now, laterAt.get(laterAt.size() - 1)));
+            }
+        }
+
+        private void waited() {
+            waits = 0;
+            after((came ? "" : "NO DATA\r") + "\r>");
         }
 
         /** Every turn: what the engine computer sends by itself. */
         void turn() {
+            if (waits > 0 && SystemClock.now - waitFrom >= waitMs) waited();
+            while (!soon.isEmpty() && soonAt.get(0) <= SystemClock.now) {
+                soonAt.remove(0);
+                hear(soon.remove(0));
+            }
             if (ecu == null) return;
             for (String l : ecu.turn()) if (monitors && net == 33 && (wide || l.startsWith("7E8"))) toRadio.append(l).append("\r");
         }
@@ -367,6 +419,7 @@ final class Rig {
         void restart() {
             later.clear();
             laterAt.clear();
+            waits = 0;
             toRadio.append("\r\rLV RESET\r\rELM327 v1.4b\r\r>");
             listening = monitors = wide = false;
             filters = 0;
@@ -375,8 +428,16 @@ final class Rig {
 
         @Override
         void hear(String frame) {
-            if (listening || sending) toRadio.append(withCrc(frame)).append(" \r");
-            else missed++;
+            if (sending && !answers(frame)) {
+                soon.add(frame);
+                soonAt.add(SystemClock.now + repliesMs);
+            } else if (listening || sending) toRadio.append(withCrc(frame)).append(" \r");
+            else if (waits > 0 && answers(frame)) {
+                after(withCrc(frame) + " \r");
+                came = true;
+                waitFrom = SystemClock.now;
+                if (--waits == 0) waited();
+            } else missed++;
         }
     }
 

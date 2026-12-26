@@ -332,9 +332,9 @@ final class FaultTests {
                 if (last > 0 && i >= from) gap = Math.max(gap, e.toldAt.get(i) - last);
                 last = e.toldAt.get(i);
             }
-            // said right before the eighteen computers begin to answer, and then not for a while
+            // said right before the eighteen computers begin to answer, both times, and then not for a while
             if (kind == CABLE && lost == 0) for (int i = from; i < e.told.size(); i++)
-                check("nobody goes over there while they answer, " + d + " ms: " + (e.toldAt.get(i) - read), e.toldAt.get(i) - read < 900 || e.toldAt.get(i) - read > 2400);
+                check("nobody goes over there while they answer, " + d + " ms: " + (e.toldAt.get(i) - read), e.toldAt.get(i) - read < 900 || (e.toldAt.get(i) - read >= 1000 && e.toldAt.get(i) - read < 1500) || e.toldAt.get(i) - read > 2400);
             check(KIND[kind] + "codes are read while the fans run, " + d + " ms: they go on, silent for " + gap + " ms", !gone && gap <= 4000 && Fans.runs());
             t.whileWriting = null;
             Fans.end("");

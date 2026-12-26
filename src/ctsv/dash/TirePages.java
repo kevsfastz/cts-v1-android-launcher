@@ -240,7 +240,7 @@ final class TireSetup extends Deck.Screen {
         }
         float y = 276f;
         Book.Choice now = option == null ? null : OptionSet.now(option);
-        boolean known = now != null, on = known && now == option.choices.get(0);
+        boolean known = now != null && !OptionSet.onlyLook(option), on = known && now == option.choices.get(0);
         Ink.tile(c, 40f, y, 944f, 78f, known && body.spot(40f, y, 944f, 78f, 2) ? Ink.DOWN : Ink.PLAIN);
         Ink.left(c, "Tire monitor", 70f, y + 34f, 28f, 300, 106, Ink.NAME);
         Ink.left(c, "Not tested yet. If you try it, tell me how it went.", 70f, y + 61f, 20f, 300, 100, Ink.QUIET);

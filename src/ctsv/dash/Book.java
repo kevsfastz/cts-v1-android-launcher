@@ -120,6 +120,8 @@ final class Book {
 
         private final String si, shape;
         private final int at, size, mask, low, bad;
+        /** the number that stands there until the engine runs, -1 = none */
+        private final int early;
         private final boolean signed, blank;
         private final double k, c;
         private final Map<Integer, String> words;
@@ -171,7 +173,7 @@ final class Book {
             forGm = f.indexOf('g') >= 0;
             String face = null, note = "";
             double lo = 0, hi = 1;
-            int digits = 0, bad = 0;
+            int digits = 0, bad = 0, early = -1;
             Range normal = null;
             Limits limits = null;
             for (int i = 12; i < p.length; i++) {
@@ -194,6 +196,9 @@ final class Book {
                     case 'b':
                         bad = Integer.parseInt(x, 16);
                         break;
+                    case 'e':
+                        early = Integer.parseInt(x, 16);
+                        break;
                     case 'l':
                         limits = new Limits(x.split("\\|", -1));
                         break;
@@ -209,6 +214,7 @@ final class Book {
             this.hi = hi;
             this.digits = digits;
             this.bad = bad;
+            this.early = early;
             this.normal = normal;
             this.limits = limits;
             gauge = null;
@@ -235,6 +241,7 @@ final class Book {
             tried = forGm = false;
             shape = "";
             at = mask = low = bad = 0;
+            early = -1;
             size = 1;
             signed = blank = false;
             k = 1;
@@ -242,6 +249,11 @@ final class Book {
             words = null;
             brief = null;
             gauge = g;
+        }
+
+        /** It is the number that stands there until the engine runs. After that it may be a real one that is the same. */
+        boolean early(int[] data) {
+            return early >= 0 && raw(data) == early;
         }
 
         /**
@@ -518,12 +530,18 @@ final class Book {
             choices = Collections.unmodifiableList(l);
         }
 
+        /** The car keeps this option in the block it has said. Some computers have a shorter one, and what would come behind its end they do not have. */
+        boolean in(int[] block) {
+            for (int i = 0; i < mask.length; i++) if (mask[i] != 0 && (block == null || i >= block.length)) return false;
+            return true;
+        }
+
         /** What the block that was read is set to, or null when it is none of the choices. */
         Choice now(int[] block) {
-            if (block == null || block.length < mask.length) return null;
+            if (!in(block)) return null;
             for (Choice c : choices) {
                 boolean same = true;
-                for (int i = 0; i < mask.length; i++) same &= (block[i] & mask[i]) == c.bits[i];
+                for (int i = 0; i < Math.min(mask.length, block.length); i++) same &= (block[i] & mask[i]) == c.bits[i];
                 if (same) return c;
             }
             return null;

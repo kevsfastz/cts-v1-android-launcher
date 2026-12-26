@@ -140,7 +140,7 @@ final class Tech2Option extends Deck.Screen {
         // before the first tap on one of the choices; the second tap is the one on the next page
         if (!care.isEmpty()) Ink.fit(c, care, 40f, 508f, 20f, 14f, 400, 106, Car.HOT_AMBER, 944f);
         if (b != null && !set.busy()) Ink.fit(c, "Before: " + b.name, 40f, 480f, 21f, 16f, 300, 106, Ink.SOFT, 740f);
-        else if (OptionSet.now(option) == null) Ink.fit(c, OptionSet.why(option), 40f, 480f, 20f, 16f, 300, 100, Ink.QUIET, 944f);
+        else if (OptionSet.now(option) == null || OptionSet.onlyLook(option)) Ink.fit(c, OptionSet.why(option), 40f, 480f, 20f, 16f, 300, 100, Ink.QUIET, 944f);
         else Ink.fit(c, option.does + (option.sure ? "" : " What each choice does was worked out, not read in GM's pages."), 40f, 480f, 20f, 15f, 300, 100, Ink.QUIET, 944f);
     }
 
@@ -162,7 +162,7 @@ final class Tech2Option extends Deck.Screen {
             for (int i = Math.max(0, (int) ((top - 8f) / STEP)); i < option.choices.size() && 8f + i * STEP < bottom; i++) {
                 Book.Choice x = option.choices.get(i);
                 float y = 8f + i * STEP;
-                boolean is = x == now, down = !is && spot(40f, y, 944f, H, i);
+                boolean is = x == now, down = !is && !OptionSet.onlyLook(option) && spot(40f, y, 944f, H, i);
                 Ink.tile(c, 40f, y, 944f, H, is ? Ink.NOW : down ? Ink.DOWN : Ink.PLAIN);
                 Ink.fit(c, x.name, 70f, y + 49f, 30f, 20f, is ? 400 : 300, 106, is ? Ui.WHITE : Ink.NAME, 760f);
                 if (is) Ink.right(c, "Now", 956f, y + 47f, 24f, 400, 106, Ui.WHITE);
@@ -172,7 +172,7 @@ final class Tech2Option extends Deck.Screen {
         @Override
         void tapped(int i) {
             // without knowing what is there now nothing is changed: there would be no way back
-            if (set.busy() || OptionSet.block(option.ask, option) == null || i >= option.choices.size()) return;
+            if (set.busy() || OptionSet.block(option.ask, option) == null || OptionSet.onlyLook(option) || i >= option.choices.size()) return;
             set.said = "";
             set.changed = false;
             ask(OptionSet.Way.to(option.choices.get(i)));

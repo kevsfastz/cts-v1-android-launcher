@@ -32,8 +32,8 @@ factory. Don't put a banking app or your main Google account on it.
 You need Python 3.8 or newer, a JDK (17 or newer) and the Android SDK with one platform and one build-tools. No Gradle.
 
 ```
-python build.py --public the launcher     build/radio/cts-v1-launcher-3.0.0.apk
-python build.py phone    the phone app    build/phone/ctsv-notify-3.0.0.apk
+python build.py --public the launcher     build/radio/cts-v1-launcher-3.0.1.apk
+python build.py phone    the phone app    build/phone/ctsv-notify-3.0.1.apk
 python test.py           the tests, on your computer, without a radio or a car
 ```
 
@@ -82,8 +82,8 @@ that a side knows the messages below; without it the other side sends none of th
 
 `unlock`, `trunk`, `down` and `up` need ten seconds of standing still, and the engine computer has to be heard all that time, or the engine is off. The engine may run, as on the radio's own page; no message for the parking
 brake is known. `down` and `up` go all the way with one request. While they move the phone says `hold` four times a second: after a
-second without it, or with `still`, they stop, on the thread that talks to the adapter, so that also works when the radio's screen hangs. Until
-`CarDo.SEEN` is true the windows are only in a build with `windows.untried = yes`, and both apps say that up and down may be swapped.
+second without it, or with `still`, they stop, on the thread that talks to the adapter, so that also works when the radio's screen hangs.
+On 12/26/2026 they went the right way in a 2006, down and up. A phone app still says that up and down may be swapped when a radio with 3.0.0 or older says `untried`.
 
 While a job of the Tech 2 goes on, or an update is being put on, nothing may open on the radio's screen: `show` and `map` are in `no` then. From
 Android 10 on `map` is also in it while another app is in front and the launcher may not draw over other apps: Android would block it and
@@ -252,6 +252,10 @@ Where the gauges of a page stand is in [`GaugeFace.java`](../src/ctsv/dash/Gauge
 - **Yellow and red** come from [`Limits.java`](../src/ctsv/dash/Limits.java), so from GM or from the owner, and from nowhere else
 - **Pages are kept** as one line of JSON each ([`GaugePages.java`](../src/ctsv/dash/GaugePages.java)). What a newer version has written into a line stays in it. The pages of 2.2.0 come over by themselves
 - **The car is asked** only for what is on the screen, and only while it is ([`GaugeFeed.java`](../src/ctsv/dash/GaugeFeed.java)). When nothing comes, [`GaugeWhy.java`](../src/ctsv/dash/GaugeWhy.java) says why in one line
+- **What the car says by itself is not always said.** The temperature of the transmission comes about a second after the key is turned on, and then only when it has changed by 3 °C: minutes later,
+and with the engine off maybe never. Coolant, intake air, fuel and oil life are much the same. A launcher that starts with the key already on has missed it. So whatever is on the screen and has
+not been said is asked for once a second, until the car says it (`GaugeFeed.unsaid()`).
+The older Performance and Vehicle pages do the same for coolant, intake air and oil life ([`SaidOnce.java`](../src/ctsv/dash/SaidOnce.java))
 
 - **The shift light looks ahead** ([`Climb.java`](../src/ctsv/dash/Climb.java)). A reading is old when its picture stands on the glass, and at full throttle the engine has gained a few
 hundred rpm by then. So while it climbs steadily the light goes by what the engine speed is now, the number on the page stays the reading. How careful it is was tried on recorded drives;

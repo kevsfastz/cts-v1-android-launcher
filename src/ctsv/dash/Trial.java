@@ -32,6 +32,15 @@ final class Trial {
     private static long until, since, sentAt, askedAt;
     /** the rpm ten times a second, while the starter turns the engine */
     private static Asks.Sub speed;
+    /** The reverse lamps: the wire of the backup camera hangs on them, so the radio says "reverse" because of this test. */
+    static final String REVERSE = "42 AE01000010100000";
+    private static final long CAMERA_MS = 3000L;
+    private static long reverseAt = -CAMERA_MS;
+
+    /** What the radio says about reverse now comes from our own test, or did a moment ago. */
+    static boolean reverses() {
+        return (now != null && what.equals(REVERSE)) || SystemClock.elapsedRealtime() - reverseAt < CAMERA_MS;
+    }
     private static String next;
     private static int nextSeconds;
     /** the one that was on last, or is on, as it was asked for */
@@ -42,10 +51,52 @@ final class Trial {
     /** why it ended or did not begin, in words, or "" */
     static String said = "";
 
-    /** on: in the form of a question, "10 AE203000000000". seconds: at most, the list has a limit of its own too. */
+    /** What the car itself says about the part that a test switches. */
+    abstract static class Reading {
+        /** the question for it, "42 2A0114" */
+        final String ask;
+        /** what switches it off while it is still in our hands, in the form of a question, or null */
+        final String off;
+
+        Reading(String ask, String off) {
+            this.ask = ask;
+            this.off = off;
+        }
+
+        /** ON or OFF, or UNKNOWN when it does not say it. */
+        abstract int is(int[] data);
+    }
+
+    static final int UNKNOWN = -1, OFF = 0;
+    private static final long READ_MS = 1000L, SETTLES_MS = 400L, COMPARE_MS = 4000L;
+    /** what the car said about it before it began, and after it had it back */
+    static int before = UNKNOWN, after = UNKNOWN;
+    private static Reading shows;
+    private static boolean looked, comparing;
+    private static long lookAt, compareAt;
+    private static int looks;
+
+    /** The car has it back, and is just being asked whether it is as it was. */
+    static boolean compares() {
+        return comparing;
+    }
+
     static void start(String on, int seconds) {
+        start(on, seconds, null);
+    }
+
+    /**
+     * on: in the form of a question, "10 AE203000000000". seconds: at most, the list has a limit of its own too. reading: what the car says
+     * about it, or null. It is asked before and after. What was off before is switched off first and then given back, as on a Tech 2: the
+     * rear body leaves its interior lights as they were told last (12/26/2026: still "On" minutes after the test). What was on stays on.
+     */
+    static void start(String on, int seconds, Reading reading) {
         next = on == null ? "" : on;
         nextSeconds = seconds;
+        shows = reading;
+        before = after = UNKNOWN;
+        looked = comparing = false;
+        lookAt = 0;
         since = SystemClock.elapsedRealtime();
         askedAt = 0;
         if (now != null) letGo("");
@@ -127,11 +178,22 @@ final class Trial {
             not(no);
             return;
         }
+        if (shows != null && !looked) {
+            if (lookAt == 0) {
+                lookAt = time;
+                read(shows, false);
+            }
+            if (time - lookAt < READ_MS) return;
+            looked = true;
+        }
+        // the engine computer does with its parts what it wants, the moment it has them back
+        TestList.Test off = engine || shows == null || shows.off == null || before != OFF ? null : TestList.find(shows.off, Engine.way());
+        String back = off == null || !TestList.isOff(off.on) ? t.back : off.on + "|" + t.back;
         long most = Math.max(1, Math.min(nextSeconds, t.most)) * 1000L;
         // looked at once more right before it goes out, and by the reader itself all the time it is on
         int turns = !t.engineOff ? -1 : t.starter ? CATCHES_RPM - 1 : 0;
-        if (engine) op = Sender.holdEngine(t.on, t.back, most, HANGS_MS, "the launcher hangs", t.standing, turns);
-        else op = Sender.holdLong(t.on, t.back, TestList.HERE, TestList.HERE_MS, most, t.standing, HANGS_MS, "the launcher hangs", 0, turns);
+        if (engine) op = Sender.holdEngine(t.on, back, most, HANGS_MS, "the launcher hangs", t.standing, turns);
+        else op = Sender.holdLong(t.on, back, TestList.HERE, TestList.HERE_MS, most, t.standing, HANGS_MS, "the launcher hangs", 0, turns);
         if (op == null) {
             no = engine ? Sender.engineNot() : Sender.heldNot();
             not(no != null ? no : Sender.NOT_READY);
@@ -146,6 +208,17 @@ final class Trial {
         until = time + most;
         battery = new LowBattery(time);
         Journal.note("test: " + what);
+        // then only the switch in the transmission knows it: bit 08 of the rear body's first packet
+        if (what.equals(REVERSE)) speed = Asks.job(new String[]{Again.TRUNK}, 400, new Asks.Heard() {
+            @Override
+            public void answer(String ask, int[] d, long at) {
+                if (now != null && what.equals(REVERSE) && d.length > 0 && (d[0] & 0x08) != 0) letGo("the car is in reverse");
+            }
+
+            @Override
+            public void no(String ask, String why) {
+            }
+        });
         if (t.starter) speed = Asks.job(new String[]{Engine.ASK}, 100, new Asks.Heard() {
             @Override
             public void answer(String ask, int[] d, long at) {
@@ -164,9 +237,50 @@ final class Trial {
             h.removeCallbacks(this);
             if (now != null) look();
             if (now == null && next != null) begin();
-            if (now != null || next != null) h.postDelayed(this, LOOK_MS);
+            if (comparing) compare();
+            if (now != null || next != null || comparing) h.postDelayed(this, LOOK_MS);
         }
     };
+
+    private static void read(final Reading r, final boolean end) {
+        Asks.jobOnce(r.ask, new Asks.Heard() {
+            @Override
+            public void answer(String ask, int[] data, long at) {
+                if (r != shows) return;
+                if (!end) {
+                    before = r.is(data);
+                    looked = true;
+                    return;
+                }
+                after = r.is(data);
+                // one that fades needs a moment more
+                if (after == before || looks >= 3) comparing = false;
+                else compareAt = at;
+            }
+
+            @Override
+            public void no(String ask, String why) {
+                if (r != shows) return;
+                looked = true;
+                if (end) comparing = false;
+            }
+        });
+    }
+
+    /** It is over: once the car has it back it is asked what it says about it now. */
+    private static void compare() {
+        long time = SystemClock.elapsedRealtime();
+        if (Sender.given(op) == Held.GIVING) {
+            compareAt = time;
+            return;
+        }
+        if (Sender.sendNot() != null || Sender.given(op) != Held.GIVEN || time - compareAt >= COMPARE_MS) comparing = false;
+        else if (time - compareAt >= SETTLES_MS && lookAt < compareAt) {
+            lookAt = time;
+            looks++;
+            read(shows, true);
+        }
+    }
 
     private static void look() {
         long time = SystemClock.elapsedRealtime();
@@ -176,6 +290,7 @@ final class Trial {
         if (sent && Sender.onCan(now.on)) answered = true;
         // from the first one that may have got there, whether anybody has said yes to it or not
         if (now.starter && Sender.heldOut(op)) Rest.STARTER.on(time);
+        if (what.equals(REVERSE)) reverseAt = time;
         if (!Sender.on(op)) {
             String why = op.why();
             if (!why.isEmpty()) said = "Stopped: " + why + ".";
@@ -185,6 +300,9 @@ final class Trial {
             if (speed != null) speed.stop();
             speed = null;
             state = OVER;
+            comparing = shows != null && answered && before != UNKNOWN;
+            compareAt = time;
+            lookAt = looks = 0;
             return;
         }
         String low = battery.look(time);

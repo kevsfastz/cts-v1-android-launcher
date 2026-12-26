@@ -45,6 +45,7 @@ final class TestRun {
         int s = state();
         if (s != READY && s != REFUSED) stop();
         else if (stops) twice.off();
+        else if (stays()) off();
         else if (rest() == 0 && moves() == null && twice.tap(care)) start();
     }
 
@@ -87,6 +88,7 @@ final class TestRun {
     void start() {
         if ((state() != READY && state() != REFUSED) || rest() > 0) return;
         note = reason = "";
+        stays = offOnly = false;
         whole = seconds() * 1000L;
         if (Car.demoNow()) {
             until = SystemClock.elapsedRealtime() + whole;
@@ -98,9 +100,40 @@ final class TestRun {
         if (valve) job = Job.begin(Job.forTest(test.on));
         else {
             mine = true;
-            Trial.start(test.on, test.most);
+            Trial.start(test.on, test.most, reading());
         }
         look();
+    }
+
+    /** The car says that it is still on although it has it back, and it was off before: the button switches it off then. */
+    boolean stays() {
+        return stays && state() == READY && !Car.demoNow();
+    }
+
+    private boolean stays, offOnly;
+    static final String SWITCH_OFF = "Switch it off";
+
+    private void off() {
+        note = reason = "";
+        stays = stopping = false;
+        offOnly = mine = true;
+        whole = 1000L;
+        given.on();
+        Trial.start(test.off, 1, reading());
+        look();
+    }
+
+    /** What the car says about the part itself: only where the test has an "off" of its own, others show something that belongs to it. */
+    private Trial.Reading reading() {
+        Book b = Tech2.book();
+        final Book.Value v = b == null || test.off == null || test.watch.isEmpty() ? null : b.value(test.watch.get(0));
+        return v == null || v.kind != Book.Kind.SWITCH ? null : new Trial.Reading(v.ask, test.off) {
+            @Override
+            int is(int[] data) {
+                double n = v.number(data);
+                return Double.isNaN(n) ? Trial.UNKNOWN : (int) n;
+            }
+        };
     }
 
     void stop() {
@@ -163,7 +196,7 @@ final class TestRun {
             boolean unsaid = back == Held.UNSAID;
             if (unsaid) unsaid(job.said);
             else if (job.state == Job.DONE) note = job.said;
-            else ended(job.said, !((ValveJob) job).runs() && !stopping);
+            else ended(job.said, !((ValveJob) job).runs() && !stopping, OFF);
             stopping = false;
             job = null;
         }
@@ -171,14 +204,29 @@ final class TestRun {
         // it waits for the engine to say which one it is, or for the one before to be given back
         if (Trial.state == Trial.NOT && Trial.said.isEmpty() && !stopping) return;
         back = Trial.state == Trial.OVER ? given.now(Trial.given()) : Held.GIVEN;
-        if (back == Held.GIVING) return;
+        if (back == Held.GIVING || Trial.compares()) return;
         boolean his = stopping, unsaid = Trial.answered && back == Held.UNSAID;
         mine = stopping = false;
         if (Trial.state == Trial.NOT) {
-            if (!Trial.said.isEmpty()) ended(Trial.said, !his);
+            if (!Trial.said.isEmpty()) ended(Trial.said, !his, OFF);
         } else if (unsaid) unsaid(Trial.said);
-        else if (!Trial.said.isEmpty()) ended(Trial.said, !Trial.answered && !his);
-        else note = test.once ? "Done. The car took it." : OFF;
+        else {
+            String now = now();
+            if (!Trial.said.isEmpty()) ended(Trial.said, !Trial.answered && !his, now);
+            else note = test.once ? "Done. The car took it." : now;
+            // why it ended stands there, and this belongs to it
+            if (stays && !note.contains(STILL)) note = (note + " " + STILL).trim();
+        }
+        offOnly = false;
+    }
+
+    /** How it is now, and no more than the car has said. */
+    private String now() {
+        stays = Trial.after == 1 && (Trial.before == Trial.OFF || offOnly);
+        if (stays) return STILL;
+        if (Trial.after == Trial.UNKNOWN) return BACK;
+        if (Trial.after == Trial.OFF) return Trial.before == Trial.OFF || offOnly ? OFF : "It was on before the test. The car says it's off now.";
+        return "It was on before the test, and it still is.";
     }
 
     private void unsaid(String how) {
@@ -186,12 +234,12 @@ final class TestRun {
     }
 
     /** It ended before its time. never: it was not even on, and then the page says so in large words. */
-    private void ended(String how, boolean never) {
+    private void ended(String how, boolean never, String now) {
         if (never && !how.equals("Stopped.")) reason = how;
-        else note = how.equals("Stopped.") ? OFF : how;
+        else note = how.equals("Stopped.") ? now : how;
     }
 
-    static final String OFF = "It's off again.", UNSAID = "The car has not said that it's off. It lets go by itself after 5 seconds.";
+    static final String OFF = "It's off again.", BACK = "The car has it back.", STILL = "The car says it's still on.", UNSAID = "The car has not said that it's off. It lets go by itself after 5 seconds.";
 
     /** The large words after it was not even on. */
     String refused() {

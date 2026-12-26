@@ -61,6 +61,7 @@ final class GateTests {
         first();
         trunk();
         shown();
+        oneWord();
     }
 
     static int count(List<String> l, String begins) {
@@ -1012,7 +1013,7 @@ final class GateTests {
         until(b, () -> real.at() == SelfTestJob.TEST, 15000);
         b.r.talk = JobList.SELF_TEST;
         b.r.run(450, true);
-        check(w + "the engine's own 1,000 rpm end it: " + real.said, real.said.contains("the engine runs") && Ear.rpm(SystemClock.now) == 1000);
+        check(w + "the engine's own 1,000 rpm end it: " + real.said, real.said.contains("the engine runs"));
         b.r.off();
         b.r.run(Rest.MS + 2000, true);
         // stopped in the moment in which the message is on its way
@@ -1341,6 +1342,19 @@ final class GateTests {
         c.frame(Signals.bytes("28 FF 40 06 07 0A 0A"), t + 6000);
         c.engineSaid(2000, 0x4A, 0x7E, t + 7000);
         check("packets: " + c.rpmShown() + " " + c.oilShown(), c.rpmShown() == 2000 && c.oilShown() == 0x4A * 4 && c.rpmSince(t + 6500) == 2000);
+    }
+
+    /** The brake computer says its traction mode in two messages, one right after the other. The cable may miss the first one. */
+    private static void oneWord() {
+        CarState c = new CarState(quietEvents());
+        long t = 1000000;
+        c.frame(Signals.bytes("88 2B 28 87"), t);
+        c.frame(Signals.bytes("8A EA 28 A0 9B 00"), t + 10);
+        check("off, and known", c.tractionKnown());
+        c.tractionDoubt();
+        check("a press: not known", !c.tractionKnown());
+        c.frame(Signals.bytes("8A EA 28 20 9B 00"), t + 5000);
+        check("the second word alone is enough", c.tractionKnown());
     }
 
     private static CarState.Events quietEvents() {

@@ -116,15 +116,24 @@ final class Reads {
         return s == null || old(s) ? null : s.data;
     }
 
+    /** Stands there in place of a number that nobody has measured. */
+    static final String EARLY = "Not known yet";
+
+    /** The engine computer has some numbers that mean nothing until the engine runs. */
+    static boolean early(Book.Value v, int[] data) {
+        return v.early(data) && !CarLink.engineRuns();
+    }
+
     double number(Book.Value v) {
         if (Car.demoNow()) return Pretend.number(v);
         int[] d = data(v);
-        return d == null ? Double.NaN : v.number(d);
+        return d == null || early(v, d) ? Double.NaN : v.number(d);
     }
 
     String text(Book.Value v) {
         if (Car.demoNow()) return Pretend.text(v);
         int[] d = data(v);
+        if (d != null && early(v, d)) return EARLY;
         return signed(v, d == null ? Book.NONE : v.text(d, Units.metric), d == null ? Double.NaN : v.number(d));
     }
 
@@ -135,7 +144,7 @@ final class Reads {
 
     /** The unit, and nothing behind a word or behind "--". */
     static String unit(Book.Value v, String text) {
-        return v.kind == Book.Kind.SWITCH || v.kind == Book.Kind.WORD || text.equals(Book.NONE) ? "" : v.unit(Units.metric);
+        return v.kind == Book.Kind.SWITCH || v.kind == Book.Kind.WORD || text.equals(Book.NONE) || text.equals(EARLY) ? "" : v.unit(Units.metric);
     }
 
     /** Why it does not come, in words, or "". */

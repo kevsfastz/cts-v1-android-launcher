@@ -34,6 +34,8 @@ final class Runs {
         int pid;
         /** a crash below Java, see Deep */
         boolean deep;
+        /** no page was ever in front: Android had only started it for one of its services, and ended it again. After an update it does that once or twice. */
+        boolean unseen;
 
         /** closed by itself: nobody wanted that */
         boolean bad() {
@@ -45,10 +47,13 @@ final class Runs {
                     : kind == UPDATE ? "by an update" : kind == ITSELF ? "by itself, to start with other settings" : "by the key or a restart of the radio";
             // where it was stands with the crash itself, and is newer than the note
             if (kind == CRASH && !deep) return s + ", after " + time(ran);
-            // the second note comes after a minute: before that nobody knows more than that it was in the first
-            if (ran < 1000) return s + ", in its first minute";
-            return s + ", after " + time(ran) + (page.isEmpty() ? "" : ", page " + page) + (front ? ", in front" : ", behind something else");
+            return s + when(ran) + (page.isEmpty() ? "" : ", page " + page) + (page.isEmpty() && ran < FIRST_MS ? "" : front ? ", in front" : ", behind something else");
         }
+    }
+
+    /** The next note comes after a minute: before that nobody knows more than that it was in the first. */
+    private static String when(long ran) {
+        return ran < FIRST_MS ? ", in its first minute" : ", after " + time(ran);
     }
 
     /** What the launcher is and where: the same boot and the same version, or not. */
@@ -75,7 +80,7 @@ final class Runs {
     private Now first;
     private long lastWall, lastUp;
     volatile String page = "";
-    volatile boolean front, keyOff, hung, planned;
+    volatile boolean front, keyOff, hung, planned, seen;
 
     private final List<End> ends = new ArrayList<End>();
 
@@ -119,6 +124,7 @@ final class Runs {
             else {
                 e.kind = o.optBoolean("hung") ? HUNG : RADIO;
                 e.pid = (int) Math.min(Integer.MAX_VALUE, number(o, "pid"));
+                e.unseen = Boolean.FALSE.equals(o.opt("seen"));
             }
             // Android forgets it when the radio is started, and the numbers begin again
             if (!boot.equals(now.boot)) looked();
@@ -156,9 +162,17 @@ final class Runs {
         e.deep = kind == CRASH;
     }
 
-    /** Once is enough. */
+    /** Once is enough. What nobody has seen and was no crash either is no end anybody has to hear of. */
     void looked() {
-        for (End e : ends) e.pid = 0;
+        for (int i = ends.size() - 1; i >= 0; i--) {
+            End e = ends.get(i);
+            e.pid = 0;
+            if (nothing(e)) ends.remove(i);
+        }
+    }
+
+    static boolean nothing(End e) {
+        return e.unseen && (e.kind == RADIO || e.kind == HUNG);
     }
 
     /** It could be the third in a row, when the open ones were crashes too: then the start waits for that. */
@@ -176,7 +190,7 @@ final class Runs {
 
     /** What it was doing, for the second line of a crash. */
     static String state(End e) {
-        return (e.page.isEmpty() ? "no page yet" : "page " + e.page) + (e.front ? ", in front" : ", behind something else") + (e.ran < 1000 ? ", in its first minute" : ", after " + time(e.ran));
+        return (e.page.isEmpty() ? "no page yet" : "page " + e.page) + (e.front ? ", in front" : ", behind something else") + when(e.ran);
     }
 
     void fresh() {
@@ -200,6 +214,7 @@ final class Runs {
         Lines.put(o, "version", first.version);
         Lines.put(o, "page", page);
         if (first.pid > 0) Lines.put(o, "pid", first.pid);
+        Lines.put(o, "seen", seen);
         if (front) Lines.put(o, "front", true);
         if (keyOff) Lines.put(o, "keyOff", true);
         if (hung) Lines.put(o, "hung", true);
@@ -233,6 +248,7 @@ final class Runs {
             e.front = o.optBoolean("front");
             e.pid = (int) Math.min(Integer.MAX_VALUE, number(o, "pid"));
             e.deep = o.optBoolean("deep");
+            e.unseen = o.optBoolean("unseen");
             add(e);
         }
     }
@@ -248,6 +264,7 @@ final class Runs {
             if (e.front) Lines.put(o, "front", true);
             if (e.pid > 0) Lines.put(o, "pid", e.pid);
             if (e.deep) Lines.put(o, "deep", true);
+            if (e.unseen) Lines.put(o, "unseen", true);
             l.add(o);
         }
         return Lines.write(l);
@@ -264,6 +281,7 @@ final class Runs {
     String counts(long wall) {
         int radio = 0, crash = 0, memory = 0, all = 0;
         for (End e : ends) {
+            if (nothing(e)) continue;
             if (wall > 0 && (e.wall < wall - WEEK_MS || e.wall > wall + WEEK_MS / 7)) continue;
             if (e.kind != FRESH) all++;
             if (e.kind == CRASH) crash++;
@@ -281,7 +299,7 @@ final class Runs {
     List<String> report(long wall, String when, List<String> crash) {
         List<String> l = new ArrayList<String>();
         End last = null;
-        for (End e : ends) if (e.bad()) last = e;
+        for (End e : ends) if (e.bad() && !nothing(e)) last = e;
         if (last == null) l.add("It has not closed by itself so far");
         else l.add("Last time it closed by itself: " + (last.wall > 0 ? date(last.wall) + ", " : "") + last.words());
         l.add(counts(wall));

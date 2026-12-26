@@ -123,6 +123,11 @@ final class Sender {
 
     private static final Handler h = new Handler(Looper.getMainLooper());
     private static final ConcurrentLinkedQueue<String> queue = new ConcurrentLinkedQueue<String>();
+    /**
+     * What somebody waits for, a tap or a job: it goes before everything the launcher says by itself. After a start and after the key that
+     * is up to 32 messages, and with the cable they take half a second each.
+     */
+    private static final ConcurrentLinkedQueue<String> first = new ConcurrentLinkedQueue<String>();
     private static volatile int check = NOT_RUN;
     /** set by the reader's thread the moment something went wrong, before the main thread has heard of it */
     private static volatile boolean halted;
@@ -167,6 +172,7 @@ final class Sender {
     private static void stop() {
         for (Runnable r : new Runnable[]{runCheck, checkOver, outsideAgain, ask, flush, radioAll}) h.removeCallbacks(r);
         queue.clear();
+        first.clear();
         idle.clear();
         dropOrders();
         Asks.cut();
@@ -237,6 +243,7 @@ final class Sender {
         answered(f);
         ampAsks(bytes);
         ampChanged(bytes);
+        Trace.heard(bytes);
         Traction.heard(bytes);
         CarTest.heard(bytes);
         CarDo.heard(bytes);
@@ -284,7 +291,7 @@ final class Sender {
             firstAsked = true;
             unanswered.clear();
             unanswered.addAll(Arrays.asList(FIRST));
-            queue.addAll(unanswered);
+            line(unanswered);
             radioAll.run();
             h.removeCallbacks(outsideAgain);
             h.postDelayed(outsideAgain, OUTSIDE_EVERY_MS);
@@ -413,6 +420,8 @@ final class Sender {
         flying = null;
         selfOut = false;
         if (!out && !again) halted = true;
+        // eighteen computers answer this one, each once
+        if (out && Codes.READ_ALL.equals(frame)) Asks.still(SystemClock.elapsedRealtime(), Codes.HEARS_MS);
         if (what instanceof Held.Message) {
             Held.Message m = (Held.Message) what;
             if (out) m.home.sent(m);
@@ -434,11 +443,13 @@ final class Sender {
             showNote();
         }
         if (what == null) Job.sentAll(frame);
+        if (Codes.READ_ALL.equals(frame)) Codes.out();
         if (!(what instanceof Held.Message)) return;
         if (((Held.Message) what).home == engine) {
             engineNote();
             return;
         }
+        Trace.sent(frame);
         CarTest.sent(frame);
         CarDo.sent(frame);
         holding();
@@ -521,7 +532,7 @@ final class Sender {
                 return;
             }
             if (!CarLink.talking()) return;
-            if (askTries == 0) queue.addAll(unanswered);
+            if (askTries == 0) line(unanswered);
             boolean volts = askedAt == 0 || CarLink.voltsAt() < askedAt, oil = askedAt == 0 || CarLink.oilLifeAt() < askedAt;
             if (!volts && !oil) return;
             if (askTries >= ASK_TRIES) {
@@ -529,8 +540,8 @@ final class Sender {
                 return;
             }
             if (askTries++ == 0) askedAt = SystemClock.elapsedRealtime();
-            if (volts) queue.add(VOLTAGE);
-            if (oil) queue.add(OIL_LIFE);
+            if (volts) line(java.util.Collections.singletonList(VOLTAGE));
+            if (oil) line(java.util.Collections.singletonList(OIL_LIFE));
             h.postDelayed(this, ASK_AGAIN_MS);
         }
     };
@@ -539,14 +550,25 @@ final class Sender {
         @Override
         public void run() {
             h.postDelayed(this, OUTSIDE_EVERY_MS);
-            question(OUTSIDE);
+            if (may() && CarLink.talking()) line(java.util.Collections.singletonList(OUTSIDE));
         }
     };
+
+    /** At the end of the line, what is not in it yet. */
+    private static void line(java.util.Collection<String> l) {
+        for (String f : l) if (!queue.contains(f)) queue.add(f);
+    }
+
+    /** Before the line. One that waits further back comes forward. */
+    private static void ahead(String f) {
+        queue.remove(f);
+        if (!first.contains(f)) first.add(f);
+    }
 
     /** One question from the list. */
     static boolean question(String read) {
         if (!may() || !isRead(read) || !CarLink.talking()) return false;
-        if (!queue.contains(read)) queue.add(read);
+        ahead(read);
         return true;
     }
 
@@ -564,7 +586,7 @@ final class Sender {
         if (frame.equals(dropped)) dropped = null;
         // the launcher's own button, with its own rules, also when a job has said the same before
         if (frame.equals(jobFrame)) jobFrame = null;
-        queue.add(frame);
+        ahead(frame);
         return true;
     }
 
@@ -581,7 +603,7 @@ final class Sender {
     static boolean menu(String frame) {
         if (!may() || !isMenu(frame) || !CarLink.talking()) return false;
         if (frame.equals(dropped)) dropped = null;
-        if (!queue.contains(frame)) queue.add(frame);
+        ahead(frame);
         return true;
     }
 
@@ -619,7 +641,11 @@ final class Sender {
         @Override
         public void run() {
             // what cannot go out now is not kept: the whole set goes out after the next check anyway
-            if (may() && CarLink.talking()) queue.addAll(due.values());
+            if (may() && CarLink.talking()) for (String f : due.values()) {
+                // one that still waits is not the newest any more
+                for (String q : queue) if (isRadio(q) && about(q).equals(about(f))) queue.remove(q);
+                queue.add(f);
+            }
             due.clear();
         }
     };
@@ -675,7 +701,9 @@ final class Sender {
     // ---------- the reader's thread ----------
 
     private static final long[] questions = new long[40], settings = new long[120], jobs = new long[60];
-    private static int questionAt, settingAt, jobAt, writeFails;
+    /** what somebody waits for has a limit of its own: the questions of a start and of the key do not use it up */
+    private static final long[] taps = new long[40];
+    private static int questionAt, settingAt, jobAt, tapAt, writeFails;
     /** what a job wants to say now; it says one thing at a time */
     private static volatile String jobFrame;
     private static long wroteAt;
@@ -685,6 +713,7 @@ final class Sender {
     /** The reader's thread: the bus sleeps or the port is a new one. What was meant for before does not go out any more. */
     static void drop() {
         queue.clear();
+        first.clear();
         idle.clear();
         dropOrders();
         retry = null;
@@ -726,7 +755,7 @@ final class Sender {
         boolean may = talking && check == PASSED;
         // near the shift point the cable stays with the engine, but only while nobody else wants anything
         boolean lane = may && allowed && !off && !own && Engine.way() == Engine.CAN && a.carries(Engine.ON_CAN) && !showing && owed == 0 && !held.busy() && !held.owes() && !engine.owes()
-                && retry == null && queue.isEmpty() && orders.isEmpty() && !Asks.hushed(now) && !AtStart.listens(now) && Lane.wanted(now);
+                && retry == null && first.isEmpty() && queue.isEmpty() && orders.isEmpty() && !Asks.hushed(now) && !AtStart.listens(now) && Lane.wanted(now);
         if (!lane) {
             Lane.out(now);
             if (a.hearing()) {
@@ -740,7 +769,7 @@ final class Sender {
             boolean late = engine.late(now) && a.carries(Engine.way() == Engine.CAN ? TestList.HERE_CAN : TestList.HERE);
             String show = may && !late ? showNext(now) : null;
             if (show != null) {
-                String no = objection(show, now);
+                String no = objection(show, false, now);
                 if (no != null) {
                     Journal.debug("send: " + show + " not sent, " + no);
                     return null;
@@ -771,8 +800,13 @@ final class Sender {
         String again = retry;
         // what a job says goes before the questions of a start, which take ten seconds with the cable
         String job = jobFrame;
-        String f = again != null ? again : job != null && queue.contains(job) ? job : queue.peek();
-        if (f == null && !lane) f = idle.peek();
+        String f = again != null ? again : job != null && queue.contains(job) ? job : first.peek();
+        boolean his = f != null;
+        // while all of the car's computers answer nothing of our own goes out: the cable would not hear them
+        if (f == null && !Asks.stillNow(now)) {
+            f = queue.peek();
+            if (f == null && !lane) f = idle.peek();
+        }
         if (f != null && again != null && now < retryAt) {
             a.home(now);
             return null;
@@ -793,7 +827,7 @@ final class Sender {
             a.home(now);
             return null;
         }
-        String no = objection(f, now);
+        String no = objection(f, his, now);
         if (no != null) {
             done(again, f);
             Journal.debug("send: " + f + " not sent, " + no);
@@ -819,6 +853,9 @@ final class Sender {
         } else if (f.equals(jobFrame)) {
             jobs[jobAt] = now;
             jobAt = (jobAt + 1) % jobs.length;
+        } else if (his) {
+            taps[tapAt] = now;
+            tapAt = (tapAt + 1) % taps.length;
         } else {
             questions[questionAt] = now;
             questionAt = (questionAt + 1) % questions.length;
@@ -1261,6 +1298,11 @@ final class Sender {
         if (onEngine != null) onEngine.note(null, null);
     }
 
+    /** The reader's thread: the car stands, nothing is held or owed, and nobody waits for anything: the adapter may be changed now. */
+    static boolean nothingOn() {
+        return !showing && owed == 0 && !held.busy() && !held.owes() && !engine.busy() && !engine.owes() && first.isEmpty() && orders.isEmpty() && !Job.busy() && !Codes.reading && !rolls();
+    }
+
     /** Anything says that the car moves, however slowly: its speed, the GPS, or its wheels while a job looks at them. */
     static boolean rolls() {
         return Car.moving() || CarLink.rolls() || Job.wheelsTurn() || Ear.rolls(SystemClock.elapsedRealtime());
@@ -1269,7 +1311,7 @@ final class Sender {
     /** Takes out the one that was looked at: the main thread may have changed what is first since then. */
     private static void done(String again, String f) {
         if (again != null) retry = null;
-        else if (!queue.remove(f)) idle.remove(f);
+        else if (!first.remove(f) && !queue.remove(f)) idle.remove(f);
     }
 
     /** Clears codes, saves a setting or resets the oil life: only while the car stands, also when it was tapped before that. */
@@ -1733,6 +1775,7 @@ final class Sender {
     static void forget(String frame) {
         dropped = frame;
         queue.remove(frame);
+        first.remove(frame);
         if (frame != null && frame.equals(retry)) retry = null;
     }
 
@@ -1750,7 +1793,7 @@ final class Sender {
     static final String MOVING = "the car is moving";
 
     /** Why a frame may not go out, or null. The last gate: whatever got into the queue passes here. */
-    private static String objection(String f, long now) {
+    private static String objection(String f, boolean his, long now) {
         if (LightShow.isShow(f)) {
             if (check != PASSED) return "the check has not passed";
             if (!LightShow.isEnd(f) && (!showing || Car.moving())) return "no show is on, or the car moves";
@@ -1767,7 +1810,7 @@ final class Sender {
         if (KEY_POSITION.equals(f)) return check == RUNNING ? null : "no check is running";
         if (check != PASSED) return "the check has not passed";
         if (changesTheCar(f) && Car.moving()) return MOVING;
-        long oldest = radio ? settings[settingAt] : questions[questionAt];
+        long oldest = radio ? settings[settingAt] : his ? taps[tapAt] : questions[questionAt];
         return oldest > 0 && now - oldest < 60000L ? "too many in a minute" : null;
     }
 }

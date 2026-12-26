@@ -572,6 +572,8 @@ final class CarState {
         boolean is = text != null ? textOn(text) : isOn(id);
         Journal.note("car: warning " + Signals.hex(id) + (on ? " on" : " off") + (text != null ? " " + text : "") + " from " + Signals.module(from));
         if (id == Warnings.TRACTION_OFF || id == Warnings.COMPETITIVE || id == Warnings.STABILITY_OFF) {
+            // it says the same twice, this one second: when the first one was not heard this one counts for both
+            if (id == Warnings.TRACTION_OFF && tractionOff >= 0) tractionOff = on ? 1 : 0;
             tractionAt = now;
             tractionNow();
         }

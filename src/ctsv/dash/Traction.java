@@ -70,13 +70,17 @@ final class Traction {
         return now - lostAt >= LOST_MS ? Car.TC_ON : Car.traction;
     }
 
+    /** the last press got no answer: nobody knows the mode, but the next one will say it, so the rows go on working */
+    private static boolean silent;
+    static final String SILENT = "No answer. The traction lights in the cluster show what is off. You can tap again.";
+
     static final String UNKNOWN = "The car hasn't said its traction mode yet. Press the button on the wheel once.";
 
     /** Why this mode can't be had now, in words, or null. */
     static String not(int mode) {
         String no = Sender.sendNot();
         if (no != null) return no;
-        if (!CarLink.tractionKnown()) return UNKNOWN;
+        if (!CarLink.tractionKnown() && !silent) return UNKNOWN;
         return mode == Car.STABILITY_OFF && Car.moving() ? "Everything off only works while the car stands still." : null;
     }
 
@@ -107,11 +111,12 @@ final class Traction {
         }
         // what can't be had is said now, not after the second tap
         String no = demo ? null : not(mode);
-        if (no == null && Car.traction == mode) no = "The car is already in that mode.";
+        if (no == null && Car.traction == mode && (demo || CarLink.tractionKnown())) no = "The car is already in that mode.";
         if (no != null) said = no;
         else if (mode != Car.TC_ON && sure != mode) {
             armed = mode;
             armedAt = SystemClock.elapsedRealtime();
+            if (!demo) look21("");
         } else if (demo) {
             Car.setTraction(mode);
             said = "Demo data is on: only the screen changes.";
@@ -129,7 +134,7 @@ final class Traction {
         if (want >= 0) return;
         disarm();
         said = "";
-        String no = not(mode);
+        String no = CarLink.tractionKnown() ? not(mode) : UNKNOWN;
         if (no != null) {
             said = no;
             return;
@@ -144,7 +149,8 @@ final class Traction {
         held = false;
         sure = true;
         startedAt = SystemClock.elapsedRealtime();
-        Journal.note("traction: " + NAME[Car.traction] + ", asked for " + NAME[mode]);
+        Journal.note("traction: " + (CarLink.tractionKnown() ? NAME[Car.traction] : "not known") + ", asked for " + NAME[mode] + (packet.isEmpty() ? "" : ", the brake computer's packet 21 was " + packet));
+        Trace.begin("traction");
         press();
         h.removeCallbacks(look);
         if (want >= 0) h.postDelayed(look, LOOK_MS);
@@ -171,8 +177,9 @@ final class Traction {
 
     private static void press() {
         // stability goes off from "everything on" only: from there the car has done it every time
-        holding = want == Car.STABILITY_OFF && Car.traction == Car.TC_ON;
-        before = Car.traction;
+        holding = want == Car.STABILITY_OFF && Car.traction == Car.TC_ON && CarLink.tractionKnown();
+        // when it was not known whatever it says is news
+        before = CarLink.tractionKnown() ? Car.traction : -1;
         answered = false;
         button = Sender.hold(PRESS, LET_GO, AGAIN_MS, holding ? HOLD_MS : ANSWER_MS, !byHand || want == Car.STABILITY_OFF);
         if (button == null) {
@@ -213,7 +220,8 @@ final class Traction {
             answered |= Car.traction != before && CarLink.tractionKnown();
             boolean enough = holding ? Car.traction == Car.STABILITY_OFF : answered && now - pressedAt >= SHORT_MS;
             if (!enough && !answered && now - pressedAt >= ANSWER_MS) {
-                over(Same.NO_ANSWER);
+                over(SILENT);
+                silent = !held;
                 return;
             }
             if (enough) Sender.letGo(button, "");
@@ -269,8 +277,28 @@ final class Traction {
         button = null;
         Journal.note("traction: " + (how.isEmpty() ? "the car says " + NAME[Car.traction] : how) + " (" + presses + (presses == 1 ? " press)" : " presses)"));
         want = -1;
-        pressed = false;
+        pressed = silent = false;
         said = how;
         h.removeCallbacks(look);
+        look21("traction: the brake computer's packet 21 is ");
+    }
+
+    private static String packet = "";
+
+    /** For the log: what the brake computer has in its packet about traction and stability, before a press and after the last one. Not for every mode is it known which bits those are. */
+    private static void look21(final String note) {
+        packet = "";
+        if (Sender.sendNot() != null) return;
+        Asks.once("28 2A0121", new Asks.Heard() {
+            @Override
+            public void answer(String ask, int[] data, long at) {
+                if (note.isEmpty()) packet = Signals.hex(data);
+                else Journal.note(note + Signals.hex(data) + (CarLink.tractionKnown() ? ", " + NAME[Car.traction] : ""));
+            }
+
+            @Override
+            public void no(String ask, String why) {
+            }
+        });
     }
 }

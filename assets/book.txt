@@ -124,7 +124,7 @@ V		oil_volts	22115C	0	0.019607843	V	Oil pressure sensor	Engine Oil Pressure Sens
 V		oil_temp	221154	0	1-40	F	Oil temperature	Engine Oil Temperature Calculated	temp	ROUND	mt	f=OIL TEMP	s=100:320	n=Worked out by the engine computer, not measured.
 V		trans_temp	221940	0	1-40	F	Transmission temperature	Trans. Fluid Temp.	temp	ROUND	mt	f=TRANS TEMP	s=50:300	r=:265:warm	l=|265||290|GM owner's manual 2006, page 3-50
 V		intake	22000F	0	1-40	F	Intake air temperature	IAT Sensor	temp	ROUND	mt	f=INTAKE AIR	s=0:200
-V		outside	220046	0	1-40	F	Outside temperature, engine	Ambient Air Temperature	temp	ROUND	t	s=0:120	n=Not right before the engine was started.
+V		outside	220046	0	1-40	F	Outside temperature, engine	Ambient Air Temperature	temp	ROUND	t	s=0:120	e=43	n=Until the engine runs its computer says 27 degrees C, whatever the weather.
 V		coolant_start	22116F	0	1-40	F	Coolant temperature at the start	Start Up ECT	temp	ROUND	t	s=0:260
 V		intake_start	222005	0	1-40	F	Intake air temperature at the start	Start Up IAT	temp	ROUND	t	s=0:200
 V		cat_1	22003C	0ws	0.1-40	F	Catalytic converter temperature, bank 1	Calc. TWC Temp. Bank 1	temp	ROUND	mt	f=CONVERTER 1	s=0:1800	r=900:950:idle	n=Worked out by the engine computer, not measured.

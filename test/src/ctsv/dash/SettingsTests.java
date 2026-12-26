@@ -802,7 +802,7 @@ final class SettingsTests {
             int writes = p.writes, own = small.writes;
             drive(50000, 60);
             same("an hour on the road writes nothing into the settings", writes, p.writes);
-            check("and once a minute into the small file: " + (small.writes - own), small.writes - own <= 60 && small.writes - own >= 58);
+            check("and every ten seconds into the small file: " + (small.writes - own), small.writes - own <= 360 && small.writes - own >= 350);
             same("an hour on", "160 2060 50060", trips());
             Counters.settle();
             // the radio loses its power without a word
@@ -860,6 +860,24 @@ final class SettingsTests {
             startWith(p, new FakePrefs(small.m));
             same("and stays", "0 2105 50096", trips());
         }
+
+        // the launcher is ended on the road, at any second of a minute: a sixth of a mile at 60 mph
+        double most = 0;
+        for (int s = 1; s <= 60; s++) {
+            FakePrefs a = new FakePrefs(), b = new FakePrefs();
+            startWith(a, b);
+            drive(100, 2);
+            double was = Trip.tripA;
+            for (int k = 0; k < s; k++) {
+                android.os.SystemClock.now += 1000;
+                if (k % 5 == 4) Trip.add(5 / 60f, 0.004f);
+            }
+            double is = was + s / 60.0;
+            startWith(new FakePrefs(a.m), new FakePrefs(b.m));
+            most = Math.max(most, is - Trip.tripA);
+        }
+        check("ended on the road: " + most + " miles are lost at most", most > 0.05 && most <= 0.25);
+        Trip.add(0f, 0f);
 
         // a storage that takes nothing: the settings are not believed to have them
         FakePrefs p = new FakePrefs(), small = new FakePrefs();
@@ -949,7 +967,7 @@ final class SettingsTests {
             in.close();
             double minutes = (android.os.SystemClock.now - begun) / 60000.0;
             same(file.getName() + ": nothing into the settings on the way", before, p.writes);
-            check(file.getName() + ": " + small.writes + " times into the small file in " + Math.round(minutes) + " minutes", small.writes <= minutes + 2);
+            check(file.getName() + ": " + small.writes + " times into the small file in " + Math.round(minutes) + " minutes", small.writes <= 6 * minutes + 2);
             Counters.toSettings(false);
             check(file.getName() + ": and there it all is", p.writes <= before + 1 && (!Trip.fed || p.getFloat("tripA", -1f) == Trip.tripA));
             if (Trip.tripA > 1) looked++;

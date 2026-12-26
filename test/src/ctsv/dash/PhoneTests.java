@@ -162,7 +162,7 @@ final class PhoneTests {
             Car.open = 0;
             Car.rangeMi = Float.NaN;
             CarLink.parked = false;
-            CarTest.on = CarDo.untried = true;
+            CarTest.on = true;
             PhoneCar.host = screen;
             PhoneLink.listener = new PhoneLink.Listener() {
                 @Override
@@ -719,13 +719,6 @@ final class PhoneTests {
         t.phone.halt();
         Car.moves = false;
         t.run(12000);
-
-        // nobody has seen yet which way they go: a build for others does not move them
-        CarDo.untried = false;
-        t.run(1000);
-        same(w + "a build for others", "no: " + PhoneCar.NOT_TRIED, t.ask("up"));
-        same(w + "the phone knows it before", PhoneCar.NOT_TRIED, t.phone.not("windows"));
-        CarDo.untried = true;
         t.end();
     }
 

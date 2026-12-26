@@ -61,7 +61,7 @@ final class LastRun {
     }
 
     private static void told(Runs.End e) {
-        if (e != null) Journal.note("launcher: the last run ended: " + e.words());
+        if (e != null && !Runs.nothing(e)) Journal.note("launcher: the last run ended: " + e.words());
     }
 
     // ---------- it was simply gone: does Android know more? ----------
@@ -212,6 +212,10 @@ final class LastRun {
 
     static void front(boolean front) {
         runs.front = front;
+        if (!front || runs.seen) return;
+        // from now on it is a run somebody has seen: that has to be in the note before the first minute is over
+        runs.seen = true;
+        note.now = true;
     }
 
     /** The key goes off: the radio ends its apps right after it. So this is written down at once. */

@@ -1,5 +1,21 @@
 # Changes
 
+## 3.0.1
+
+I took 3.0.0 to my own car, a 2006, and this is what it showed.
+
+- **Light show.** It no longer stops by itself. The reverse lights aren't part of it anymore, because the radio took them for reverse gear. Vehicle, Light show.
+- **Lock, Unlock and Traction** say what the car really did. They said "No answer" even when the car had done it. Vehicle.
+- **Tech 2 right after the start.** Your codes are read first now, before anything else the launcher asks the car. Every computer is asked twice, so it should no longer miss a code.
+- **Tests look before and after.** If something is still on after a test, the page says so and gives you a button to switch it off.
+- **The test for the reverse lights** should run now. It used to stop itself.
+- **Transmission temperature** should show up on the gauge pages now. The same goes for other numbers that stayed at "--" on My gauges, Performance and Vehicle.
+- **Setup in Tech 2** tells you when your car doesn't have a tap shift, siren or tilt sensor. It said "Something else" before.
+- **Outside temperature in Tech 2's engine data** waits until the engine runs. The engine computer doesn't know it before that.
+- **Trips and miles** are saved every ten seconds. If the radio loses power, you should lose a few seconds and not up to a minute.
+- **After an update** it should no longer say that the radio closed the launcher.
+- **Windows, locks, trunk and engine fans** work on my 2006, tried in the car. The windows go the right way, so the note about up and down is gone.
+
 ## 3.0.0
 
 - **Tech 2 on your radio.** Live data, codes in plain words, tests, brake bleed with the ABS pump, key fobs and the car's own settings. It tells you what each one does before you tap it. Tech 2 on the home screen.

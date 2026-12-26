@@ -360,7 +360,7 @@ def finish(v, r, alone, pairs, words, section_off):
     v.fitted = not section_off and "nofit" not in alone
     v.forgm = "forgm" in alone
     v.most, v.face, v.note = "most" in alone, pairs.get("face", "").replace("_", " "), pairs.get("note", "")
-    v.bad, v.ff = pairs.get("bad", ""), "ff" in alone
+    v.bad, v.ff, v.early = pairs.get("bad", ""), "ff" in alone, pairs.get("early", "")
     v.shape, v.states = "", None
     k, c = r.k, r.c
     unit = UNITS.get(r.unit, r.unit)
@@ -469,6 +469,7 @@ def ids(raws, out, left):
         v.group, v.where, v.years, v.raw, v.ask, v.gm = "id", "ids", ALL, r, r.ask, r.gm
         # the numbers of the crash sensors are on no page of this car's airbag computer
         v.tried, v.sure, v.fitted = r.tried, True, r.addr not in ("80", "87") and not IDS[r.gm][0].startswith("id_crash")
+        v.early = ""
         v.most, v.face, v.note, v.bad, v.ff, v.normal, v.scale, v.digits, v.unit, v.k, v.c = False, "", "", "", False, None, None, 0, "", 1, 0
         v.kind, v.states = "WORD", None
         # with the part number, the serial number and the date somebody can order or compare a computer
@@ -710,6 +711,8 @@ def write(vals, tests, opts, asset):
                 x.append("r=" + ":".join(v.normal))
             if v.bad:
                 x.append("b=" + v.bad)
+            if v.early:
+                x.append("e=" + v.early)
             if v.id in by_limit:
                 n, src = by_limit[v.id]
                 x.append("l=" + "|".join(n) + "|" + src)

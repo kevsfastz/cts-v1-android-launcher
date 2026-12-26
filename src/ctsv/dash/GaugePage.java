@@ -648,6 +648,7 @@ final class GaugePage {
         if (t - dotsAt < 1000 && dotsAt != 0) return;
         dotsAt = t;
         book();
+        feed.unsaid();
         alone(t);
         why(t);
         List<GaugePages.Page> l = pages.pages();

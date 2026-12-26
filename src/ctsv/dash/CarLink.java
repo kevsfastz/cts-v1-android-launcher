@@ -240,6 +240,8 @@ final class CarLink {
                     UsbDevice d = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
                     if (d != null) reader.gone = line.gone = d.getDeviceName();
                 }
+                // somebody has changed something: a box that said nothing gets another try
+                if (!PERMISSION.equals(intent.getAction())) reader.dumb = null;
                 reader.wake();
                 line.wake();
             }
@@ -838,6 +840,7 @@ final class CarLink {
                             a = connect(d, name);
                         }
                     } catch (IOException e) {
+                        if (withBox) dumb = name;
                         say("on the USB, but " + e.getMessage());
                     } catch (RuntimeException e) {
                         say("USB: " + e);
@@ -857,16 +860,40 @@ final class CarLink {
             }
         }
 
+        /** the USB name of a box that can't be opened or says nothing: a cable that is there too is taken instead */
+        private volatile String dumb;
+
+        /**
+         * The cable has the body network, and a box is on the USB by now: after a start the one is sometimes there seconds before the
+         * other. Then the box takes the body network and the cable the engine's, as if both had been there. Without Android's yes it stays.
+         */
+        private boolean turnedUp() {
+            for (UsbDevice d : usb.getDeviceList().values()) {
+                String name = d.getDeviceName();
+                if (!known(d) || UsbPort.isFtdi(d) || name.equals(dumb)) continue;
+                if (usb.hasPermission(d)) return true;
+                if (name.equals(asked)) continue;
+                asked = name;
+                usb.requestPermission(d, PendingIntent.getBroadcast(app, 0, new Intent(PERMISSION).setPackage(app.getPackageName()), 0));
+            }
+            return false;
+        }
+
         private UsbDevice find() throws InterruptedException {
-            UsbDevice cable = null;
+            UsbDevice cable = null, silent = null;
             for (UsbDevice d : usb.getDeviceList().values()) {
                 if (!known(d)) continue;
-                if (!UsbPort.isFtdi(d)) {
+                if (d.getDeviceName().equals(dumb)) silent = d;
+                else if (!UsbPort.isFtdi(d)) {
                     withBox = true;
                     if (line != null) line.wake();
                     return d;
                 }
-                cable = d;
+                else cable = d;
+            }
+            if (cable == null && silent != null) {
+                withBox = true;
+                return silent;
             }
             withBox = false;
             if (cable != null) {
@@ -987,6 +1014,7 @@ final class CarLink {
                 }
             });
             final String why = readUntilLost(a, name);
+            if (withBox && why.startsWith(SILENT)) dumb = name;
             try {
                 a.close();
             } catch (RuntimeException ignored) {
@@ -1022,7 +1050,7 @@ final class CarLink {
                     now = SystemClock.elapsedRealtime();
                     String lost = a.lost();
                     if (lost != null) return lost;
-                    if (!anything && !quiet && now - openedAt >= SILENT_MS) return "it said nothing in " + SILENT_MS / 1000 + " s";
+                    if (!anything && !quiet && now - openedAt >= SILENT_MS) return SILENT + SILENT_MS / 1000 + " s";
                     if (talking(now)) {
                         heardAt = now;
                         limit = DEAF_MS;
@@ -1034,12 +1062,15 @@ final class CarLink {
                     if (now >= checkAt) {
                         checkAt = now + 2000L;
                         if (!usb.getDeviceList().containsKey(name)) return "no longer on the USB";
+                        if (!withBox && Sender.nothingOn() && turnedUp()) return "a box is on the USB now: it takes the car's network, the cable the engine's";
                     }
                 }
             } catch (RuntimeException e) {
                 return "reading failed: " + e;
             }
         }
+
+        private static final String SILENT = "it said nothing in ";
 
         boolean talking(long now) {
             return !quiet && carAt > 0 && now - carAt < 3000L;

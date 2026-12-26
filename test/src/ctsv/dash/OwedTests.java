@@ -28,7 +28,6 @@ final class OwedTests {
     private static final String REVERSE_ON = LightShow.rear(LightShow.REVERSE);
 
     static void all() throws Exception {
-        CarDo.untried = true;
         for (boolean tool : new boolean[]{false, true}) {
             whileItIsWritten(tool);
             busyAndStopped(tool);
@@ -52,7 +51,6 @@ final class OwedTests {
         voltage();
         settings();
         book();
-        CarDo.untried = false;
         CarTest.on = false;
         Car.moves = false;
         Car.traction = Car.TC_ON;
@@ -556,7 +554,7 @@ final class OwedTests {
         r.run(8000, true);
         b.unheard = false;
         same(w + "no second press after one that was not answered", was + 1, b.presses);
-        check(w + "it says so: " + Traction.said, Traction.said.equals(Same.NO_ANSWER) && !CarLink.tractionKnown());
+        check(w + "it says so: " + Traction.said, Traction.said.equals(Traction.SILENT) && !CarLink.tractionKnown());
 
         // the messages alone
         CarState s = new CarState(Tests.quietEvents());
@@ -602,12 +600,20 @@ final class OwedTests {
     private static void windows(boolean tool) {
         String w = w(tool, "windows");
         Rig r = doors(tool);
-        // the door gives the same answer to the end of it: that says nothing about the beginning
+        // a door whose answer got lost is asked for something else: it is there, so nobody says that it is not
         r.device.answers.remove(CarDo.window("A2", CarDo.DOWN));
         CarDo.start(CarDo.WINDOWS_DOWN);
         r.run(1000, true);
         CarDo.halt();
-        r.run(3000, true);
+        r.run(4000, true);
+        same(w + "it was only not heard", " " + CarDo.ANSWERED, CarDo.said + " " + CarDo.went);
+        // the door gives the same answer to the end of it: that says nothing about the beginning
+        String door = r.device.answers.remove("6C A2 F1 2A 01 11");
+        CarDo.start(CarDo.WINDOWS_DOWN);
+        r.run(1000, true);
+        CarDo.halt();
+        r.run(5000, true);
+        r.device.answers.put("6C A2 F1 2A 01 11", door);
         same(w + "only the end was answered", "No answer from the left rear window.", CarDo.said);
         same(w + "and that is no success", CarDo.SILENT, CarDo.went);
         r.device.answers.put(CarDo.window("A2", CarDo.DOWN), "6C F1 A2 EE 02 E1");
@@ -622,12 +628,6 @@ final class OwedTests {
             CarDo.start(no);
             check(w + "no such thing: " + no + ", " + CarDo.said, CarDo.now() < 0 && !CarDo.said.isEmpty());
         }
-        CarDo.untried = false;
-        for (int what : new int[]{CarDo.WINDOWS_UP, CarDo.WINDOWS_DOWN}) {
-            CarDo.start(what);
-            check(w + "not in a build without them: " + CarDo.said, CarDo.now() < 0 && CarDo.said.contains("Not tried"));
-        }
-        CarDo.untried = true;
         r.run(2000, true);
         for (String f : since(r, at)) check(w + "nothing went out: " + f, !CarDo.isOurs(f));
         CarDo.start(CarDo.TRUNK);

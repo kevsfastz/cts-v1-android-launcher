@@ -337,12 +337,37 @@ final class Tech2Tests {
         r.run(3000, true);
         check(w + "refused: " + x.text(no) + " " + x.why(), x.text(no).equals("--") && !x.why().isEmpty() && Reads.unit(no, "--").isEmpty());
         x.stop();
+        if (kind != OLD_BOX) early(w, r, b.value("10.outside"));
         // with the cable alone the launcher itself asks a few things again for a moment, see Again
         r.run(10000, true);
         check(w + "nobody asks any more", !Asks.any());
         r.run(9000, true);
         same(w + "what was said is too old by now", "--", x.text(two.get(0)));
         clean(w, r);
+    }
+
+    /** A real 2006 says 27 C with its engine off, in winter too, and 13 C, what it was, when it ran. */
+    private static void early(String w, Rig r, Book.Value v) {
+        Rig.Ecu e = ecu(r);
+        GaugeValue g = new GaugeValues(book(2006)).find("10.outside");
+        GaugeFeed f = new GaugeFeed();
+        for (String[] x : new String[][]{{Rig.STANDS, "43", "Not known yet"}, {Rig.STANDS, "35", "55"}, {Rig.RUNS, "43", "81"}, {Rig.RUNS, "35", "55"}}) {
+            Reads reads = new Reads();
+            r.talk = x[0];
+            r.device.answers.put(Sender.RPM, x[0]);
+            e.values.put("0046", x[1]);
+            reads.want(Arrays.asList(v), 500);
+            f.show(Arrays.asList(g), false);
+            r.run(4000, true);
+            String how = w + "outside, engine " + (x[0].equals(Rig.RUNS) ? "on, " : "off, ") + x[1] + ": ", t = reads.text(v);
+            same(how + "on the Tech 2 page", x[2], t);
+            boolean known = Character.isDigit(t.charAt(0));
+            same(how + "with its unit only behind a number", known ? "°F" : "", Reads.unit(v, t));
+            same(how + "as a number, for a graph", known, !Double.isNaN(reads.number(v)));
+            same(how + "on a gauge", known ? t : "--", g.text(f.now(g, SystemClock.now)));
+            reads.stop();
+            f.stop();
+        }
     }
 
     private static void picked() {
@@ -435,14 +460,14 @@ final class Tech2Tests {
         watch(t, r, 1500);
         check(w + "it runs: " + t.state() + " " + t.left(), t.state() == TestRun.RUNS && !on(r, id).isEmpty() && t.left() > 27000 && t.share() > 0.9f && t.share() <= 1f);
         watch(t, r, 30000);
-        same(w + "its time is up: given back, and the page is as before", TestRun.READY + " " + TestRun.OFF + " ", t.state() + " " + t.note + " " + on(r, id));
+        same(w + "its time is up: given back, and the page is as before", TestRun.READY + " " + TestRun.BACK + " ", t.state() + " " + t.note + " " + on(r, id));
 
         t.start();
         watch(t, r, 1500);
         t.stop();
         check(w + "stopped: " + t.state(), t.state() == TestRun.ENDS || t.state() == TestRun.READY);
         watch(t, r, 1000);
-        same(w + "and it is off only when the car has it back", TestRun.READY + " " + TestRun.OFF + "  true", t.state() + " " + t.note + " " + on(r, id) + " " + (note[0] == null));
+        same(w + "and it is off only when the car has it back", TestRun.READY + " " + TestRun.BACK + "  true", t.state() + " " + t.note + " " + on(r, id) + " " + (note[0] == null));
 
         t.start();
         watch(t, r, 1500);
@@ -537,7 +562,7 @@ final class Tech2Tests {
             watch(t, r, 100);
         }
         same(w + "as long as it is on the page is switching off", "0 true", early + " " + ends);
-        same(w + "then it is off: " + on(r, "20"), TestRun.OFF, t.note);
+        same(w + "then it is off: " + on(r, "20"), TestRun.BACK, t.note);
         // it says nothing at all any more: the page does not claim anything
         t.start();
         watch(t, r, 1500);
@@ -633,7 +658,7 @@ final class Tech2Tests {
             check(w + "it is on: " + t.state() + t.reason, t.state() == TestRun.RUNS && !x.m.valves.isEmpty());
             if (how == 1) t.stop();
             else if (how == 2) t.left("the page was left");
-            else if (how == 3) x.r.device.hear("88 29 10 02 02 00");
+            else if (how == 3) x.r.talk = "88 29 10 02 02 00";
             else if (how == 4) {
                 x.r.parked = CarLink.parked = true;
                 KeyOff.all(KeyOff.WHY);
@@ -642,7 +667,9 @@ final class Tech2Tests {
             check(w + how + ": given back: " + x.m.valves + t.note, x.m.valves.isEmpty() && t.state() == TestRun.READY && x.note[0] == null);
             check(w + how + ": and it says so: " + t.note, how == 0 ? t.note.contains("It was on") : how == 1 ? t.note.equals(TestRun.OFF) : t.note.contains(new String[]{"", "", "the page was left", "the car moves", "the key is off"}[how]));
             x.r.parked = CarLink.parked = false;
-            x.r.device.hear("88 29 10 02 00 00");
+            x.r.talk = "88 29 10 02 00 00";
+            x.r.run(500, true);
+            x.r.off();
             x.r.run(3000, true);
         }
         x.over(w);
@@ -1132,6 +1159,34 @@ final class Tech2Tests {
         check(w + "a block that is too short has no way back, and nothing falls over", t.before() == null && OptionSet.word(tpm) != null);
         t.change(tpm.choices.get(0));
         same(w + "and is not written", "FF FF 01", x.m.blocks.get("40 82"));
+
+        // the rear body computer of a real car keeps a block that is shorter than six bytes: what is in it can be read
+        OptionSet.forget();
+        for (String[] y : new String[][]{{"tap", "Does not have it"}, {"siren", "Does not have it"}, {"tilt", "Does not have it"}, {"motion", "Does not have it"},
+                {"locks_1", "Lock, all doors unlock at key off"}, {"locks_2", "Lock, all doors unlock at key off"}}) {
+            Book.Option real = b.option("42.set." + y[0]);
+            OptionSet.ask(real);
+            x.r.run(1500, true);
+            same(w + "the real 2006, a manual without siren and tilt sensor: " + real.name, y[1], OptionSet.word(real));
+            same(w + "and only the whole blocks can be changed: " + real.name, !y[0].startsWith("locks"), OptionSet.onlyLook(real));
+        }
+        for (String[] y : new String[][]{{x.m.blocks.get("42 80"), "Does not have it", "Does not have it", "Does not have it", "Does not have it"}, {"00 00 0A", "Does not have it", "Does not have it", "Has it", "Does not have it"}, {"01 00 40 00", "Has it", "Has it", "Does not have it", "Has it"},
+                {"01 00", "Not in this car", "Not in this car", "Not in this car", "Has it"}, {"00 00 42 00 00 00", "Does not have it", "Has it", "Does not have it", "Does not have it"}}) {
+            x.m.blocks.put("42 80", y[0]);
+            OptionSet.forget();
+            Book.Option tap = b.option("42.set.tap");
+            OptionSet.ask(tap);
+            x.r.run(1500, true);
+            String[] id = {"tap", "siren", "tilt", "motion"};
+            for (int i = 0; i < 4; i++) same(w + "42 80 = " + y[0] + ", " + id[i], y[i + 1], OptionSet.word(b.option("42.set." + id[i])));
+            boolean six = y[0].length() == 17;
+            check(w + "42 80 = " + y[0] + ": " + OptionSet.why(tap), OptionSet.onlyLook(tap) != six && OptionSet.why(tap).isEmpty() == six && !OptionSet.why(tap).contains("none of these"));
+            if (six) continue;
+            OptionSet t2 = new OptionSet(tap, p);
+            for (Book.Choice c : tap.choices) t2.change(c);
+            x.r.run(3000, true);
+            check(w + "and nothing is written into it: " + t2.said, !t2.busy() && !t2.changed && x.m.blocks.get("42 80").equals(y[0]));
+        }
 
         // out of a saved file
         x.m.blocks.put("40 80", "FF FF 01 0E 93 00");

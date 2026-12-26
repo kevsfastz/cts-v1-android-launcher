@@ -104,7 +104,7 @@ final class PhoneCar {
     private static final long SHOW_WAITS_MS = 7000L;
     private static final long LOOK_MS = 500L, WATCH_MS = 50L, SAY_MS = 2000L, CODES_MS = 10000L;
 
-    static final String WAIT = "Only after standing still for 10 seconds", NOT_TRIED = "Not tried on a car yet", DEMO = "Demo data is on: nothing goes to the car.",
+    static final String WAIT = "Only after standing still for 10 seconds", DEMO = "Demo data is on: nothing goes to the car.",
             LATE = "It took too long to get to the radio", NOBODY = "No computer in the car answered. Turn the key on and try again",
             BUSY = "The radio is busy with something else", NO_SCREEN = "The launcher is not open on the radio",
             JOB = "The radio is in the middle of a job. Try again when it's done.", BEHIND = "Another app is open on the radio. Press Home there first.";
@@ -380,7 +380,6 @@ final class PhoneCar {
         if (Units.metric) j.put("metric", true);
         // once it has been read from the settings: before that it would be black for a moment
         if (CarLook.home != null) j.put("color", CarLook.color == 0 ? "black" : CarLook.KEY[CarLook.color]);
-        if (!CarDo.SEEN) j.put("untried", true);
         JSONObject no = new JSONObject();
         String lock = not(LOCK), doors = not(TRUNK), windows = not(DOWN), show = not(SHOW), map = not(MAP);
         if (lock != null) no.put(LOCK, lock);
@@ -416,7 +415,7 @@ final class PhoneCar {
         if (no == null) no = host.urgent();
         if (no != null || name.equals(LOCK)) return no;
         if (CarLink.stands() < STANDS_MS) return WAIT;
-        return (name.equals(DOWN) || name.equals(UP)) && !CarDo.windows() ? NOT_TRIED : null;
+        return null;
     }
 
     // ---------- requests ----------
