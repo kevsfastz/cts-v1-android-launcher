@@ -16,6 +16,8 @@ It was about $260 for all three when I wrote this. The software is free.
 
 **Which cars?** The 2004 to 2007 CTS-V. I have a 2006, so if yours is another year, tell me how it goes.
 
+It's all free, so please don't feel obligated. But if you insist, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
+
 ## New version: 3.0
 
 This is the biggest update so far. **Your radio can now do what a Tech 2 does** (that's the scan tool GM dealers use), and you get gauge pages you can build yourself.
@@ -386,15 +388,7 @@ How the launcher asks the car for all of this is in [docs/DEVELOPERS.md](docs/DE
 - The questions I get the most: **[docs/FAQ.md](docs/FAQ.md)**
 - How it works, and how to build it yourself: **[docs/DEVELOPERS.md](docs/DEVELOPERS.md)**
 
----
-
-If this helped you, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
-
 ## Credits
 
 The names of the codes come from GM's service manual for this car. A few general engine codes that are not in it come from
 [dtc-database](https://github.com/Wal33D/dtc-database) by Wal33D ([MIT license](assets/codes-general-LICENSE.txt)).
-
----
-
-If this helped you, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
