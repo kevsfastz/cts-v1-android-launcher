@@ -1,6 +1,18 @@
 # CTS-V1 Android Launcher
 
-## New version: 2.1.0
+## Try the new 3.0 beta
+
+It's the biggest update so far. **Your radio can now do what a Tech 2 does** (that's the scan tool GM dealers use), and you get gauge pages you can build yourself, a Track page with a shift light, a light show and a lot more.
+
+![Gauge pages](https://raw.githubusercontent.com/kevsfastz/cts-v1-android-launcher/beta/docs/pictures/six-pages.jpg)
+
+### [Tap here to see everything in it, and how to get it step by step](https://github.com/kevsfastz/cts-v1-android-launcher/releases/tag/v3.0.1)
+
+**What's a beta?** It's the new version before it's finished. It works, but you may find something that doesn't, and then I'd like to know. **Don't want to test? Do nothing.** Your radio tells you when the finished one is out. Everything below this line is about the finished version, 2.1.0.
+
+---
+
+## The finished version: 2.1.0
 
 | What's new | | Where it is on the radio |
 |---|---|---|
