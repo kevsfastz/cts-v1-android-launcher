@@ -14,6 +14,8 @@ It was about $260 for all three when I wrote this. The software is free.
 
 **How do I install or update it?** You do it on the radio itself, not on your phone or a computer. **[Here are the steps, with a picture for every tap](https://github.com/kevsfastz/cts-v1-android-launcher/releases/tag/v3.0.1)**
 
+**Which Android version does the radio need?** Android 8 or newer, and a USB port for the cable.
+
 **Which cars?** The 2004 to 2007 CTS-V. I have a 2006, so if yours is another year, tell me how it goes.
 
 It's all free, so please don't feel obligated. But if you insist, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
