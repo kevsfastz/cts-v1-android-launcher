@@ -14,6 +14,8 @@ It was about $260 for all three when I wrote this. The software is free.
 
 **How do I install or update it?** You do it on the radio itself, not on your phone or a computer. **[Here are the steps, with a picture for every tap](https://github.com/kevsfastz/cts-v1-android-launcher/releases/tag/v3.0.1)**
 
+**Which Android version does the radio need?** Android 8 or newer, and a USB port for the cable.
+
 **Which cars?** The 2004 to 2007 CTS-V. I have a 2006, so if yours is another year, tell me how it goes.
 
 It's all free, so please don't feel obligated. But if you insist, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
@@ -26,7 +28,7 @@ It's the biggest update so far. **Your radio can now do what a Tech 2 does** (th
 
 ### [Tap here to see everything in it, and how to get it step by step](https://github.com/kevsfastz/cts-v1-android-launcher/releases/tag/v3.0.1)
 
-**What's a beta?** It's the new version before it's finished. It works, but you may find something that doesn't, and then I'd like to know. **Don't want to test? Do nothing.** Your radio tells you when the finished one is out. Everything below this line is about the finished version, 2.1.0.
+**What's a beta?** It's the new version before it's finished. It works, but you may find something that doesn't, and then I'd like to know. If you already have my launcher, your radio asks you if you want it. **Don't want to test? Tap Skip this version.** Your radio tells you when the finished one is out. Everything below this line is about the finished version, 2.1.0.
 
 ---
 
