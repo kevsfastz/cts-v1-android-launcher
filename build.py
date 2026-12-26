@@ -104,7 +104,8 @@ def config_class():
     actions = (CONFIG.get("map.actions") or "").split()
     fields = {"MAP_PACKAGE": CONFIG.get("map.package"), "MAP_ACTIVITY": CONFIG.get("map.activity"), "CAR_NAME": CONFIG.get("car.name"),
               "CAR_LINE": CONFIG.get("car.line"), "CAR_BADGE": CONFIG.get("car.badge"), "MUSIC_APPS": CONFIG.get("music.apps"), "REPO": CONFIG.get("repo"),
-              "UPDATES": CONFIG.get("updates"), "REPORTS": CONFIG.get("reports"),
+              "UPDATES": CONFIG.get("updates"), "CAR_TEST": CONFIG.get("car.test"), "WINDOWS_UNTRIED": CONFIG.get("windows.untried"),
+              "REPORTS": CONFIG.get("reports"),
               "YOUTUBE_APPS": CONFIG.get("youtube.apps")}
     for i, name in enumerate(("MAP_COMMAND", "MAP_EVENT", "MAP_WARM")):
         fields[name] = actions[i] if i < len(actions) else ""
@@ -133,8 +134,12 @@ def signing():
 def compile_and_pack(sources, raw, apk, java_level, min_sdk):
     """Java to dex, into the package that aapt2 made, aligned and signed."""
     classes, dex, jar, aligned = (os.path.join(OUT, n) for n in ("classes", "dex", "classes.jar", "aligned.apk"))
+    # in a file: Windows takes no command longer than 32,767 letters, and in a deep folder these are more
+    names = os.path.join(OUT, "sources.txt")
+    with open(names, "w", encoding="utf-8") as f:
+        f.writelines('"%s"\n' % s.replace("\\", "/") for s in sources)
     run("java, %d files" % len(sources), ["javac", "--release", java_level, "-encoding", "UTF-8", "-nowarn", "-Xlint:-options",
-                                          "-classpath", ANDROID_JAR, "-d", classes] + sources)
+                                          "-classpath", ANDROID_JAR, "-d", classes, "@" + names])
     with zipfile.ZipFile(jar, "w") as z:
         for path in glob.glob(os.path.join(classes, "**", "*.class"), recursive=True):
             z.write(path, os.path.relpath(path, classes).replace(os.sep, "/"))
@@ -166,6 +171,8 @@ def radio():
     run("resources", [tool("aapt2"), "compile", "--dir", os.path.join(HERE, "res"), "-o", res])
     run("manifest and assets", [tool("aapt2"), "link", "--manifest", os.path.join(HERE, "AndroidManifest.xml"), "-I", ANDROID_JAR,
                                 "--min-sdk-version", MIN_SDK, "--target-sdk-version", TARGET_SDK, "-A", assets(where),
+                                # a packed font is unpacked into memory once for every weight that is used, half a megabyte each time
+                                "-0", "ttf",
                                 "--rename-manifest-package", CONFIG["app.id"], "-o", raw, res])
     sources = java_files(os.path.join(OUT, "gen"))
     for folder in where:
@@ -179,8 +186,13 @@ def phone():
     here = os.path.join(HERE, "phone")
     raw, res = os.path.join(OUT, "raw.apk"), os.path.join(OUT, "res.zip")
     run("resources", [tool("aapt2"), "compile", "--dir", os.path.join(here, "res"), "-o", res])
-    run("manifest", [tool("aapt2"), "link", "--manifest", os.path.join(here, "AndroidManifest.xml"), "-I", ANDROID_JAR, "-o", raw, res])
-    compile_and_pack(java_files(os.path.join(here, "src")), raw, os.path.join(OUT, "ctsv-notify-" + version(os.path.join(here, "AndroidManifest.xml")) + ".apk"), "17", "34")
+    pictures, gen = os.path.join(OUT, "assets"), os.path.join(OUT, "gen")
+    shutil.copytree(os.path.join(here, "assets"), pictures)
+    # both apps have the same font
+    shutil.copy(os.path.join(HERE, "assets", "saira.ttf"), pictures)
+    run("manifest and assets", [tool("aapt2"), "link", "--manifest", os.path.join(here, "AndroidManifest.xml"), "-I", ANDROID_JAR, "-A", pictures,
+                                "--java", gen, "-o", raw, res])
+    compile_and_pack(java_files(os.path.join(here, "src")) + java_files(gen), raw, os.path.join(OUT, "ctsv-notify-" + version(os.path.join(here, "AndroidManifest.xml")) + ".apk"), "17", "34")
 
 
 def main():

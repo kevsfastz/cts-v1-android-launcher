@@ -1,0 +1,169 @@
+# The tests of the book, in our words. Read by ../book.py, which takes the bytes from the scan tool's list and writes them
+# into BookSends.java: what is sent never comes from a file on the radio.
+#
+#   = address years | the end of the name, # in it
+#   GM's name >on | id | name | what will happen | seconds | the values that show it, the first one is the switched part | more
+#
+# >on = GM's first message starts it, >off = the second one does: for what goes two ways, or is on already
+# more: engineOff   only with the key on and the engine off       run   only with the engine running
+#       standing    only while the car stands                     once  a reset or a learn job, nothing is held
+#       steps       needs a step by step job, a button alone is not enough
+#       careful     it can hurt somebody or the car: nobody stops a test while the car drives, so that counts too
+#       nofit       this car does not have it                   forgm only GM can do anything with it, stands last
+#       level:80    how far: FF = 100 %, 80 = half. Percent x 2.55, as recorded with the cluster lights: GM's steps of 20 % are 33, 66, 99, CC, FF
+#       raw:on/off/back   the bytes, when they are in no list
+#       y:2006      only in these years                           only:A0,A1
+
+= 10 2006 2007
+Fan Relay 1 | fans_low | Engine fans, low speed | The engine fans run on low. | 30 | fan_1 fan_23 battery coolant | careful
+Fan Relays 1, 2 & 3 | fans_high | Engine fans, high speed | All engine fans run at full speed. | 30 | fan_1 fan_23 battery coolant | careful
+Fan Relays 2 & 3 | fans_23 | Engine fans, relays 2 and 3 only | Fan relays 2 and 3 switch on without relay 1. | 30 | fan_23 fan_1 battery | careful
+A/C Relay | ac | A/C compressor | The A/C compressor clutch clicks in. | 30 | ac_relay ac_press | standing careful
+Fuel Pump | fuel_pump | Fuel pump | The pump runs for 3 seconds. Listen at the tank. | 3 | fuel_pump | engineOff standing careful
+Skip Shift Solenoid | skip | Skip shift light | The 1 to 4 light in the gauge cluster comes on. | 30 | skip_shift skip_light | standing
+Reverse Inhibit | rev_lock | Reverse lockout | The lockout for reverse clicks in the transmission. | 30 | rev_lock | standing careful
+Malfunction Indicator Lamp | mil | Check engine light | The check engine light comes on. | 30 | mil |
+EVAP Vent Solenoid | vent | EVAP vent valve | The vent valve at the fuel tank clicks. | 30 | vent tank_press | engineOff standing
+EVAP Purge Solenoid | purge | EVAP purge valve | The purge valve at the intake ticks. | 30 | purge | engineOff standing level:80
+EVAP Purge/Seal | seal | EVAP purge and vent together | The purge valve ticks and the vent at the tank closes. | 10 | purge vent tank_press | engineOff standing careful level:80
+HO2S Bank 1 Sensor 1 | heat_1f | Oxygen sensor heater, bank 1, front | The heater of this sensor gets full power. | 30 | o2p_1f o2a_1f | engineOff standing careful level:FF y:2006
+HO2S Bank 2 Sensor 1 | heat_2f | Oxygen sensor heater, bank 2, front | The heater of this sensor gets full power. | 30 | o2p_2f o2a_2f | engineOff standing careful level:FF y:2006
+HO2S Bank 1 Sensor 2 | heat_1r | Oxygen sensor heater, bank 1, rear | The heater of this sensor gets full power. | 30 | o2p_1r o2a_1r | engineOff standing careful level:FF y:2006
+HO2S Bank 2 Sensor 2 | heat_2r | Oxygen sensor heater, bank 2, rear | The heater of this sensor gets full power. | 30 | o2p_2r o2a_2r | engineOff standing careful level:FF y:2006
+Throttle Blade Control | throttle | Throttle | The throttle opens halfway. Keep your fingers out of it. | 10 | throttle throttle_want | engineOff standing careful level:80
+Starter Relay | starter | Starter | The starter turns the engine, and it may start. Out of gear, parking brake on. | 2 | starter rpm battery | engineOff standing careful
+Engine Controls Ignition Relay >off | main_relay | Main engine relay off | The relay that powers the engine parts clicks off. | 10 | main_relay main_volts | engineOff standing careful
+GEN L-Terminal >off | alt_off | Alternator off | The alternator stops charging. The battery voltage drops. | 30 | alt_on battery alt_load | run standing
+Loop Status >off | loop_open | Open loop | The engine ignores its oxygen sensors. | 30 | loop trim_short_1 trim_short_2 | run standing
+Fuel Trim Enable >off | trim_stop | Fuel trim learning off | The engine stops learning its long fuel trim. | 30 | trim_learn trim_long_1 trim_long_2 | run standing
+% 1 2 3 4 5 6 7 8 | Cylinder # off (order of the table) | cyl_# | Cylinder # off | Cylinder # gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already. | 10 | rpm | run standing careful gm:Cylinder_Power_Balance
+Fuel Trim Reset | trim_reset | Reset the fuel trims | All learned fuel trims go back to 0. | 5 | trim_short_1 trim_short_2 trim_long_1 trim_long_2 | once standing
+Reset Idle Learn | idle_reset | Reset the learned idle | The engine forgets its learned idle and learns it again. | 5 | throttle_1min | once standing
+Oil Life Reset | oil_reset | Reset the oil life | The oil life goes back to 100%. For after an oil change. | 5 | oil_life | once careful level:FF
+HO2S Heater Learn | heat_learn | Learn the oxygen sensor heaters | The engine learns the heaters again, after a new oxygen sensor or a new computer. | 30 | o2p_1f | once standing y:2007 raw:AE1E0800000000//AE1E0000000000
+Crankshaft Pos. Variation Learn | crank_learn | Crank relearn | The engine learns its crank sensor again, after a new sensor, crank or computer. You rev it until it cuts out. | 60 | rpm coolant | once run standing steps careful
+
+= 10 2004 2005
+Fan Relay 1 | fans_low | Engine fans, low speed | The engine fans run on low. | 30 | fan_1 fan_23 battery coolant | careful
+Fan Relays 1, 2 & 3 | fans_high | Engine fans, high speed | All engine fans run at full speed. | 30 | fan_1 fan_23 battery coolant | careful
+Fan Relays 2 & 3 | fans_23 | Engine fans, relays 2 and 3 only | Fan relays 2 and 3 switch on without relay 1. | 30 | fan_23 fan_1 battery | careful
+A/C Clutch | ac | A/C compressor | The A/C compressor clutch clicks in. | 30 | ac_relay ac_back ac_press | standing careful
+Fuel Pump | fuel_pump | Fuel pump | The pump runs for 2 seconds. Listen at the tank. | 2 | battery | engineOff standing careful
+Skip Shift Solenoid | skip | Skip shift solenoid | The skip shift solenoid clicks in the transmission. | 30 | skip_shift skip_light | standing
+Shift Light | skip_light | Skip shift light | The 1 to 4 light in the gauge cluster comes on. | 30 | skip_light |
+Reverse Inhibit | rev_lock | Reverse lockout | The lockout for reverse clicks in the transmission. | 30 | rev_lock | standing careful
+MIL | mil | Check engine light | The check engine light comes on. | 30 | mil |
+EVAP Vent Solenoid | vent | EVAP vent valve | The vent valve at the fuel tank clicks. | 30 | vent tank_press | engineOff standing
+EVAP Purge Solenoid | purge | EVAP purge valve | The purge valve at the intake ticks. | 10 | purge | engineOff standing level:80
+EVAP Purge/Seal | seal | EVAP purge and vent together | The purge valve ticks and the vent at the tank closes. | 10 | purge vent tank_press | engineOff standing careful level:80
+O2S Heater Control | heat | Oxygen sensor heaters | The heaters of the oxygen sensors switch on. | 30 | o2a_1f o2a_2f o2a_1r o2a_2r | engineOff standing careful
+Fuel Gauge | gauge_fuel | Fuel gauge | The fuel gauge goes to about half. | 10 | fuel_left | standing level:80
+Loop Status >off | loop_open | Open loop | The engine ignores its oxygen sensors. | 30 | loop trim_short_1 trim_short_2 | run standing
+Fuel Trim Enable >off | trim_stop | Fuel trim learning off | The engine stops learning its long fuel trim. | 30 | trim_learn trim_long_1 trim_long_2 | run standing
+% 1=80 2=10 3=01 4=02 5=04 6=08 7=20 8=40 | Cylinder # off | cyl_# | Cylinder # off | Cylinder # gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already. | 10 | rpm | run standing careful gm:Cylinder_Power_Balance raw:AE020000E00000$//AE02000000000000
+Chassis Pitch Signal | pitch | Pitch signal to the suspension | The engine tells the suspension that the car squats. | 10 | pitch | nofit standing
+Fuel Trim Reset | trim_reset | Reset the fuel trims | All learned fuel trims go back to 0. | 5 | trim_short_1 trim_short_2 trim_long_1 trim_long_2 | once standing
+Oil Life Reset | oil_reset | Reset the oil life | The oil life goes back to 100%. For after an oil change. | 5 | oil_life | once careful raw:3B6DFF//
+
+= 28 2004 2005 2006 2007
+% lf_in:left_front,_inlet=01 lf_out:left_front,_outlet=03 rf_in:right_front,_inlet=04 rf_out:right_front,_outlet=0C lr_in:left_rear,_inlet=10 lr_out:left_rear,_outlet=30 rr_in:right_rear,_inlet=40 rr_out:right_rear,_outlet=C0 | Solenoid Test | valve_# | ABS valve, # | This valve clicks in the ABS unit. | 5 | v_# relay_back | engineOff standing careful raw:AE0185$00000000/AE01850000000000/20
+% iso_f:front_isolation=20 iso_r:rear_isolation=10 prime_f:front_prime=80 prime_r:rear_prime=40 | Solenoid Test | valve_# | Traction valve, # | This valve clicks in the ABS unit. | 5 | v_# relay_back | engineOff standing careful raw:AE018500$000000/AE01850000000000/20
+Pump Motor Test | pump | ABS pump | The pump in the ABS unit runs. The brake pedal can move. | 5 | pump_back pump_volts relay_back | engineOff standing careful raw:AE0185000000FF00/AE01850000000000/20
+VES Test | ves_firm | Power steering, firm | The steering wheel gets harder to turn. | 10 | ves_back ves_ask | run standing careful raw:AE01820000000000//20
+VES Test | ves_light | Power steering, light | The steering wheel gets easier to turn. | 10 | ves_back ves_ask | run standing careful raw:AE01820000FF0000//20
+
+= 40 2004 2005 2006 2007
+Horn Relay | horn | Horn | The horn sounds. | 2 | horn | standing
+Parking Lamps Relay | park | Parking lights | The parking lights come on. | 5 | park | standing
+High/Low Beam Relay | low | Low beams | The low beams come on. Do not repeat it often, it wears xenon bulbs. | 5 | low | standing
+High Beam - Flash to Pass | high | High beams | The high beams come on. | 5 | high | standing
+Front Fog Lamps | fog | Fog lights | The fog lights come on. | 5 | fog | standing
+Daytime Running Lamps | drl | Daytime running lights | The daytime running lights come on. | 5 | drl | standing
+Lighting for Theft | hazards | Hazards, by the alarm | The hazard lights come on, as the alarm does it. | 5 | alarm_lights | standing
+Incandescent Dimming | dim | Dash lights, full brightness | The dash lights go to full brightness. | 5 | dim |
+Cigar Lighter | lighter | Cigarette lighter power | The cigarette lighter gets power. | 5 | lighter |
+Control Power | control | Control power | The dash computer switches its control power on. | 5 | control | standing forgm
+Park Key Lock Relay | key_lock | Key lock | The key is locked in the ignition. | 5 | key_lock | standing nofit
+
+= 42 2004 2005 2006 2007
+Trunk Release Relay | trunk | Trunk | The trunk pops open. With the key on, the parking brake has to be on. | 1 | trunk_open trunk | standing careful
+Rear Defog Relay | defog | Rear defogger | The rear window heats. | 5 | defog battery |
+Reverse Lamp Relay | reverse | Reverse lights | The reverse lights come on. | 5 | reverse | standing
+Courtesy Lamp 1, 2 w/o dim | inside | Interior lights | The interior lights come on. | 5 | inside |
+Courtesy Lamp 1, 2 w/dim | inside_fade | Interior lights, fading | The interior lights fade on. | 5 | inside |
+RAP Relay | rap | Accessory power after key off | The relay for windows and radio with the key off. With the key on it is on already. | 5 | rap | standing
+Inadvertent Power Relay | saver | Battery saver relay | The relay that cuts forgotten lights off. With the key on it is on already. | 5 | saver | standing forgm
+Rear Defog Load Shed 1 | shed_1 | Power saving, step 1 | The rear defogger is cut back, first step. | 5 | shed_defog_1 defog | standing forgm
+Rear Defog Load Shed 2 | shed_2 | Power saving, step 2 | The rear defogger is cut back, second step. | 5 | shed_defog_2 defog | standing forgm
+Brake to Shift Control | shift_lock | Shifter lock | The shifter is let go or locked in park. | 5 | shift_lock | standing nofit careful
+Rear Fog Lamp Relay | fog_rear | Rear fog lights | The rear fog lights come on. | 5 | fog_rear | standing nofit
+Intrusion Sensor | intrusion | Motion sensor in the cabin | The motion sensor of the alarm gets power. | 5 | intrusion_out | standing nofit
+
+= 60 2004 2005 2006 2007
+Display(s) Test | sweep | Gauge sweep | The needles go all the way around and every light in the cluster comes on. | 5 | display | standing
+Cluster Dimming | dim | Gauge lights, full brightness | The lights of the gauges go to full brightness. | 5 | battery | level:FF raw:AE0100000000A0FF//AE01000000000000
+
+= 81 2004 2005 2006 2007
+% lf:left_front=Left_Front_Full_Range rf:right_front=Right_Front_Full_Range lr:left_rear=Left_Rear_Full_Range rr:right_rear=Right_Rear_Full_Range lft:left_front_tweeter=Left_Front_Tweeter rft:right_front_tweeter=Right_Front_Tweeter sub_1:subwoofer_coil_1=Rear_Subwoofer_Coil_1 sub_2:subwoofer_coil_2=Rear_Subwoofer_Coil_2 | $ | sp_# | Speaker, # | Only this speaker plays. | 5 | mute | nofit y:2005,2006
+% hi_1:high,_once=High_and_Single_Tone hi_f:high,_fast=High_Tone_-_Fast_Rate hi_s:high,_slow=High_Tone_-_Slow_Rate lo_1:low,_once=Low_and_Single_Tone lo_f:low,_fast=Low_Tone_-_Fast_Rate lo_s:low,_slow=Low_Tone_-_Slow_Rate | $ | chime_# | Chime, # | The chime rings. | 5 | mute | nofit
+
+= 86 2004 2005 2006 2007
+Sensor Learn Mode Enable | learn | Listen for tire sensors | The car waits for tire sensors it does not know yet. | 120 | learn | standing
+
+= 87 2004 2005 2006 2007
+% 1 2 3 4 | Antenna # | ant_# | TV antenna # | This antenna is used alone. | 10 | ant_video | nofit
+
+= 97 2004 2005 2006 2007
+Green LED | led_green | OnStar light, green | The little OnStar light turns green. | 5 | |
+Red LED | led_red | OnStar light, red | The little OnStar light turns red. | 5 | |
+
+= 99 2004 2005 2006 2007
+Blower Motor >off | blower | Blower motor, full speed | The blower in the dash runs at full speed. | 5 | blower |
+Water Pump Control | water_pump | Auxiliary coolant pump | The small electric coolant pump runs. | 5 | water_pump | y:2004,2005,2006
+% 1:one_end=on 2:other_end=off | Driver Temp. Door Position >$ | door_l_# | Blend door, driver side, # | The hot and cold door behind the dash runs all the way to one side. | 20 | door_l |
+% 1:one_end=on 2:other_end=off | Passenger Temp. Door Position >$ | door_r_# | Blend door, passenger side, # | The hot and cold door behind the dash runs all the way to one side. | 20 | door_r |
+% 1:one_end=on 2:other_end=off | Htr./Def./A/C Door Position >$ | door_mode_# | Vent mode door, # | The door for feet, dash and windshield runs all the way to one side. | 20 | door_mode |
+% 1:one_end=on 2:other_end=off | Air Inlet Door Position >$ | door_in_# | Air inlet door, # | The door changes between air from outside and from inside. | 20 | door_in |
+LCD Intensity | lcd | Climate display, full brightness | The climate display goes to full brightness. | 5 | lcd |
+LED Intensity | led | Climate buttons, full brightness | The lights in the climate buttons go to full brightness. | 5 | led |
+
+= A0 A1 A2 A3 2004 2005 2006 2007 | driver door, passenger door, left rear door, right rear door
+Window Up/Down >off | win_down | Window down, # | The window goes down. | 5 | window window_amps | standing
+Window Up/Down >on | win_up | Window up, # | The window goes up. Keep hands and heads out of it. | 5 | window window_amps | standing careful
+Window Express Down | win_all | Window all the way down, # | The window goes all the way down and stops by itself. | 5 | window window_peak | standing
+Door Lock/Unlock >on | lock | Lock, # | This door locks. | 1 | lock | standing
+Door Lock/Unlock >off | unlock | Unlock, # | This door unlocks. | 1 | lock | standing
+Mirror Heat | mirror_heat | Heated mirror, # | The mirror heats. | 5 | mirror_heat | only:A0,A1
+Mirror Up/Down >on | mirror_up | Mirror up, # | The mirror tilts up. | 5 | mirror mirror_ud | only:A0,A1 standing
+Mirror Up/Down >off | mirror_down | Mirror down, # | The mirror tilts down. | 5 | mirror mirror_ud | only:A0,A1 standing
+Mirror Left/Right >on | mirror_left | Mirror left, # | The mirror turns left. | 5 | mirror mirror_lr | only:A0,A1 standing
+Mirror Left/Right >off | mirror_right | Mirror right, # | The mirror turns right. | 5 | mirror mirror_lr | only:A0,A1 standing
+Mirror Curb View | mirror_curb | Mirror to the curb, # | The mirror tilts down, as it does in reverse. | 5 | mirror_ud | only:A1 standing
+Mirror Fold >on | mirror_in | Fold mirror in, # | The mirror folds in. | 5 | mirror | only:A0,A1 standing nofit
+Mirror Fold >off | mirror_out | Fold mirror out, # | The mirror folds out. | 5 | mirror | only:A0,A1 standing nofit
+Switch Dimming Feed | dim | Lights in the switches, # | The lights in the door switches come on. | 5 | dim |
+Window Peak Detect Discharge | win_peak | Clear the window peak current, # | The highest current of the window motor starts at 0 again. | 5 | window_peak | standing forgm
+
+= A6 2004 2005 2006 2007
+Seat Forward/Rearward >on | forward | Seat forward | The driver seat moves forward. | 5 | motor_fwd pos_track | engineOff standing careful
+Seat Forward/Rearward >off | back | Seat back | The driver seat moves back. | 5 | motor_rwd pos_track | engineOff standing careful
+Front Up/Down >on | front_up | Seat front up | The front of the driver seat goes up. | 5 | motor_up_f pos_front | engineOff standing careful
+Front Up/Down >off | front_down | Seat front down | The front of the driver seat goes down. | 5 | motor_dn_f pos_front | engineOff standing careful
+Rear Up/Down >on | rear_up | Seat rear up | The rear of the driver seat goes up. | 5 | motor_up_r pos_rear | engineOff standing careful
+Rear Up/Down >off | rear_down | Seat rear down | The rear of the driver seat goes down. | 5 | motor_dn_r pos_rear | engineOff standing careful
+Recline Forward/Rearward >on | back_forward | Backrest forward | The backrest of the driver seat comes forward. | 5 | motor_back_f pos_back | engineOff standing careful
+Recline Forward/Rearward >off | back_back | Backrest back | The backrest of the driver seat goes back. | 5 | motor_back_r pos_back | engineOff standing careful
+Lumbar Forward/Rearward >on | lumbar_out | Lumbar out | The lumbar support comes out. | 5 | motor_lum_f pos_lumbar | engineOff standing
+Lumbar Forward/Rearward >off | lumbar_in | Lumbar in | The lumbar support goes in. | 5 | motor_lum_r pos_lumbar | engineOff standing
+Memory 1 | memory_1 | Memory 1 | The seat starts to move to memory 1. | 5 | motor_fwd pos_track | engineOff standing careful
+Memory 2 | memory_2 | Memory 2 | The seat starts to move to memory 2. | 5 | motor_fwd pos_track | engineOff standing careful
+Exit 1 | exit_1 | Exit position, driver 1 | The seat starts to move to the exit position of driver 1. | 5 | motor_rwd pos_track | engineOff standing careful
+Exit 2 | exit_2 | Exit position, driver 2 | The seat starts to move to the exit position of driver 2. | 5 | motor_rwd pos_track | engineOff standing careful
+
+# left out, and why
+- Idle Spark: the card has only "On" for it, its "Off" is the same as giving it back, and nowhere stands what "On" does to the spark
+- Spark Retard: a step by step job of the launcher's own (LevelJob), one to ten degrees
+- VES Slew Test: the steps between the two steering tests, firm and light
+- TCS On/Off Test: another kind of message, and the launcher has the real button
+- Phone Call Test: it makes OnStar place a call
+- Headlamp Motor Test: headlamp leveling, another language on the wire, not on this car

@@ -11,6 +11,9 @@ public class Handler {
 
     private static final ArrayList<Job> jobs = new ArrayList<Job>();
     private static long count;
+    /** so much later comes what the thread that reads the Book hands over, as on a slow radio; and how often it has */
+    public static volatile long wait;
+    public static volatile int posted;
 
     public Handler(Looper l) {
     }
@@ -22,25 +25,41 @@ public class Handler {
     public boolean postDelayed(Runnable r, long ms) {
         Job j = new Job();
         j.r = r;
-        j.at = SystemClock.now + ms;
-        j.number = count++;
-        jobs.add(j);
+        boolean other = Thread.currentThread().getName().equals("gauges");
+        if (other) posted++;
+        j.at = SystemClock.now + ms + (other ? wait : 0);
+        // the phone link has threads of its own
+        synchronized (jobs) {
+            j.number = count++;
+            jobs.add(j);
+        }
         return true;
     }
 
     public void removeCallbacks(Runnable r) {
-        for (int i = jobs.size() - 1; i >= 0; i--) if (jobs.get(i).r == r) jobs.remove(i);
+        synchronized (jobs) {
+            for (int i = jobs.size() - 1; i >= 0; i--) if (jobs.get(i).r == r) jobs.remove(i);
+        }
+    }
+
+    /** Whatever was still to come does not come: the next test begins. */
+    public static void clear() {
+        synchronized (jobs) {
+            jobs.clear();
+        }
     }
 
     public static void run() {
         while (true) {
             Job next = null;
-            for (Job j : jobs) {
-                if (j.at > SystemClock.now) continue;
-                if (next == null || j.at < next.at || (j.at == next.at && j.number < next.number)) next = j;
+            synchronized (jobs) {
+                for (Job j : jobs) {
+                    if (j.at > SystemClock.now) continue;
+                    if (next == null || j.at < next.at || (j.at == next.at && j.number < next.number)) next = j;
+                }
+                if (next == null) return;
+                jobs.remove(next);
             }
-            if (next == null) return;
-            jobs.remove(next);
             next.r.run();
         }
     }

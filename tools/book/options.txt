@@ -1,0 +1,62 @@
+# The options of the book, in our words. Read by ../book.py; what is written goes into BookSends.java.
+#
+#   = address years
+#   end of GM's menu [/ GM's choice, when it is a switch of its own] | id | name | what it changes | the choices | more
+#
+# choices: GM's name=ours; ..  For a switch: the word when the bits are set / the word when they are not
+# more: careful = the wrong one can do harm: to the car, to its lights and windows, or because something that protects is off; nofit, y:2006,2007, unsure = what a choice does was worked out, not read
+
+= 40 2004 2005 2006 2007
+DRL Option | drl | Daytime running lights | Whether the front lights are on during the day. | Domestic=On, United States; Canadian=On, Canada; Norway/Sweden=On, Norway and Sweden; No DRL/China=Off |
+Front Fog Lamp Type | fog | Fog lights | The rules the fog lights follow. | Domestic=United States; Export=Export; Norway/Sweden=Norway and Sweden; Disabled=Off |
+Twilight Sentinel | twilight | Automatic headlights | Whether the headlights come on by themselves in the dark. | On/Off |
+Set Options > Perimeter Lighting | reverse_unlock | Reverse lights when you unlock | Whether the reverse lights join the other lights when you unlock the car. | On/Off |
+Headlamp Type Option | hid | Headlight type | Tells the car which bulbs it has. | Xenon/Halogen | careful
+TPM Option Enable | tpm | Tire pressure monitor | Whether the car watches the tire pressure sensors. | On/Off | careful
+Variable Effort Steering | ves | Speed-sensitive steering | Whether the steering is light when you park and firm at speed. | On/Off | careful
+Personalization Option | memory | Memory seat | Tells the car that it has the memory seat. | Has it/Does not have it |
+Universal Theft Deterrent / Theft Option Present | alarm | Alarm | Whether the car has its alarm. | On/Off | careful
+Universal Theft Deterrent / Cycle Horn | alarm_horn | Alarm horn, on and off | Whether the horn honks on and off when the alarm goes off. | On/Off | unsure
+Universal Theft Deterrent / Panic Mode Limited | panic | Panic alarm limited | Whether the panic button of the key fob is limited. | On/Off | unsure
+Point of Sale | country | Country the car was sold in | The rules for lights and messages of that country. | U.S. Mode=United States; Canadian Mode=Canada; Mexico Mode=Mexico; Puerto Rico Mode=Puerto Rico; Guam Mode=Guam; Europe/China=Europe and China; United Kingdom Mode=United Kingdom; Sweden Mode=Sweden; Norway Mode=Norway; Finland Mode=Finland; Switzerland Mode=Switzerland; Japanese Mode=Japan; Middle East Mode=Middle East; Israel Mode=Israel; Pacific Rim Mode=Pacific Rim | careful
+Driver 1 Activation Verification | feedback_1 | Key fob feedback, driver 1 | What the car does when you lock or unlock it with the fob. | Mode 0=Nothing; Mode 1=Lights flash when you unlock; Mode 2=Lights flash when you lock; Mode 3=Lights flash both times; Mode 4=Lights and horn when you lock; Mode 5=Lights both times, horn when you lock | unsure
+Driver 2 Activation Verification | feedback_2 | Key fob feedback, driver 2 | What the car does when you lock or unlock it with the fob. | Mode 0=Nothing; Mode 1=Lights flash when you unlock; Mode 2=Lights flash when you lock; Mode 3=Lights flash both times; Mode 4=Lights and horn when you lock; Mode 5=Lights both times, horn when you lock | unsure
+Driver 1 Perimeter Lighting | lights_1 | Lights when you unlock, driver 1 | Whether the outside lights come on when you unlock the car. | On/Off |
+Driver 2 Perimeter Lighting | lights_2 | Lights when you unlock, driver 2 | Whether the outside lights come on when you unlock the car. | On/Off |
+Driver 3 and 4 Perimeter Lighting | lights_34 | Lights when you unlock, fobs 3 and 4 | Whether the outside lights come on when you unlock the car. | On/Off |
+Right Hand Drive | rhd | Steering wheel side | Tells the car on which side the steering wheel is. | Right/Left | careful nofit
+Alarm Siren Module Step 2 | siren | Alarm siren, dash part | Tells the dash computer that there is an alarm siren. | Has it/Does not have it | nofit
+Inclination Sensor Step 2 | tilt | Tilt sensor of the alarm, dash part | Tells the dash computer that there is a tilt sensor. | Has it/Does not have it | nofit
+Intrusion Sensor Step 2 | motion | Motion sensor of the alarm, dash part | Tells the dash computer that there is a motion sensor. | Has it/Does not have it | nofit
+
+= 42 2004 2005 2006 2007
+Driver 1 Automatic Door Lock Mode | locks_1 | Automatic door locks, driver 1 | When the doors lock and unlock by themselves. | Mode 0=Never; Mode 1=Lock only; Mode 2=Lock, driver door unlocks at key off; Mode 3=Lock, all doors unlock at key off; Mode 4=Lock, driver door unlocks in park; Mode 5=Lock, all doors unlock in park | unsure
+Driver 2 Automatic Door Lock Mode | locks_2 | Automatic door locks, driver 2 | When the doors lock and unlock by themselves. | Mode 0=Never; Mode 1=Lock only; Mode 2=Lock, driver door unlocks at key off; Mode 3=Lock, all doors unlock at key off; Mode 4=Lock, driver door unlocks in park; Mode 5=Lock, all doors unlock in park | unsure
+Tap Shift | tap | Tap shift | Tells the car that the automatic can be shifted by hand. | Has it/Does not have it | nofit y:2006,2007
+Alarm Siren Module Step 1 | siren | Alarm siren, rear body part | Tells the rear body computer that there is an alarm siren. | Has it/Does not have it | nofit
+Inclination Sensor Step 1 | tilt | Tilt sensor of the alarm, rear body part | Tells the rear body computer that there is a tilt sensor. | Has it/Does not have it | nofit
+Intrusion Sensor Step 1 | motion | Motion sensor of the alarm, rear body part | Tells the rear body computer that there is a motion sensor. | Has it/Does not have it | nofit
+
+= A0 2004 2005 2006 2007
+Vehicle Type | car | Car type, driver door | Tells the door computer which car it is in. | CTS=CTS; SRX=SRX | careful
+
+= A1 2004 2005 2006 2007
+Vehicle Type | car | Car type, passenger door | Tells the door computer which car it is in. | CTS=CTS; SRX=SRX | careful
+
+= 80 2004 2005 2006 2007
+Dimming Delay | dim_delay | Dimming delay of the radio | How slowly the radio follows the dash dimmer. | 0 ms=None; 50 ms=0.05 seconds; 100 ms=0.1 seconds; 150 ms=0.15 seconds; 200 ms=0.2 seconds; 250 ms=0.25 seconds; 300 ms=0.3 seconds | nofit
+Export ID | export | Export radio | Tells the radio that it is an export model. | Yes/No | nofit
+Language | language | Language of the radio | The language on the factory radio. | English=English; French=French; German=German; Spanish=Spanish; Japanese=Japanese | nofit
+Long Wave | long_wave | Long wave | Whether the radio has the long wave band. | On/Off | nofit
+Traffic Seek | traffic | Traffic stations | Whether the radio looks for traffic stations. | On/Off | nofit
+Vehicle Type | car | Car type, radio | Tells the radio which car it is in. | CTS=CTS; SRX=SRX | nofit
+
+= 97 2004 2005 2006 2007
+Set Language | language | Language of OnStar | The language OnStar speaks. | English=English; French Canadian=French; Spanish=Spanish | nofit
+
+# left out, and why
+- Miscellaneous Options 2: GM only calls it "Block 80 Byte 5", nobody knows what it does
+- Optional Modules: the same names stand in two blocks of the factory radio, and it is not in the car any more
+- Region Code Options: the same, two blocks with other numbers
+- Acquisition Setting: which phone network OnStar uses, all of them are switched off
+- PRL Update: the same

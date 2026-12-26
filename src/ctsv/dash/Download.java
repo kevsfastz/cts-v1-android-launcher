@@ -47,6 +47,41 @@ final class Download {
         }
     }
 
+    /** one small answer may take so long in all, however slowly it trickles in */
+    private static final long ASK_NS = 45 * 1000000000L;
+
+    /** One question whose answer also counts when it is a refusal. With the server's own clock, which may be the only right one. */
+    static Weather.Answer ask(String url, int most) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        // the map server refuses Android's own name, and the weather server wants one. It says what this is and not whose
+        c.setRequestProperty("User-Agent", "cts-v1-launcher");
+        long begun = System.nanoTime();
+        try {
+            int code = c.getResponseCode();
+            long date = c.getDate();
+            InputStream in = code == 200 ? c.getInputStream() : c.getErrorStream();
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            try {
+                byte[] b = new byte[8192];
+                for (int n; in != null && (n = in.read(b)) > 0; ) {
+                    o.write(b, 0, n);
+                    if (o.size() > most) throw new IOException("too long");
+                    if (System.nanoTime() - begun > ASK_NS) throw new IOException("too slow");
+                }
+                // the line went away in the middle: half a list of warnings would look like fewer warnings
+                if (in != null && c.getContentLength() > o.size()) throw new IOException("cut off");
+            } catch (IOException e) {
+                // of a refusal the number counts; its words only help when they are there
+                if (code == 200) throw e;
+            }
+            return new Weather.Answer(code, o.toByteArray(), date);
+        } finally {
+            c.disconnect();
+        }
+    }
+
     /** a connection that only trickles does not hold up the screen for ever */
     private static final long LONGEST_NS = 15 * 60 * 1000000000L;
 

@@ -9,7 +9,7 @@ final class Warnings {
     private Warnings() {
     }
 
-    static final int CHANGE_OIL = 0x82, TRACTION_OFF = 0x9B, STABILITY_ENGAGED = 0xC2, COMPETITIVE = 0xE8, STABILITY_OFF = 0xED;
+    static final int CHANGE_OIL = 0x82, TRACTION_OFF = 0x9B, STABILITY_ENGAGED = 0xC2, HEADLAMPS = 0xCE, COMPETITIVE = 0xE8, STABILITY_OFF = 0xED;
 
     private static final String[] TEXT = new String[256];
 
@@ -52,5 +52,5 @@ final class Warnings {
         return false;
     }
 
-    static final int AIR_BAG_LAMP = 0x94;
+    static final int AIR_BAG_LAMP = 0x94, ABS_LAMP = 0x95;
 }

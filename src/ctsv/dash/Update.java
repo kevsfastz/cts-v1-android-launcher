@@ -166,7 +166,7 @@ final class Update {
                     return;
                 }
                 if (Car.moving()) {
-                    fail(host, "Only while the car is parked.", null);
+                    fail(host, Same.PARKED, null);
                     return;
                 }
                 tell(host, "Installing. The launcher starts again by itself.", -1);
@@ -182,7 +182,7 @@ final class Update {
         PackageInfo i = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNATURES);
         PackageInfo me = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNATURES);
         if (i == null || !me.packageName.equals(i.packageName) || !version.equals(i.versionName)) return "That was not the right file. Try again later.";
-        if (i.signatures == null || !Arrays.equals(i.signatures, me.signatures)) return "This is your own build. It can't be updated from GitHub.";
+        if (i.signatures == null || !Arrays.equals(i.signatures, me.signatures)) return "You built this version yourself, so it can't update by itself.";
         if (newer ? i.versionCode <= me.versionCode : i.versionCode >= me.versionCode) return "That was not the right file. Try again later.";
         return null;
     }
@@ -243,7 +243,7 @@ final class Update {
         final String v = previous(c);
         if (installing || v.isEmpty()) return;
         if (Car.moving()) {
-            host.failed("Only while the car is parked.");
+            host.failed(Same.PARKED);
             return;
         }
         installing = true;
@@ -262,7 +262,7 @@ final class Update {
                     @Override
                     public void on(String state) {
                         if (state == null) fail(host, "This radio can't do that. You still have " + have(c) + ".", null);
-                        else if (state.equals(RootJob.MOVING)) fail(host, "Only while the car is parked.", null);
+                        else if (state.equals(RootJob.MOVING)) fail(host, Same.PARKED, null);
                         else {
                             waitFor(c, "goback");
                             fail(host, "This radio doesn't allow going back. You still have " + have(c) + ".", new Exception(RootJob.said(c, "goback")));
@@ -299,11 +299,11 @@ final class Update {
             @Override
             public void on(String state) {
                 if (state == null) byAndroid(c, apk, host);
-                else if (state.equals(RootJob.MOVING)) fail(host, "Only while the car is parked.", null);
+                else if (state.equals(RootJob.MOVING)) fail(host, Same.PARKED, null);
                 else {
                     waitFor(c, "update");
                     String said = RootJob.said(c, "update");
-                    fail(host, said.startsWith("done") ? "Android didn't take it: " + said.substring(4).trim() : "It took too long. Try again.", null);
+                    fail(host, said.startsWith("done") ? "The radio didn't install it. Try again, or tap Report." : "It took too long. Try again.", null);
                 }
             }
         });
@@ -346,7 +346,7 @@ final class Update {
                 }
                 if (Car.moving()) {
                     drop(pi, id[0]);
-                    fail(host, "Only while the car is parked.", null);
+                    fail(host, Same.PARKED, null);
                     return;
                 }
                 ear[0] = new BroadcastReceiver() {
@@ -361,7 +361,7 @@ final class Update {
                         H.removeCallbacks(late);
                         deaf.run();
                         if (st != PackageInstaller.STATUS_SUCCESS) fail(host, st == PackageInstaller.STATUS_FAILURE_ABORTED ? "Not installed."
-                                : "Android didn't take it: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), null);
+                                : "The radio didn't install it. Try again, or tap Report.", null);
                     }
                 };
                 app.registerReceiver(ear[0], new IntentFilter(action));
@@ -373,7 +373,7 @@ final class Update {
             H.removeCallbacks(late);
             H.post(deaf);
             drop(pi, id[0]);
-            fail(host, "Android didn't take it.", e);
+            fail(host, "The radio didn't install it. Try again, or tap Report.", e);
         }
     }
 

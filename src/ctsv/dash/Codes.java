@@ -9,7 +9,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 
-/** The Trouble codes page: asks every module at once, collects the answers, clears one module at a time. */
+/**
+ * The trouble codes: asks every module at once, collects the answers, clears one module at a time. What they mean is in CodeBook.
+ *
+ * The engine of 2006 and 2007 also tells its codes on its own network, all of them with their state: read there after the others when
+ * the cable can go over, and cleared there. On the body network it only says those of this moment and the stored ones.
+ */
 final class Codes {
     private Codes() {
     }
@@ -17,56 +22,17 @@ final class Codes {
     static final String READ_ALL = "6C FE F1 19 1A FF 00";
 
     static final String[][] MODULES = {
-            {"10", "Engine"}, {"28", "ABS"}, {"58", "Airbag"}, {"60", "Cluster"}, {"40", "Dash module"},
-            {"42", "Rear module"}, {"99", "Climate"}, {"97", "OnStar"}, {"89", "XM"}, {"81", "Amplifier"},
-            {"86", "Keyless"}, {"A6", "Memory seat"}, {"A4", "Driver switches"}, {"A0", "Door LF"},
-            {"A1", "Door RF"}, {"A2", "Door LR"}, {"A3", "Door RR"}, {"C0", "Module C0"}};
+            {"10", "Engine"}, {"28", "Brakes"}, {"58", "Airbag"}, {"60", "Gauge cluster"}, {"40", "Dash"},
+            {"42", "Rear body"}, {"99", "Climate"}, {"97", "OnStar"}, {"89", "Satellite radio"}, {"81", "Amplifier"},
+            {"86", "Key fobs and tires"}, {"A6", "Seats"}, {"A4", "Door switches"}, {"A0", "Driver door"},
+            {"A1", "Passenger door"}, {"A2", "Left rear door"}, {"A3", "Right rear door"}, {"C0", "Anti-theft"}};
 
-    static final String[][] NAMES = {
-            {"B0058", "Right Front Pretensioner Deployment Loop Open"},
-            {"B0059", "Right Front Pretensioner Deployment Loop Voltage Out of Range"},
-            {"B0065", "Left Front Pretensioner Deployment Loop Open"},
-            {"B0066", "Left Front Pretensioner Deployment Loop Voltage Out of Range"},
-            {"B0092", "Passenger Presence System Performance"},
-            {"B1004", "Keep Alive Memory (KAM) Reset"},
-            {"B1009", "EEPROM Checksum Mismatch"},
-            {"B1327", "Device Power Circuit Low"},
-            {"B1420", "Device Voltage"},
-            {"B1740", "Seat Front Down Switch Circuit"},
-            {"B1826", "Seat Recline Position Sensor Circuit Range/Performance"},
-            {"B1830", "Seat Lumbar Forward Switch Circuit"},
-            {"B1850", "Seat Lumbar Horizontal Position Sensor Circuit"},
-            {"B1851", "Seat Lumbar Horizontal Position Sensor Circuit Range/Performance"},
-            {"B2365", "Seat Rear Vertical Position Sensor Circuit"},
-            {"B2376", "Seat Assembly Horizontal Position Sensor Circuit Range/Performance"},
-            {"B2476", "Cellular Phone Select Service Switch Malfunction (3 button assembly)"},
-            {"B3832", "Left Front/Driver Window Express Up System/Function Not Initialized"},
-            {"C0461", "Steering Position Sensor Range/Performance"},
-            {"P0446", "Evaporative Emissions (EVAP) Vent System Performance"},
-            {"P1689", "Traction Control Delivered Torque Output Circuit"},
-            {"U1000", "Class 2 Data Link Malfunction"},
-            {"U1016", "Lost communication with a module"},
-            {"U1040", "Lost communication with a module"},
-            {"U1064", "Lost communication with a module"},
-            {"U1096", "Lost communication with a module"},
-            {"U1164", "Lost communication with a module"}};
-
-    static String describe(String code) {
-        for (String[] n : NAMES) if (n[0].equals(code)) return n[1];
-        return "No description for this code in the launcher";
+    static boolean known(String code) {
+        return CodeBook.known(code);
     }
 
-    static String info(String module) {
-        List<String> l = found.get(module);
-        if (l == null || l.isEmpty()) return name(module) + ": " + text(module);
-        StringBuilder s = new StringBuilder(name(module)).append("\n");
-        for (int pass = 0; pass < 2; pass++) {
-            for (String c : l) {
-                if (current(module, c) != (pass == 0)) continue;
-                s.append("\n").append(c).append(pass == 0 ? "  now" : "  history").append("   ").append(describe(c));
-            }
-        }
-        return s.toString();
+    static String describe(String code) {
+        return CodeBook.name(code);
     }
 
     static final LinkedHashMap<String, List<String>> found = new LinkedHashMap<String, List<String>>();
@@ -74,20 +40,43 @@ final class Codes {
     static final LinkedHashMap<String, Integer> status = new LinkedHashMap<String, Integer>();
     static boolean reading;
     static long readAt;
+    /** when a computer has said last that it has cleared its codes */
+    static long clearedAt;
 
     static final LinkedHashMap<String, String> cleared = new LinkedHashMap<String, String>();
     static Runnable onChange;
     private static final Handler H = new Handler(Looper.getMainLooper());
-    private static final long READ_MS = 3000L, CLEAR_MS = 3000L;
+    private static final long READ_MS = 3000L, CLEAR_MS = 3000L, ENGINE_MS = 6000L;
+    private static final String ENGINE = "10";
+    /** the engine's codes on its own network: not asked, being read, all there, or not all of them */
+    static final int NOT = 0, READING = 1, WHOLE = 2, FAILED = 3;
+    static int engine = NOT;
+    /** by "10" and the code: how it fails, the second half of the code on newer cars */
+    static final LinkedHashMap<String, Integer> type = new LinkedHashMap<String, Integer>();
+    private static int again;
+    /** it was asked which engine this is */
+    private static boolean looked;
+    private static final long FIND_MS = 700L;
 
     static boolean readAll() {
+        // fans that run go on: the engine computer hears that we are here right before, and then nothing goes over there for a while
+        Sender.hereFirst();
         if (!Sender.tech(READ_ALL)) return false;
+        // the engine's list of the last time is not wanted any more
+        Sender.withdraw(READ);
         found.clear();
         cleared.clear();
         status.clear();
+        type.clear();
+        engine = NOT;
+        again = 0;
         reading = true;
         readAt = SystemClock.elapsedRealtime();
+        looked = false;
+        // eighteen computers answer now, each once: nobody goes over to the engine meanwhile
+        Asks.hush(readAt, READ_MS - 200);
         H.removeCallbacks(readDone);
+        H.removeCallbacks(engineLate);
         H.postDelayed(readDone, READ_MS);
         tell();
         return true;
@@ -96,20 +85,149 @@ final class Codes {
     private static final Runnable readDone = new Runnable() {
         @Override
         public void run() {
+            if (engine == NOT && !looked && Engine.way() == Engine.UNKNOWN && Engine.reaches()) {
+                looked = true;
+                Engine.want(SystemClock.elapsedRealtime() + FIND_MS);
+                H.postDelayed(this, FIND_MS);
+                return;
+            }
+            if (engine == NOT && engineToo()) return;
             reading = false;
             Journal.note("codes: read, " + found.size() + " modules answered: " + summary());
+            java.util.LinkedHashSet<String> now = new java.util.LinkedHashSet<String>();
+            for (String m : found.keySet()) for (String c : found.get(m)) now.add(m + " " + c);
+            ServiceLog.codes(now, found.keySet());
             tell();
         }
     };
 
+    /** The engine's own network, after the others: over there nobody hears their answers. False: this car or adapter has none. */
+    private static boolean engineToo() {
+        if (!Sender.engineOrder(JobList.CODES, READ)) return false;
+        engine = READING;
+        H.removeCallbacks(engineLate);
+        H.postDelayed(engineLate, ENGINE_MS);
+        return true;
+    }
+
+    private static final Runnable engineLate = new Runnable() {
+        @Override
+        public void run() {
+            if (engine != READING) return;
+            Sender.withdraw(READ);
+            engine = FAILED;
+            readDone.run();
+        }
+    };
+
+    private static final Sender.Reply READ = new Sender.Reply() {
+        @Override
+        public void said(List<int[]> answers, String trouble) {
+            if (engine != READING) return;
+            Read r = read(answers);
+            // the list has an end of its own: without that one some of them may be missing
+            if (!r.whole && ++again < 3 && Sender.engineOrder(JobList.CODES, this)) return;
+            if (r.whole || !r.codes.isEmpty()) {
+                List<String> l = found.get(ENGINE);
+                if (l == null || r.whole) found.put(ENGINE, l = new ArrayList<String>());
+                for (int[] c : r.codes) {
+                    String name = code(c[0] >> 8, c[0] & 255);
+                    // supported and nothing more: it never failed
+                    if ((c[2] & (CURRENT | STORED | SINCE_CLEAR)) == 0) continue;
+                    if (!l.contains(name)) l.add(name);
+                    status.put(ENGINE + name, c[2]);
+                    type.put(ENGINE + name, c[1]);
+                }
+            }
+            engine = r.whole ? WHOLE : FAILED;
+            H.removeCallbacks(engineLate);
+            readDone.run();
+        }
+    };
+
+    /** the state of a code: failed in the last test, failed since they were cleared, stored */
+    static final int CURRENT = 0x02, SINCE_CLEAR = 0x08, STORED = 0x10;
+
+    static final class Read {
+        /** {code, how it fails, state} */
+        final ArrayList<int[]> codes = new ArrayList<int[]>();
+        /** the end of the list came */
+        boolean whole;
+    }
+
+    /** What the engine computer says to "all codes": one message for each, 81, the code, how, the state; code 0 is the end. */
+    static Read read(List<int[]> answers) {
+        Read r = new Read();
+        for (int[] a : answers) {
+            if (a.length < 6 || a[0] != ObdLinkAdapter.PACKETS || a[1] != ObdLinkAdapter.CODE) continue;
+            if ((a[2] | a[3]) == 0) r.whole = true;
+            else r.codes.add(new int[]{a[2] << 8 | a[3], a[4], a[5]});
+        }
+        return r;
+    }
+
+    /** The engine's codes are cleared where they are read: on its own network, and there with everything it stored about them. */
+    private static final Sender.Reply CLEARED = new Sender.Reply() {
+            @Override
+            public void said(List<int[]> answers, String trouble) {
+                if (!"Clearing".equals(cleared.get(ENGINE))) return;
+                String how = "No answer";
+                for (int[] a : answers) {
+                    if (a.length > 1 && a[1] == 0x44) how = "Cleared";
+                    else if (a.length > 3 && a[1] == 0x7F && a[2] == 0x04 && a[3] != 0x78) how = "Refused";
+                }
+                cleared.put(ENGINE, how);
+                if (how.equals("Cleared")) {
+                    gone(ENGINE);
+                    ServiceLog.cleared(ENGINE);
+                }
+                Journal.note("codes: engine, " + how);
+                tell();
+            }
+    };
+
+    /** The computer has said so: what it had is gone. What is left, or comes back at once, is read again a moment later. */
+    private static void gone(String module) {
+        List<String> l = found.get(module);
+        if (l != null) for (String c : l) {
+            status.remove(module + c);
+            type.remove(module + c);
+        }
+        found.put(module, new ArrayList<String>());
+        clearedAt = SystemClock.elapsedRealtime();
+    }
+
+    /** Another connection may be another car, or this one after somebody has repaired it. */
+    static void forget() {
+        H.removeCallbacks(readDone);
+        H.removeCallbacks(engineLate);
+        found.clear();
+        cleared.clear();
+        status.clear();
+        type.clear();
+        engine = NOT;
+        reading = false;
+        readAt = clearedAt = 0;
+        tell();
+    }
+
+    private static final LinkedHashMap<String, Object> clearing = new LinkedHashMap<String, Object>();
+
     static boolean clear(final String module) {
-        if (!Sender.tech("6C " + module + " F1 14")) return false;
+        boolean own = ENGINE.equals(module) && Engine.way() == Engine.CAN;
+        // as with the others: only while the car stands
+        if (own && Car.moving()) return false;
+        if (!(own ? Sender.engineOrder(JobList.CLEAR, CLEARED) : Sender.tech("6C " + module + " F1 14"))) return false;
         cleared.put(module, "Clearing");
+        // a second try has a time of its own
+        final Object mine = new Object();
+        clearing.put(module, mine);
         H.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if ("Clearing".equals(cleared.get(module))) {
+                if (clearing.get(module) == mine && "Clearing".equals(cleared.get(module))) {
                     Sender.forget("6C " + module + " F1 14");
+                    if (ENGINE.equals(module)) Sender.withdraw(CLEARED);
                     cleared.put(module, "No answer");
                     tell();
                 }
@@ -125,6 +243,8 @@ final class Codes {
         if (b.length < 4) return;
         String module = b[2];
         if (b[3].equals("59") && b.length >= 6) {
+            // a job asks the brakes for their codes in between: that is not the list of all of them
+            if (Job.busy() && !reading) return;
             int hi = Integer.parseInt(b[4], 16), lo = Integer.parseInt(b[5], 16);
             List<String> l = found.get(module);
             if (l == null) {
@@ -139,6 +259,8 @@ final class Codes {
             tell();
         } else if (b[3].equals("54")) {
             cleared.put(module, "Cleared");
+            gone(module);
+            ServiceLog.cleared(module);
             Journal.note("codes: " + name(module) + " cleared");
             tell();
         } else if (b[3].equals("7F") && b.length >= 5 && b[4].equals("14")) {

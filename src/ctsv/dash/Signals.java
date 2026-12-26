@@ -30,7 +30,7 @@ final class Signals {
             COOLANT = 0x491010, OIL_PRESSURE = 0x4B1011, OIL_LIFE = 0x4B1014, INTAKE_AIR = 0x0B1020, TRANS_TEMP = 0x3B1010,
             GEAR = 0x3B1003, ACCELERATOR = 0x131011,
             ECONOMY_NOW = 0x836007, ECONOMY_AVERAGE = 0x836003, SPEED_AVERAGE = 0xEB6003,
-            BATTERY = 0x734008, POWER_MODE = 0xFF4006, CLOCK = 0xF94005,
+            ODOMETER = 0x7B6001, BATTERY = 0x734008, POWER_MODE = 0xFF4006, CLOCK = 0xF94005,
             SIDE_G = 0x852803, WHEELS = 0x252809, OUTSIDE = 0xF39910, OUTSIDE_SENSOR = 0xB39920, DRIVER = 0xCFA407;
 
     /** the bus knows no longer frame, checksum included */
@@ -54,7 +54,7 @@ final class Signals {
         return low == 0x08 || low == 0x0A;
     }
 
-    /** The car's position and its VIN: such a frame is never kept, shown, logged or recorded. */
+    /** The car's position and its VIN: such a frame is never kept, shown, logged or recorded. ThisCar looks at the year in it and throws it away. */
     static boolean isPrivate(int[] f) {
         if (f.length < 4) return false;
         if (f[1] == 0xE9 && f[2] == ONSTAR) {
@@ -71,7 +71,7 @@ final class Signals {
             case BRAKES: return "brake";
             case DASH: return "dash";
             case REAR: return "rear";
-            case AIR_BAG: return "air bag";
+            case AIR_BAG: return "airbag";
             case CLUSTER: return "cluster";
             case RADIO: return "radio";
             case AMP: return "amplifier";
@@ -123,6 +123,7 @@ final class Signals {
             case RPM: return "rpm " + word(f, 4) / 4;
             case SPEED: return "speed " + Math.round(word(f, 4) / 128.0 / 1.609344) + " mph";
             case DISTANCE: return "distance counter";
+            case ODOMETER: return "odometer";
             case FUEL_USED: return "fuel counter";
             case FUEL_LEVEL: return "fuel level " + Math.round(at(f, 4) * 100f / 255) + " %";
             case COOLANT: return "coolant " + (at(f, 4) - 40) + " C";
@@ -173,6 +174,11 @@ final class Signals {
             if (i < f.length - 1) c[i * 3 + 2] = ' ';
         }
         return new String(c);
+    }
+
+    /** "22000C" as "22 00 0C". */
+    static String spaced(String hex) {
+        return hex.replaceAll("(..)(?!$)", "$1 ");
     }
 
     /** The bytes of "8A EA 28 A0", or null when it is anything else. */

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ctsv.notify"
-    android:versionCode="20100"
-    android:versionName="2.1.0">
+    android:versionCode="30000"
+    android:versionName="3.0.0">
 
     <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
 
@@ -17,6 +17,15 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!-- call back from the radio -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- optional: where the car is parked. It is taken when the car switches off, when this app is not in front, and kept on the phone. Only when the
+         owner opens Home, the phone's own address lookup is asked for the street, and that one goes online with the place -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- optional: what was left open, and Stop for the light show -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- finding the place after the drive must not be slept through -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- optional: Android lets an app start a call from the background only when it has this one -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -25,14 +34,27 @@
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
         android:allowBackup="false"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+        android:theme="@style/App"
+        android:enableOnBackInvokedCallback="true">
 
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- in the share list of Google Maps, and gone again when it is done -->
+        <activity android:name=".SendActivity" android:exported="true" android:label="@string/send" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <receiver android:name=".Stop" android:exported="false" />
+        <receiver android:name=".Later" android:exported="false" />
 
         <service
             android:name=".Listener"

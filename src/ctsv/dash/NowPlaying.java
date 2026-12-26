@@ -145,6 +145,7 @@ final class NowPlaying extends View {
     }
 
     private void watch(List<MediaController> list) {
+        String was = playingApp();
         for (Watch w : watches) {
             try {
                 w.c.unregisterCallback(w);
@@ -158,11 +159,13 @@ final class NowPlaying extends View {
                     Watch w = new Watch(c);
                     c.registerCallback(w, main);
                     watches.add(w);
+                    MusicGuard.met(c.getPackageName());
                 } catch (RuntimeException e) {
                     Journal.warn("now playing: session " + c.getPackageName(), e);
                 }
             }
         }
+        if (was != null && list != null && playerOf(was) == MusicStays.GONE) MusicGuard.vanished(was);
         choose();
     }
 
@@ -230,6 +233,24 @@ final class NowPlaying extends View {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    /** Android lets the launcher see players at all. */
+    boolean sees() {
+        return listening;
+    }
+
+    /** The app that plays right now, or null. */
+    String playingApp() {
+        for (Watch w : watches) if (isPlaying(state(w))) return w.c.getPackageName();
+        return null;
+    }
+
+    /** What is left of this one: MusicStays.PLAYS, SILENT or GONE. */
+    int playerOf(String pkg) {
+        int best = MusicStays.GONE;
+        for (Watch w : watches) if (w.c.getPackageName().equals(pkg)) best = Math.min(best, isPlaying(state(w)) ? MusicStays.PLAYS : MusicStays.SILENT);
+        return best;
     }
 
     boolean has() {
@@ -430,6 +451,7 @@ final class NowPlaying extends View {
     private void act(int z, MediaController c) {
         try {
             if (z == 1) {
+                MusicGuard.touched(null);
                 if (playing) c.getTransportControls().pause();
                 else c.getTransportControls().play();
             } else if (z == 2) {

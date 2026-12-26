@@ -15,7 +15,6 @@ import android.os.SystemClock;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -30,7 +29,7 @@ final class CarLink {
     }
 
     private static final String PERMISSION = "ctsv.dash.USB_PERMISSION";
-    static final float TANK_GALLONS = 17.5f;
+    static final float TANK_GALLONS = (float) Limits.TANK_GALLONS;
 
     private static final Handler h = new Handler(Looper.getMainLooper());
     private static Context app;
@@ -44,6 +43,7 @@ final class CarLink {
     private static volatile boolean switchedOff;
     /** its USB power is off because the key is */
     static volatile boolean parked;
+    private static volatile long parkedAt;
     private static long poweredAt = -60000L;
 
     static volatile Runnable onKeyOn;
@@ -66,21 +66,22 @@ final class CarLink {
     static void fill() {
         if (car == null || !open) return;
         long now = SystemClock.elapsedRealtime();
-        Car.rpm = (float) car.rpm;
+        Car.rpm = (float) car.rpmShown();
         Car.speed = (float) car.speedMph(now);
         Car.coolantF = wholeF(car.coolantC);
         Car.transF = wholeF(car.transC);
         Car.intakeF = wholeF(car.intakeC);
-        Car.oilPsi = (float) (car.oilKpa / 6.89476);
+        Car.oilPsi = (float) (car.oilShown() / 6.89476);
         Car.batteryV = (float) car.volts;
         Car.outsideF = (float) (car.outsideC() * 9 / 5 + 32);
-        Car.fuelPct = kept("c2_fuelPct", car.fuelPct);
-        Car.mpgAvg = kept("c2_mpgAvg", car.averageMpg);
-        Car.avgSpeedMph = kept("c2_avgMph", car.averageMph);
+        Car.fuelPct = kept(Counters.FUEL_LEFT, car.fuelPct);
+        Car.mpgAvg = kept(Counters.MPG, car.averageMpg);
+        Car.avgSpeedMph = kept(Counters.MPH, car.averageMph);
         Car.rangeMi = Car.fuelPct / 100f * TANK_GALLONS * Car.mpgAvg;
         Car.oilLife = (float) car.oilLifePct;
         Car.mpgInst = (float) car.economyMpg(now);
         Car.lateralG = (float) car.sideG();
+        startVolts();
     }
 
     /** the cluster shows whole degrees, rounded down */
@@ -88,22 +89,39 @@ final class CarLink {
         return (float) Math.floor(c * 9 / 5 + 32);
     }
 
-    private static final Map<String, Float> KEPT = new HashMap<String, Float>();
-
     /** A value the car says seldom: the last one stands until it says a new one, also over a restart. */
     private static float kept(String key, double said) {
-        Float last = KEPT.get(key);
-        if (last == null) {
-            last = Prefs.of(app).getFloat(key, Float.NaN);
-            KEPT.put(key, last);
-        }
+        float last = Counters.number(key), v = (float) said;
         if (Double.isNaN(said)) return last;
-        float v = (float) said;
         if (Float.isNaN(last) || Math.abs(v - last) > 0.05f) {
-            KEPT.put(key, v);
-            Prefs.of(app).edit().putFloat(key, v).apply();
+            Counters.put(key, v);
+            Counters.look();
         }
         return v;
+    }
+
+    private static float startV = Float.NaN;
+    private static long startWall = -1, startOf;
+
+    /** The lowest voltage at the last start that was heard from its beginning, also from before the radio slept; NaN = none yet. */
+    static float startVolts() {
+        if (app == null) return Float.NaN;
+        if (startWall < 0) {
+            startV = Prefs.of(app).getFloat("startVolts", Float.NaN);
+            startWall = Prefs.of(app).getLong("startVoltsAt", 0L);
+        }
+        if (car != null && open && !Double.isNaN(car.startVolts) && (car.startAt != startOf || (float) car.startVolts != startV)) {
+            if (car.startAt != startOf) startWall = System.currentTimeMillis();
+            startOf = car.startAt;
+            startV = (float) car.startVolts;
+            Prefs.of(app).edit().putFloat("startVolts", startV).putLong("startVoltsAt", startWall).apply();
+        }
+        return startV;
+    }
+
+    /** when that was, by the radio's clock */
+    static long startVoltsAt() {
+        return Math.max(0L, startWall);
     }
 
     static void again() {
@@ -115,13 +133,89 @@ final class CarLink {
     private static void init(Context c) {
         if (app != null) return;
         app = c.getApplicationContext();
+        Rest.begun(SystemClock.elapsedRealtime());
+        CodeBook.shelf = new CodeBook.Shelf() {
+            @Override
+            public java.io.InputStream open(String name) throws java.io.IOException {
+                return app.getAssets().open(name);
+            }
+        };
         SharedPreferences sp = Prefs.of(app);
         Sender.allowed = sp.getBoolean("sending", true);
         switchedOff = !sp.getBoolean("boxPower", true);
         car = new CarState(TELL);
         // Android may start this process without a screen: the amplifier must still get the driver's settings
         Sound.load(app);
+        // the last light show was cut off with the launcher: the car has to hear that it is over
+        SharedPreferences owed = Prefs.owed(app);
+        if (owed.getString("show", null) != null) Sender.showOwed();
+        // the same for a button that was still held
+        String off = owed.getString("held", null);
+        if (off != null) Sender.heldOwed(off);
+        // and for what was switched on in the engine computer
+        String on = owed.getString("engine", null);
+        if (on != null) Sender.engineOwed(on);
+        Sender.onEngine = note(owed, "engine");
+        // what the car had before a job changed it: in the settings, so it lives through every update
+        Job.shelf = new Kept(sp);
+        Drl.sp = sp;
+        Sender.onHeld = note(owed, "held");
+        Sender.onShow = note(owed, "show");
+        // a setting that can't be read, or that is none of ours, changes nothing in the car
+        Map<String, ?> all = sp.getAll();
+        AtStart.traction = AtStart.picked(all.get("startTraction"));
+        AtStart.sweep = Boolean.TRUE.equals(all.get("startSweep"));
+        StayOn.minutes = StayOn.picked(all.get("stayOnMin"));
+        // what this start has had already is kept with the number of the radio's own start: after that one it is a new day
+        final int boot = android.provider.Settings.Global.getInt(app.getContentResolver(), "boot_count", 0) * (AtStart.BITS + 1);
+        AtStart.store = new AtStart.Store() {
+            @Override
+            public int done() {
+                int v = Prefs.of(app).getInt("startHad", -1);
+                return v >= 0 && (v & ~AtStart.BITS) == boot ? v & AtStart.BITS : 0;
+            }
+
+            @Override
+            public void done(int bits) {
+                Prefs.of(app).edit().putInt("startHad", boot | bits).apply();
+            }
+        };
+        // the words for the trouble codes are two large files: read before anybody needs them, and not by the screen's thread
+        Thread words = new Thread("code book") {
+            @Override
+            public void run() {
+                CodeBook.read();
+            }
+        };
+        words.setDaemon(true);
+        words.setPriority(Thread.MIN_PRIORITY);
+        words.start();
     }
+
+    private static final java.util.concurrent.ExecutorService notes = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    /**
+     * What the car still has to hear, in a small file of its own. It is on the storage before the first message goes out, so the
+     * screen's thread does not wait for it, but the message does.
+     */
+    private static Sender.Note note(final SharedPreferences owed, final String name) {
+        return new Sender.Note() {
+            @Override
+            public void note(final String what, final Runnable kept) {
+                notes.execute(new Runnable() {
+                    @Override
+                    @android.annotation.SuppressLint("ApplySharedPref")
+                    public void run() {
+                        SharedPreferences.Editor e = owed.edit();
+                        boolean ok = (what == null ? e.remove(name) : e.putString(name, what)).commit();
+                        if (!ok) Journal.warn("send: the radio's storage did not take a note, so nothing goes out");
+                        else if (kept != null) kept.run();
+                    }
+                });
+            }
+        };
+    }
+
 
     static void start(Context c) {
         init(c);
@@ -144,17 +238,22 @@ final class CarLink {
             public void onReceive(Context context, Intent intent) {
                 if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(intent.getAction())) {
                     UsbDevice d = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
-                    if (d != null) reader.gone = d.getDeviceName();
+                    if (d != null) reader.gone = line.gone = d.getDeviceName();
                 }
                 reader.wake();
+                line.wake();
             }
         }, f);
         reader = new Reader();
         reader.start();
+        line = new EngineLine();
+        line.start();
     }
 
     /** The adapter was plugged in, or Android started this process for something else: listen even without a screen. */
     static void nudge(Context c) {
+        // the page after three crashes uses nothing of the car: Android starts this process for other reasons too
+        if (LastRun.loop()) return;
         if (reader != null) {
             reader.wake();
             return;
@@ -196,6 +295,10 @@ final class CarLink {
             why = "Box power is off in Settings";
         }
         long now = SystemClock.elapsedRealtime();
+        if (!on) {
+            KeyOff.radio(!switchedOff);
+            if (!parked) parkedAt = now;
+        }
         if (on && !parked && now - poweredAt < 15000L) return;
         // without a box the USB socket is none of our business
         if (!Prefs.of(app).getBoolean("boxSeen", false)) {
@@ -272,6 +375,11 @@ final class CarLink {
         open = true;
         adapter = name;
         car.forget();
+        ThisCar.forget();
+        World.anew();
+        OptionSet.forget();
+        Codes.forget();
+        Engine.year = ThisCar.year();
         Sender.connected();
         Journal.note("box: connected, " + name);
         BusLog.connected(true);
@@ -280,21 +388,30 @@ final class CarLink {
     private static void closed(String why) {
         open = false;
         Sender.disconnected();
-        CarMenu.forget("Car not connected.");
-        settleTrip();
+        AtStart.lost("the car is not connected any more");
+        CarMenu.forget(Same.NO_CAR);
+        settle();
         OilWatch.reset();
         car.forget();
+        Fluids.lost();
         Journal.note("box: let go: " + why);
         BusLog.connected(false);
     }
 
-    private static void heard(int[] f) {
-        if (!open || Signals.isPrivate(f)) return;
+    /** mine: said by us in the engine computer's name, see Sender.echo(): the car has said nothing. */
+    private static void heard(int[] f, boolean mine) {
+        if (!open) return;
+        if (Signals.isPrivate(f)) {
+            ThisCar.heard(f);
+            return;
+        }
+        Miles.heard(f);
         long now = SystemClock.elapsedRealtime();
-        String name = car.frame(f, now);
+        String name = mine ? null : car.frame(f, now);
         String bytes = Signals.hex(f);
         int key = f.length > 3 ? Signals.key(f[1], f[2], f[3]) : 0;
-        if (key == Signals.RPM || key == Signals.OIL_PRESSURE) OilWatch.look(car.oilKpa / 6.89476, car.rpm);
+        if (!mine && (key == Signals.RPM || key == Signals.OIL_PRESSURE)) OilWatch.look(car.oilKpa / 6.89476, car.rpm);
+        if (key == Signals.OIL_LIFE) ServiceLog.oilLife(car.oilLifePct);
         BusLog.add(bytes, f, name);
         Sender.heard(f, bytes);
         Codes.heard(bytes);
@@ -305,10 +422,13 @@ final class CarLink {
     private static void quiet() {
         if (!open) return;
         car.quiet();
+        Fluids.lost();
         OilWatch.reset();
         Sender.quiet();
+        // a loose plug looks the same: only the key's position, or the radio's own key signal, make a new start of it
+        AtStart.lost("the car is not heard any more");
         CarMenu.forget("The car sleeps. Turn the key on and open this page again.");
-        settleTrip();
+        settle();
     }
 
     // ---------- what CarState reports ----------
@@ -318,10 +438,16 @@ final class CarLink {
     private static boolean tripDue;
     private static long tripAt;
 
-    /** the trip is written to storage, so not for every hundred feet */
+    /** The car goes to sleep, the cable is gone, or the key goes off: what was counted is written down. */
+    static void settle() {
+        settleTrip();
+        Counters.settle();
+    }
+
+    /** not for every hundred feet */
     static void settleTrip() {
         if (!tripDue) return;
-        Trip.add(app, (float) miles, (float) gallons);
+        Trip.add((float) miles, (float) gallons);
         miles = gallons = 0;
         tripDue = false;
         tripAt = SystemClock.elapsedRealtime();
@@ -330,7 +456,7 @@ final class CarLink {
     private static final CarState.Events TELL = new CarState.Events() {
         @Override
         public void warning(String text, boolean on) {
-            Warn.set(text, on, "");
+            Warn.set(text, on, on && text.equals(Warn.BATTERY_LOW) ? String.format(java.util.Locale.US, "%.1f V", car.volts) : "");
         }
 
         @Override
@@ -380,6 +506,17 @@ final class CarLink {
         }
 
         @Override
+        public void key(int position) {
+            KeyOff.position(position);
+        }
+
+        @Override
+        public void engine(boolean runs, boolean first) {
+            AtStart.engine(runs, first);
+            Fluids.engine(runs);
+        }
+
+        @Override
         public void lights(boolean night, int dimmer) {
             Dim.set(app, night, dimmer);
         }
@@ -403,6 +540,63 @@ final class CarLink {
         return car.oilLifeAt;
     }
 
+    /** The car has said which traction mode it is in. */
+    static boolean tractionKnown() {
+        return car != null && open && car.tractionKnown();
+    }
+
+    static long tractionSaidAt() {
+        return car.tractionSaidAt();
+    }
+
+    /** The launcher presses the button: from now on only what the car says counts. */
+    static void tractionDoubt() {
+        if (car != null) car.tractionDoubt();
+    }
+
+    /** Main thread: what the car has said, or null when it is not there. */
+    static CarState state() {
+        return open ? car : null;
+    }
+
+    /** Main thread: from the packets of the engine computer, while the cable is not on the body network. */
+    static void engineSaid(int rpm, int oil, int coolant) {
+        if (!open || car == null) return;
+        car.engineSaid(rpm, oil, coolant, SystemClock.elapsedRealtime());
+        OilWatch.look(car.oilKpa / 6.89476, car.rpm);
+    }
+
+    /** The car has said that it moves, however slowly. */
+    static boolean rolls() {
+        return car != null && open && car.rolls();
+    }
+
+    static double volts() {
+        return car.volts;
+    }
+
+    // for the phone, see PhoneCar
+
+    static int named() {
+        return car == null || !open ? 0 : car.named();
+    }
+
+    static boolean headlampsOn() {
+        return car != null && open && car.headlampsOn();
+    }
+
+    static long stands() {
+        return car == null || !open ? 0 : car.stands(SystemClock.elapsedRealtime());
+    }
+
+    static boolean engineOff() {
+        return car != null && open && car.engineOff();
+    }
+
+    static boolean engineRuns() {
+        return car != null && open && car.engineRuns();
+    }
+
     /** The car is awake and we hear it. Any thread. */
     static boolean talking() {
         Reader r = reader;
@@ -414,6 +608,167 @@ final class CarLink {
     /** Is this USB device one we know how to talk to? */
     static boolean known(UsbDevice d) {
         return (d.getVendorId() == 0x2341 && d.getProductId() == 0x0074) || UsbPort.isFtdi(d);
+    }
+
+    private static EngineLine line;
+
+    /**
+     * The cable next to a box: the box has the body network, and the cable stays on the engine's own, on this thread. Without a box
+     * there is nothing to do here, the reader uses the cable for both.
+     */
+    private static final class EngineLine extends Thread {
+        private static final long LOOK_MS = 2000L, AGAIN_MOST_MS = 30000L;
+        private final Object lock = new Object();
+        private boolean woken;
+        volatile String gone;
+        /** the cable is open here */
+        volatile boolean holds;
+        private String asked, said = "";
+
+        EngineLine() {
+            super("engine-link");
+            setDaemon(true);
+        }
+
+        void wake() {
+            synchronized (lock) {
+                woken = true;
+                lock.notifyAll();
+            }
+        }
+
+        private void pause(long ms) throws InterruptedException {
+            synchronized (lock) {
+                if (!woken) lock.wait(ms);
+                woken = false;
+            }
+        }
+
+        private void say(String what) {
+            if (what.equals(said)) return;
+            said = what;
+            Journal.note("engine: " + what);
+        }
+
+        private boolean mine() {
+            return !parked && reader != null && reader.withBox;
+        }
+
+        private UsbDevice cable() {
+            if (!mine()) return null;
+            for (UsbDevice d : usb.getDeviceList().values()) if (UsbPort.isFtdi(d)) return d;
+            return null;
+        }
+
+        @Override
+        public void run() {
+            long wait = LOOK_MS;
+            while (true) {
+                try {
+                    boolean was = false;
+                    try {
+                        UsbDevice d = cable();
+                        if (d != null) was = use(d);
+                    } catch (IOException e) {
+                        say("the cable is on the USB, but " + e.getMessage());
+                    } catch (RuntimeException e) {
+                        say("USB: " + e);
+                    } finally {
+                        holds = false;
+                    }
+                    wait = was ? LOOK_MS : Math.min(wait * 2, AGAIN_MOST_MS);
+                    pause(wait);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }
+
+        /** Until there is a reason to let go. False: it could not even begin. */
+        private boolean use(UsbDevice d) throws IOException {
+            String name = d.getDeviceName();
+            if (!usb.hasPermission(d)) {
+                if (name.equals(asked)) return false;
+                asked = name;
+                say("asking Android for the cable");
+                usb.requestPermission(d, PendingIntent.getBroadcast(app, 0, new Intent(PERMISSION).setPackage(app.getPackageName()), 0));
+                return false;
+            }
+            asked = null;
+            holds = true;
+            gone = null;
+            BusAdapter a = new ObdLinkAdapter(UsbPort.open(usb, d, ObdLinkAdapter.BAUD), sink, true);
+            if (!a.begin()) {
+                a.close();
+                throw new IOException("it does not answer like an OBDLink");
+            }
+            Sender.engineOpened();
+            say("the cable is there for the engine alone, the box has the rest");
+            String why = untilLost(a, name);
+            try {
+                a.close();
+            } catch (RuntimeException ignored) {
+            }
+            Sender.engineClosed(why);
+            say("let go: " + why);
+            return true;
+        }
+
+        private String untilLost(BusAdapter a, String name) {
+            long checkAt = SystemClock.elapsedRealtime() + LOOK_MS;
+            try {
+                while (true) {
+                    long now = SystemClock.elapsedRealtime();
+                    if (name.equals(gone)) return "the cable was unplugged";
+                    if (parked && !(Sender.engineUnfinished() && now - parkedAt < 700L)) return "the key is off";
+                    if (!parked && !mine()) return "the box is gone";
+                    String broken = Sender.engineTurn(a, now);
+                    if (broken != null) return broken;
+                    a.poll(now);
+                    if (a.lost() != null) return a.lost();
+                    if (now >= checkAt) {
+                        checkAt = now + LOOK_MS;
+                        if (!usb.getDeviceList().containsKey(name)) return "the cable is not on the USB any more";
+                    }
+                }
+            } catch (RuntimeException e) {
+                return "reading failed: " + e;
+            }
+        }
+
+        private final BusAdapter.Sink sink = new BusAdapter.Sink() {
+            @Override
+            public void frame(int[] f) {
+            }
+
+            @Override
+            public void quiet() {
+            }
+
+            @Override
+            public void sent(String frame) {
+            }
+
+            @Override
+            public void failed(String frame, String why, boolean again) {
+            }
+
+            @Override
+            public void said(String what) {
+                Journal.debug("engine: " + what);
+            }
+
+            @Override
+            public void answer(String frame, java.util.List<int[]> data, String trouble) {
+                Runnable r = Sender.engineSaid(frame, data, trouble, SystemClock.elapsedRealtime());
+                if (r != null) control(r);
+            }
+
+            @Override
+            public void packet(int[] d) {
+                for (Runnable r : Fast.packet(d, SystemClock.elapsedRealtime())) post(r);
+            }
+        };
     }
 
     private static final class Reader extends Thread {
@@ -434,6 +789,8 @@ final class CarLink {
 
         private volatile long carAt;
         private volatile boolean quiet;
+        /** it has, or had last, a box: a cable that is there too belongs to the engine */
+        volatile boolean withBox;
 
         Reader() {
             super("car-link");
@@ -500,14 +857,23 @@ final class CarLink {
             }
         }
 
-        private UsbDevice find() {
+        private UsbDevice find() throws InterruptedException {
             UsbDevice cable = null;
             for (UsbDevice d : usb.getDeviceList().values()) {
                 if (!known(d)) continue;
-                if (!UsbPort.isFtdi(d)) return d;
+                if (!UsbPort.isFtdi(d)) {
+                    withBox = true;
+                    if (line != null) line.wake();
+                    return d;
+                }
                 cable = d;
             }
-            if (cable != null) return cable;
+            withBox = false;
+            if (cable != null) {
+                // without the box the cable is needed here: the engine's thread lets it go first
+                for (int i = 0; i < 40 && line != null && line.holds; i++) pause(50);
+                return line != null && line.holds ? null : cable;
+            }
             asked = null;
             say("nothing on the USB");
             missing();
@@ -527,6 +893,7 @@ final class CarLink {
             boolean cable = UsbPort.isFtdi(d);
             UsbPort port = UsbPort.open(usb, d, cable ? ObdLinkAdapter.BAUD : BoxAdapter.BAUD);
             BusAdapter a = cable ? new ObdLinkAdapter(port, sink) : new BoxAdapter(port, sink);
+            // the cable goes over to the engine's own network and back; with a box that is the other thread's, see EngineLine
             if (a.begin()) return a;
             a.close();
             throw new IOException("it does not answer like an OBDLink");
@@ -536,15 +903,17 @@ final class CarLink {
             @Override
             public void frame(final int[] f) {
                 if (f.length < 3) return;
+                final boolean mine = Sender.echo(f);
                 // a scan tool's questions and our own frames do not prove that the car is awake
-                if (f[2] != Signals.TESTER && f[2] != Signals.RADIO && !(f.length > 3 && f[3] == Signals.TESTER)) {
+                if (!mine && f[2] != Signals.TESTER && f[2] != Signals.RADIO && !(f.length > 3 && f[3] == Signals.TESTER)) {
                     carAt = SystemClock.elapsedRealtime();
                     quiet = false;
                 }
+                if (!mine) Ear.heard(f, SystemClock.elapsedRealtime());
                 post(new Runnable() {
                     @Override
                     public void run() {
-                        heard(f);
+                        heard(f, mine);
                     }
                 });
             }
@@ -563,22 +932,23 @@ final class CarLink {
 
             @Override
             public void sent(final String frame) {
+                final Object what = Sender.landed(frame, true, false);
                 control(new Runnable() {
                     @Override
                     public void run() {
-                        Sender.sent(frame);
+                        Sender.sent(frame, what);
                     }
                 });
             }
 
             @Override
             public void failed(final String frame, final String why, final boolean again) {
-                // at once, here: the main thread may be busy, and nothing more may go out in the meantime
-                if (!again) Sender.halt();
+                // at once, here: the main thread may be busy, and after a fault nothing more may go out in the meantime
+                final Object what = Sender.landed(frame, false, again);
                 control(new Runnable() {
                     @Override
                     public void run() {
-                        Sender.failed(frame, why, again);
+                        Sender.failed(frame, what, why, again);
                     }
                 });
             }
@@ -587,6 +957,20 @@ final class CarLink {
             public void said(String what) {
                 Journal.debug("box: " + what);
             }
+
+            @Override
+            public void packet(int[] d) {
+                // the cable stays with the engine for a few seconds: these come from an awake car like everything else
+                carAt = SystemClock.elapsedRealtime();
+                quiet = false;
+                for (Runnable r : Lane.packet(d, carAt)) post(r);
+            }
+
+            @Override
+            public void answer(String frame, java.util.List<int[]> data, String trouble) {
+                Runnable r = Sender.engineSaid(frame, data, trouble, SystemClock.elapsedRealtime());
+                if (r != null) control(r);
+            }
         };
 
         private void listen(final BusAdapter a, String name) {
@@ -594,6 +978,7 @@ final class CarLink {
             carAt = 0;
             quiet = false;
             Sender.newPort();
+            Engine.fresh(a.carries(Engine.ON_CAN) || Sender.ownEngine());
             final String kind = a.name();
             control(new Runnable() {
                 @Override
@@ -624,13 +1009,14 @@ final class CarLink {
                     long now = SystemClock.elapsedRealtime();
                     if (name.equals(gone)) return "unplugged";
                     // what the engine said last must not stand there at the next key-on
-                    if (parked) return "the key is off";
+                    // a light show and a held button get their last messages out before that: the power of the box still takes a moment to go
+                    if (parked && !(Sender.showUnfinished() && now - parkedAt < 700L)) return "the key is off";
                     if (slept() - sleptAtOpen >= SLEPT_MS) {
                         patience = DEAF_MS;
                         return "the unit slept";
                     }
                     // with the key off nothing goes out, however long its power takes to go
-                    String broken = Sender.turn(a, now, talking(now) && !parked);
+                    String broken = Sender.turn(a, now, talking(now) && (!parked || Sender.showUnfinished()));
                     if (broken != null) return broken;
                     anything |= a.poll(now);
                     now = SystemClock.elapsedRealtime();

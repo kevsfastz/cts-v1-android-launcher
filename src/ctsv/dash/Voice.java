@@ -59,6 +59,8 @@ final class Voice {
         final AudioFocusRequest mine = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).build();
+        // it is the launcher that makes the music quiet now, not the music app
+        MusicGuard.touched(null);
         if (am != null) am.requestAudioFocus(mine);
         focus = mine;
         PhoneLink.send(new PhoneNotes.JSONObjectB().p("t", "sttStart").p("id", forId).p("rate", RATE).j);

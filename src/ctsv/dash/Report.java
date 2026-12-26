@@ -25,9 +25,7 @@ final class Report {
     private Report() {
     }
 
-    private static final int LINES = 160, MOST = 60000, TAIL = 200000, LONGEST = 400;
-    /** what somebody can write himself */
-    static final int WORDS = 1500;
+    private static final int LONGEST = 400;
     /** no letters and digits that look alike */
     private static final String LETTERS = "ACDEFGHJKLMNPQRTUVWXY34679";
     private static final Handler H = new Handler(Looper.getMainLooper());
@@ -55,26 +53,20 @@ final class Report {
         return b.toString();
     }
 
-    /** What goes out: his own words, then exactly what the card has shown. */
-    static String whole(String problem, String about) {
-        String p = Scrub.text(problem.trim());
-        String all = (p.length() > WORDS ? p.substring(0, WORDS) : p) + "\n\n" + about;
-        // the other side counts bytes
-        while (bytes(all) > MOST) all = all.substring(0, all.length() - Math.max(1, (bytes(all) - MOST) / 4));
-        return all;
-    }
-
-    private static int bytes(String s) {
-        return s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
-    }
-
-    /** What is sent with it. Not on the main thread: it reads the log. */
-    static String about(Context c) {
+    /** The version, the radio and the car: goes along with a word about how it is going. */
+    static String brief(Context c) {
         StringBuilder b = new StringBuilder();
+        radio(c, b);
+        car(b);
+        b.append(LastRun.brief());
+        return Scrub.text(b.toString());
+    }
+
+    private static void radio(Context c, StringBuilder b) {
         b.append("Launcher ").append(Journal.version(c)).append('\n');
         b.append("Radio: ").append(RadioKind.words(c)).append('\n');
         b.append("  ").append(Build.MANUFACTURER).append(", ").append(Build.MODEL).append(", ").append(Build.HARDWARE).append(", ").append(HeadUnit.prop("ro.board.platform"))
-                .append(", Android ").append(Build.VERSION.RELEASE).append('\n');
+                .append(", Android ").append(Build.VERSION.RELEASE).append(", in truth API ").append(Build.VERSION.SDK_INT).append('\n');
         b.append("  ").append(Build.DISPLAY).append(", ").append(HeadUnit.prop("ro.build.type")).append('\n');
         b.append("  screen ").append(c.getResources().getDisplayMetrics().widthPixels).append(" x ").append(c.getResources().getDisplayMetrics().heightPixels).append('\n');
         for (String p : new String[]{"com.kyhero.car.myhost", "com.xyauto.Settings", "com.android.systemui"}) {
@@ -85,42 +77,81 @@ final class Report {
                 b.append("  ").append(p).append(" is not there\n");
             }
         }
+    }
+
+    private static void car(StringBuilder b) {
+        b.append("Car: ").append(ThisCar.known() ? ThisCar.year() + (ThisCar.automatic() ? " by itself" : " picked") : "year not known").append(", ").append(CarLink.open() ? CarLink.adapter() : "not connected")
+                .append(", ").append(BusLog.heard).append(" messages, ").append(BusLog.unknown()).append(" unknown\n");
+    }
+
+    /** What is sent with it. Not on the main thread: it reads the log. */
+    static String about(Context c) {
+        StringBuilder b = new StringBuilder();
+        radio(c, b);
+        b.append(LastRun.report());
+        b.append(MusicGuard.report(c));
         b.append("  CAN box ").append(sys(c, "Canset_User")).append(", ").append(sys(c, "canbus.can.id")).append(", ").append(sys(c, "canbus.car.brand.id")).append(", ")
                 .append(sys(c, "canbus.car.plugin.name")).append('\n');
-        b.append("Set up: rights ").append(HeadUnit.allAllowed(c) ? "given" : "missing").append(", home screen ").append(Setup.isHome(c) ? "yes" : "no").append('\n');
-        b.append("Car: ").append(CarLook.year == 0 ? "year not chosen" : String.valueOf(CarLook.year)).append(", ").append(CarLink.open() ? CarLink.adapter() : "not connected")
-                .append(", ").append(BusLog.heard).append(" messages, ").append(BusLog.unknown()).append(" unknown\n");
+        String rights = HeadUnit.missingRights(c), helper = RootJob.helper();
+        b.append("Set up: rights ").append(rights.isEmpty() ? "given" : "missing (" + rights + ")").append(", home screen ").append(Setup.isHome(c) ? "yes" : "no").append('\n');
+        b.append("The radio's helper: ").append(helper).append('\n');
+        if (!helper.equals("answers")) b.append(services());
+        car(b);
         synchronized (buttons) {
             if (!buttons.isEmpty()) b.append("Steering wheel: ").append(buttons).append('\n');
         }
         b = new StringBuilder(Scrub.text(b.toString())).append('\n');
-        ArrayDeque<String> last = new ArrayDeque<String>();
+        ReportLines lines = new ReportLines();
         File dir = c.getExternalFilesDir(null);
         for (String name : new String[]{"launcher-older.log", "launcher.log"}) {
             File f = new File(dir, name);
             if (dir == null || !f.exists()) continue;
             try (FileInputStream in = new FileInputStream(f)) {
-                // the end of it is enough
-                in.getChannel().position(Math.max(0, f.length() - TAIL));
+                // all of it: the radio was set up long before the latest lines, and the journal keeps the file small
                 BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-                for (String l; (l = r.readLine()) != null; ) {
-                    String s = Scrub.line(l.length() > LONGEST ? l.substring(0, LONGEST) : l);
-                    if (s == null) continue;
-                    last.add(s);
-                    if (last.size() > LINES) last.remove();
-                }
+                for (String l; (l = r.readLine()) != null; ) if (Scrub.may(l)) lines.add(l.length() > LONGEST ? l.substring(0, LONGEST) : l);
             } catch (Exception e) {
                 b.append("log: ").append(e.getClass().getSimpleName()).append('\n');
             }
         }
-        for (String l : last) b.append(l).append('\n');
+        for (String l : lines.pick()) {
+            String s = Scrub.line(l);
+            if (s != null) b.append(s).append('\n');
+        }
         return b.toString().trim();
+    }
+
+    /**
+     * What else runs on a radio whose helper does not answer: maybe it has one with another name. Of the maker's own settings
+     * only the names, and the values that are a switch, a small number or a version: nobody knows what else a maker keeps there.
+     */
+    private static String services() {
+        StringBuilder run = new StringBuilder(), own = new StringBuilder();
+        try {
+            Process p = Runtime.getRuntime().exec("/system/bin/getprop");
+            BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), "UTF-8"));
+            java.util.regex.Pattern one = java.util.regex.Pattern.compile("\\[(.+?)\\]: \\[(.*)\\]");
+            for (String l; (l = r.readLine()) != null; ) {
+                java.util.regex.Matcher m = one.matcher(l);
+                if (!m.matches()) continue;
+                if (m.group(1).startsWith("init.svc.")) {
+                    if (m.group(2).equals("running") && run.length() < 1500) run.append(' ').append(m.group(1).substring(9));
+                } else if (m.group(1).matches("(.*\\.)?xy[a-z]*(\\..*)?|.*\\.external\\..*") && own.length() < 1500) own.append("  ").append(Scrub.setting(m.group(1), m.group(2))).append('\n');
+            }
+            r.close();
+        } catch (Exception e) {
+            return "  services: " + e.getClass().getSimpleName() + "\n";
+        }
+        return "  services:" + run + "\n" + own;
     }
 
     private static String sys(Context c, String key) {
         String v = android.provider.Settings.System.getString(c.getContentResolver(), key);
         return v == null ? "-" : v;
     }
+
+    /** the other side was there and did not take this one */
+    static final String REFUSED = "It could not be sent (";
 
     interface Done {
         /** null = it went out */
@@ -148,7 +179,7 @@ final class Report {
                     int answer = c.getResponseCode();
                     InputStream in = answer < 400 ? c.getInputStream() : null;
                     if (in != null) in.close();
-                    if (answer != 200) wrong = answer == 429 ? "Too many reports right now. Try again in an hour." : "It could not be sent (" + answer + "). Try again later.";
+                    if (answer != 200) wrong = answer == 429 ? "Too many reports right now. Try again in an hour." : REFUSED + answer + "). Try again later.";
                 } catch (Exception e) {
                     wrong = "It could not be sent. Check the radio's internet and try again.";
                     Journal.warn("report: " + e);

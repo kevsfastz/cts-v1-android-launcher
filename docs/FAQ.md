@@ -75,11 +75,12 @@ Yes: volume up, volume down, next and previous.
 
 ### Can I use it like a Tech 2?
 
-For reading and clearing trouble codes, yes. Not for programming.
+Yes. Live data, codes, tests, brake bleed, key fobs and the car's settings are under **Tech 2** on the home screen. It can't program modules, and it stays away from the airbags and
+the theft system. [What works and what doesn't](../README.md#use-it-like-a-tech-2-and-hp-tuners)
 
 ### Can it show what HP Tuners shows?
 
-It's on the [roadmap](../README.md#roadmap).
+It shows the live data: fuel trims, timing, knock, airflow and a lot more, on gauge pages you build yourself. It can't change the tune.
 
 ## Sound
 

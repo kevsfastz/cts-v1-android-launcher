@@ -40,7 +40,7 @@ import java.util.regex.Matcher;
  * Reads the phone's notifications and hands them to Server. Also does what the radio asks for: reply, mark as read, call,
  * clear, send a sound.
  */
-public class Listener extends NotificationListenerService {
+public class Listener extends NotificationListenerService implements Server.Ear {
     static volatile Listener live;
     final Server server = new Server();
     private final HashMap<String, Integer> lastHash = new HashMap<String, Integer>();
@@ -57,6 +57,7 @@ public class Listener extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         live = this;
+        Body.start(this);
         Pairing.load(this);
         server.listener = this;
         server.start();
@@ -83,6 +84,9 @@ public class Listener extends NotificationListenerService {
             if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
             String pkg = sbn.getPackageName();
             if (pkg.equals(getPackageName())) return;
+            // also one without an icon of its own is in the list where it can be switched off
+            Messages.saw(this, pkg);
+            if (!Messages.may(this, pkg)) return;
             Bundle x = n.extras;
             CharSequence title = x.getCharSequence(Notification.EXTRA_TITLE);
             CharSequence text = x.getCharSequence(Notification.EXTRA_BIG_TEXT);
@@ -223,7 +227,8 @@ public class Listener extends NotificationListenerService {
         return j;
     }
 
-    JSONObject command(JSONObject c) throws Exception {
+    @Override
+    public JSONObject command(JSONObject c) throws Exception {
         String t = c.optString("t"), key = c.optString("key");
         JSONObject res = new JSONObject().put("t", "res").put("id", c.optInt("id")).put("for", t);
         switch (t) {

@@ -1,26 +1,38 @@
 # CTS-V1 Android Launcher
 
-## New version: 2.1.0
+## New version: 3.0
 
-| What's new | | Where it is on the radio |
-|---|---|---|
-| **Car colors** | The car on the screen can match yours. 8 colors to pick from | Settings → Vehicle |
-| **Year and engine** | Pick your year, or type in your own engine | Settings → Vehicle |
-| **Easy updates** | The radio tells you when there's a new version. Tap **Update** and it does the rest | It comes up by itself |
-| **Locks, lights and seats** | The factory radio's menu for them is back | Settings → Vehicle → Locks, lights and seats |
-| **Report button** | Something doesn't work? It sends me what I need to help you | Settings → System → More |
+This is the biggest update so far. **Your radio can now do what a Tech 2 does** (that's the scan tool GM dealers use), and you get gauge pages you can build yourself.
 
-**[Everything that's new in this version](https://github.com/kevsfastz/cts-v1-android-launcher/releases/latest)**
+![My gauges](docs/pictures/six-pages.jpg)
+
+Tap one to see what it looks like and where it is on the radio:
+
+- **[Tech 2](docs/FEATURES.md#tech-2).** Live data, codes, tests, brake bleed, key fobs and the car's settings
+- **[My gauges](docs/FEATURES.md#my-gauges).** Six pages that are ready to use, or build your own
+- **[Track](docs/FEATURES.md#track).** A big RPM and a shift light
+- **[Tires](docs/FEATURES.md#tires).** Pressures, new sensors, and "I rotated my tires"
+- **[Service log](docs/FEATURES.md#service-log).** Fills in the date and the miles by itself
+- **[Weather](docs/FEATURES.md#map-and-weather).** Radar and storm alerts for where you are
+- **[Car controls](docs/FEATURES.md#car-controls-and-engine-fans).** Windows, locks, trunk and the engine fans
+- **[Traction buttons](docs/FEATURES.md#traction).** Competitive or everything off with one tap
+
+**[See all of it, with pictures](docs/FEATURES.md)**
 
 ### Already have it on your radio?
 
-You only have to do this by hand one more time. After that the radio tells you about new versions, and you just tap **Update**.
+The radio tells you about the new version by itself. Tap **Update**, that's it. All your settings stay.
 
-1. On the radio, open **Chrome**, come to this page and tap this: **[download version 2.1.0](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v2.1.0/cts-v1-launcher-2.1.0.apk)**. If Chrome asks whether to keep the file, keep it.
+**No message on your radio?** Then you have version 2.0.1 or older, and those can't update by themselves. Install the new one by hand once, the steps are below. **Don't uninstall the old one,** that way you keep your settings.
+
+### Install it by hand
+
+Only if your radio doesn't tell you about the new version:
+
+1. On the radio, open **Chrome**, come to this page and tap this: **[download version 3.0.0](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.0/cts-v1-launcher-3.0.0.apk)**. If Chrome asks whether to keep the file, keep it.
 2. Go back to the home screen. Tap the **four little squares** at the bottom, then **File Manager**.
-3. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-2.1.0.apk**.
+3. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.0.apk**.
 4. Tap **INSTALL**, then **OPEN**. If the radio warns you about unknown apps first, tap **CONTINUE**.
-5. Pick your color: **Settings**, then **Vehicle**.
 
 **Don't uninstall the old one.** That way you keep your settings.
 
@@ -51,10 +63,11 @@ way the original radio did, so you keep what the car had and get a lot on top.
 - **The car's warnings,** plus door and trunk alerts
 - **Your own car on the screen,** in its color, with its year and engine
 - **Fuel, range, trips, oil life** and outside temperature
-- **Trouble codes, like a Tech 2.** Read and clear the codes of the whole car: engine, ABS, airbag, doors, climate and more. If you
-  don't have a Tech 2, you can use this for your codes instead
-- **Engine data, like HP Tuners.** The same cable can read fuel trims, timing and airflow from the engine computer. A page
-  for it in the launcher is on the roadmap. [More about that below](#use-it-like-a-tech-2-and-hp-tuners)
+- **A Tech 2 on your radio.** Live data, codes in plain words, tests, brake bleed, key fobs and the car's settings.
+  [More about that below](#use-it-like-a-tech-2-and-hp-tuners)
+- **Gauge pages you build yourself,** with fuel trims, timing, knock, airflow and hundreds more, and your wideband
+- **A Track page** with a shift light
+- **Tires, a service log and the weather** with storm alerts
 - **Your phone's notifications on the radio, without Android Auto.** There's a helper app for your Android phone.
   [More about that below](#the-helper-app-your-phones-notifications-on-the-radio)
 - **Internet while you drive.** The phone's hotspot comes on by itself when you start the car. [How I set that up](#internet-in-the-car)
@@ -87,6 +100,11 @@ the community, so everything is here for you to do it yourself.
   partly or not at all. [What's confirmed so far](#confirmed-radios-and-cars)
 - **Do this at your own risk.** Nothing in here should cause any permanent damage to your car. But it's your car, and I can't be
   responsible for it.
+
+## Do I need a new radio or the cable?
+
+- **Already have an Android radio in your CTS?** Try it, you may only need the cable. I've only tested it on the one below, so [tell me if yours works](https://ctsv1-reports.pages.dev/feedback)
+- **No cable yet?** You still get the home screen, music, map and weather. Everything about the car needs the cable
 
 ## What to buy
 
@@ -183,9 +201,9 @@ Do this with the key on and the car parked. If you want to take your time, put a
 The radio needs Wi-Fi for this. Your phone's hotspot is fine. If it asks for a language, pick yours.
 
 1. On the radio, open **Chrome** and go to this page: **github.com/kevsfastz/cts-v1-android-launcher**
-2. Tap here to download it: **[cts-v1-launcher-2.1.0.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v2.1.0/cts-v1-launcher-2.1.0.apk)**. If Chrome asks whether to keep the file, keep it.
+2. Tap here to download it: **[cts-v1-launcher-3.0.0.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.0/cts-v1-launcher-3.0.0.apk)**. If Chrome asks whether to keep the file, keep it.
 3. Go back to the home screen and open **File Manager**.
-4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-2.1.0.apk**.
+4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.0.apk**.
 5. If the radio warns you about unknown apps, tap **CONTINUE**. If it says that isn't allowed, tap **SETTINGS**, switch on
    **Allow from this source** and go back.
 6. Tap **INSTALL**.
@@ -292,35 +310,40 @@ It's a small app for your Android phone. It sends your notifications to the radi
 
 - Texts, WhatsApp, Teams, missed calls: they pop up on the radio's screen, over the map or the music
 - You tap a quick answer, or say one, or call back
+- Your car on the phone: what is open, fuel, range, battery, oil life, and where you parked
+- Send a place from Google Maps on the phone to the radio's map
 
 | ![Phone message](docs/pictures/message.jpg) | ![Answering](docs/pictures/reply.jpg) |
 |---|---|
 
-You install two apps: the launcher on the radio, and **CTS-V Notify** on your phone. The phone needs Android 14 or newer. On an iPhone,
+You install two apps: the launcher on the radio, and **CTS-V** on your phone. The phone needs Android 14 or newer. On an iPhone,
 use CarPlay.
 
 **How to set it up: [docs/PHONE.md](docs/PHONE.md)**
 
 ## Use it like a Tech 2 and HP Tuners
 
-The OBDLink EX can do a lot more than fill the gauges.
+A Tech 2 is the scan tool GM dealers use. This is what the launcher does with nothing but the cable:
 
 | What | Does it work? |
 |---|---|
-| **Read and clear trouble codes** in 18 of the car's computers: engine, ABS, airbag, cluster, climate, doors, seats, amplifier and more | **Yes, it's in the launcher.** Settings, System, Trouble codes |
-| **Live engine data:** fuel trims, timing, airflow, rpm, coolant | **The cable reads it.** I tested it on my car. A page for it in the launcher is on the roadmap |
-| **Knock retard** and other GM-only numbers | Should be possible, not tested yet. Also on the roadmap |
+| **Trouble codes:** read them, clear them, and see in plain words what they mean | **Yes** |
+| **Live data:** over 700 readings, from fuel trims and knock to the seats | **Yes** |
+| **Tests:** turn single parts on, like a fan, a light or the fuel pump | **Yes** |
+| **Step by step:** brake bleed with the ABS pump, key fobs, crank relearn, brake pedal position, tire sensors, ABS and traction control tests | **Yes** |
+| **The car's settings,** like the door locks and the lights | **Yes.** Your old setting is saved first |
 | **Change the tune** | No. You still need HP Tuners for that |
-| **Program modules,** and the other special jobs of a real Tech 2 | No |
+| **Airbags, theft system setup, a new VIN,** or loading software into a new module | No |
+
+Things that can do harm tell you so and need a second tap. I only have a 2006, and most of the tests and jobs haven't been done in a car with the launcher yet. The page tells you when that's the case, so [tell me how it goes on yours](https://ctsv1-reports.pages.dev/feedback).
 
 ## Roadmap
 
 What I'd like to build next, in no special order:
 
-- **Live engine data.** Everything a scan tool can read, through the same cable. You pick what you want to see
 - **Steering wheel buttons on other radios**
 - **Other OBDLink USB cables.** The EX is the only one I've tried so far
-- **Maybe a shift light,** if the car's data turns out to be fast enough for it
+- **A page for any phone.** Scan a code on the radio and see your car, no app needed
 
 **Got an idea?** [Send it to me here](https://ctsv1-reports.pages.dev/feedback), or put it in the comments of my Facebook post.
 
@@ -338,8 +361,7 @@ The first one is mine. If it works on yours with another radio or another year, 
 Most of this was built with **Claude** and reviewed with **Codex** (both AI). If you want to change something or add your own page, I'd suggest doing it the same way:
 give it the link to this page and tell it what you want. The code is all here, and so is what I know about the car's messages.
 
-Want the engine data before I get to it? What I know so far is in
-[docs/DEVELOPERS.md](docs/DEVELOPERS.md#on-the-roadmap-engine-data).
+How the launcher asks the car for all of this is in [docs/DEVELOPERS.md](docs/DEVELOPERS.md).
 
 ## Help
 
@@ -347,6 +369,15 @@ Want the engine data before I get to it? What I know so far is in
 - Something doesn't work, you want to send me a report, or go back to the radio's own screen: **[docs/HELP.md](docs/HELP.md)**
 - The questions I get the most: **[docs/FAQ.md](docs/FAQ.md)**
 - How it works, and how to build it yourself: **[docs/DEVELOPERS.md](docs/DEVELOPERS.md)**
+
+---
+
+If this helped you, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
+
+## Credits
+
+The names of the codes come from GM's service manual for this car. A few general engine codes that are not in it come from
+[dtc-database](https://github.com/Wal33D/dtc-database) by Wal33D ([MIT license](assets/codes-general-LICENSE.txt)).
 
 ---
 

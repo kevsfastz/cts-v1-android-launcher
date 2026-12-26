@@ -1,0 +1,832 @@
+# The words of the book: how we call each value of the car, and where it belongs. Read by ../book.py.
+#
+#   = address years | computer                  what follows is about this computer
+#   key | id | name | group | more              one value
+#   % 1 2 3 | key key key | id# | name # | ..   the same for several: # is the number or the word
+#   - key why                                   left out, and why
+#
+# key: what is asked, .n = byte n of the answer (nothing = the first), :20 = only these bits, ~psi = the one in this unit
+# more, separated by blanks:
+#   ROUND NUMBER BAR MIDDLE_BAR GRAPH COUNT     the gauge, when it is not the one that goes with the unit
+#   most            one of those people really use         face:OIL_TEMP   the name on a gauge, up to 16 letters
+#   scale:0:80      the ends of the gauge, in the unit of the book (Fahrenheit, psi, mph)
+#   normal:a:b:when the range GM gives, when: idle = warm engine, idling, everything off
+#   nofit           this car does not have it               unsure          what it means is not certain
+#   =set            these words instead of GM's (sets.txt)   bad:80          with this bit set the value is not known
+#   ff              all bits set = not known                 y:2006,2007     only in these years
+#   forgm           nobody can do anything with it but GM: it stands at the end of its group
+#   off by itself: gm:.. f:.. u:.. for a value that is not in the lists we read
+#   note:..         one more sentence, to the end of the line
+
+= 10 2006 2007 | engine
+220005 | coolant | Coolant temperature | temp | most face:COOLANT scale:100:260 normal:190:221:idle
+221470 | oil_press | Oil pressure | press | most face:OIL_PRESSURE scale:0:80 normal:20:80:warm
+22115C | oil_volts | Oil pressure sensor | press |
+221154 | oil_temp | Oil temperature | temp | most face:OIL_TEMP scale:100:320 note:Worked out by the engine computer, not measured.
+221940 | trans_temp | Transmission temperature | temp | most face:TRANS_TEMP scale:50:300 normal::265:warm
+22000F | intake | Intake air temperature | temp | most face:INTAKE_AIR scale:0:200
+220046 | outside | Outside temperature, engine | temp | scale:0:120 note:Not right before the engine was started.
+22116F | coolant_start | Coolant temperature at the start | temp | scale:0:260
+222005 | intake_start | Intake air temperature at the start | temp | scale:0:200
+22003C | cat_1 | Catalytic converter temperature, bank 1 | temp | most face:CONVERTER_1 scale:0:1800 normal:900:950:idle note:Worked out by the engine computer, not measured.
+22003D | cat_2 | Catalytic converter temperature, bank 2 | temp | face:CONVERTER_2 scale:0:1800 normal:900:950:idle note:Worked out by the engine computer, not measured.
+22000C | rpm | RPM | engine | ROUND most face:RPM scale:0:7000
+22000D | speed | Speed | speed | ROUND most face:SPEED scale:0:200
+221420 | rpm_cam | RPM from the cam sensor | engine | NUMBER scale:0:7000
+221421 | rpm_crank | RPM from the crank sensor | engine | NUMBER scale:0:7000
+2211C9 | idle_want | Target idle speed | engine | NUMBER scale:0:2000
+22001F | run_time | Engine run time | engine |
+2213B5 | engine_off_time | Engine off time | engine | ff
+221652 | key_off_time | Key off time | engine | ff
+220004 | load | Engine load | engine | most face:ENGINE_LOAD normal:20:25:idle
+220043 | load_abs | Engine load, by airflow | engine | scale:0:100
+221175 | torque | Engine torque delivered | engine |
+221158 | torque_tcs | Torque allowed by traction control | engine | normal:100:100:idle
+221130:80 | start_ask | Key turned to start | engine |
+221130:10 | starter | Starter relay | engine |
+221130:20 | main_relay | Main engine relay | elec |
+221130:40 | key_acc | Key in accessory | switch |
+221130:02 | in_gear | Transmission in gear | trans | nofit
+22115D | crank_pulses | Crank sensor pulses | engine | scale:0:255 forgm
+22115E | cam_pulses | Cam sensor pulses | engine | scale:0:255 forgm
+22115F | crank_resync | Times the crank signal was lost | engine | normal:0:0:idle
+1A6D | oil_life | Oil life left | engine | most BAR face:OIL_LIFE scale:0:100 gm:Engine_Oil_Life_Remaining f:A*100/255 u:%
+221127:80 | oil_level | Oil level switch | switch | note:The engine computer looks at it only while the engine is being started. After that it means nothing.
+221127:10 | oil_switch | Oil pressure switch | switch |
+221127:02 | lamp_oil_change | Change oil message | light |
+221127:04 | lamp_oil_press | Low oil pressure message | light |
+221127:20 | lamp_oil_level | Low oil level message | light | y:2007 gm:Low_Engine_Oil_Level_Indicator_Command f:offon
+# air and throttle
+22000B | map | Manifold pressure | press | ROUND most face:MANIFOLD scale:0:31 normal:5.9:14.2:idle u:inHg
+222000 | map_volts | Manifold pressure sensor | press | normal:1:2:idle
+222001 | vacuum | Intake vacuum | press | scale:0:30 u:inHg note:How far the pressure in the intake is under the air outside.
+220033 | baro | Barometric pressure | press | NUMBER scale:18:31 normal:19.2:30.7:always u:inHg
+220010 | maf | Airflow | air | NUMBER most face:AIRFLOW scale:0:400 normal:1:9:idle
+2211AC | maf_calc | Airflow, calculated | air | NUMBER scale:0:400
+2212DA | maf_hz | Airflow sensor signal | air | scale:0:12000
+2212B1 | throttle | Throttle | air | most face:THROTTLE
+22131E | throttle_want | Throttle, target | air |
+2213C6 | throttle_motor | Throttle motor power | air | normal:14:26:idle
+2212B7 | throttle_1 | Throttle sensor 1 | air |
+2212B8 | throttle_2 | Throttle sensor 2 | air |
+2212BA | throttle_1v | Throttle sensor 1, volts | air |
+2212B9 | throttle_2v | Throttle sensor 2, volts | air |
+2213B1 | throttle_1min | Throttle sensor 1, learned closed position | air |
+2213B2 | throttle_2min | Throttle sensor 2, learned closed position | air |
+22131F | pedal | Gas pedal | air | most face:GAS_PEDAL
+2212B0 | pedal_avg | Gas pedal, average of its sensors | air |
+2212B4 | pedal_1 | Gas pedal sensor 1 | air |
+2212B5 | pedal_2 | Gas pedal sensor 2 | air |
+2212BD | pedal_1v | Gas pedal sensor 1, volts | air |
+2212BC | pedal_2v | Gas pedal sensor 2, volts | air |
+221121:20 | limp | Reduced engine power | air |
+221121:04 | wot | Full throttle | air |
+221121:40 | pedal_agree | Gas pedal sensors 1 and 2 | air |
+221121:80 | throttle_agree | Throttle sensors 1 and 2 | air |
+221121:10 | throttle_kill | Engine shut off by the throttle system | air |
+221121:08 | throttle_motor_on | Throttle motor | air |
+221134:80 | maf_test | Airflow sensor check | air | y:2007 gm:MAF_Performance_Test f:okfault
+221134:40 | map_test_1 | Manifold pressure sensor check 1 | air | y:2007 gm:MAP_Performance_Test_1 f:okfault
+221134:20 | map_test_2 | Manifold pressure sensor check 2 | air | y:2007 gm:MAP_Performance_Test_2 f:okfault
+221134:10 | throttle_test | Throttle sensor check | air | y:2007 gm:TP_Performance_Test f:okfault
+# fuel
+220006 | trim_short_1 | Fuel trim, short, bank 1 | fuel | MIDDLE_BAR most face:SHORT_TRIM_1 scale:-25:25 normal:0:0:idle
+220008 | trim_short_2 | Fuel trim, short, bank 2 | fuel | MIDDLE_BAR most face:SHORT_TRIM_2 scale:-25:25 normal:0:0:idle
+220007 | trim_long_1 | Fuel trim, long, bank 1 | fuel | MIDDLE_BAR most face:LONG_TRIM_1 scale:-25:25 normal:0:0:idle
+220009 | trim_long_2 | Fuel trim, long, bank 2 | fuel | MIDDLE_BAR most face:LONG_TRIM_2 scale:-25:25 normal:0:0:idle
+221190 | trim_cell | Fuel trim cell in use | fuel | COUNT scale:0:23
+2212C3 | inj_1 | Injector time, bank 1 | fuel | face:INJECTOR_1 scale:0:25 normal:2:6:idle
+2212C4 | inj_2 | Injector time, bank 2 | fuel | face:INJECTOR_2 scale:0:25 normal:2:6:idle
+22002F | fuel | Fuel level | fuel | most face:FUEL
+22131D | tank_size | Fuel tank size | fuel | scale:0:20
+221155 | fuel_left_v | Fuel level sensor, left side of the tank | fuel | normal:0.7:2.5:always
+221338 | fuel_right_v | Fuel level sensor, right side of the tank | fuel | normal:0.7:2.5:always
+221131:40 | loop | Open or closed loop | fuel | =loop
+221131:20 | power_mix | Power enrichment | fuel |
+221131:80 | trim_learn | Fuel trim learning | fuel |
+221131:04 | fuel_pump | Fuel pump relay | fuel |
+221131:08 | coast_cut | Fuel cut while coasting | fuel |
+221131:10 | hot_loop | Open loop because of heat | fuel |
+221131:01 | cat_cool | Extra fuel to cool the catalytic converters | fuel |
+221128:04 | cold_start | Cold start | fuel |
+221128:03 | fuel_kind | Fuel volatility | fuel | =volatility unsure
+220032 | tank_press | Fuel tank pressure | press | MIDDLE_BAR scale:-18:8 u:inH2O
+22114E | tank_volts | Fuel tank pressure sensor | press |
+# oxygen sensors
+221145 | o2_1f | Oxygen sensor, bank 1, front | o2 | most face:O2_BANK_1 normal:10:1000:idle
+221148 | o2_2f | Oxygen sensor, bank 2, front | o2 | most face:O2_BANK_2 normal:10:1000:idle
+221146 | o2_1r | Oxygen sensor, bank 1, rear | o2 | normal:10:1000:idle
+221149 | o2_2r | Oxygen sensor, bank 2, rear | o2 | normal:10:1000:idle
+221126:80 | o2h_1f | Oxygen sensor heater, bank 1, front | o2 |
+221126:40 | o2h_2f | Oxygen sensor heater, bank 2, front | o2 |
+221126:20 | o2h_1r | Oxygen sensor heater, bank 1, rear | o2 |
+221126:10 | o2h_2r | Oxygen sensor heater, bank 2, rear | o2 |
+22147F | o2p_1f | Oxygen sensor heater power, bank 1, front | o2 |
+221480 | o2p_2f | Oxygen sensor heater power, bank 2, front | o2 |
+221677 | o2p_1r | Oxygen sensor heater power, bank 1, rear | o2 |
+221676 | o2p_2r | Oxygen sensor heater power, bank 2, rear | o2 |
+221481 | o2a_1f | Oxygen sensor heater current, bank 1, front | o2 | scale:0:2 normal:0.70:0.78:idle
+221484 | o2a_2f | Oxygen sensor heater current, bank 2, front | o2 | scale:0:2 normal:0.70:0.78:idle
+221482 | o2a_1r | Oxygen sensor heater current, bank 1, rear | o2 | scale:0:2 normal:0.44:0.48:idle
+221485 | o2a_2r | Oxygen sensor heater current, bank 2, rear | o2 | scale:0:2 normal:0.42:0.48:idle
+# spark and knock
+22000E | spark | Spark timing | spark | NUMBER most face:TIMING scale:0:50 normal:15:20:idle
+2211A6 | knock | Knock retard | spark | GRAPH most face:KNOCK scale:0:16 normal:0:0:idle
+2212D9 | knock_total | Knock retard, total | spark | GRAPH scale:0:16 normal:0:0:idle
+22119C | torque_retard | Timing pulled by torque management | spark | GRAPH scale:0:50 normal:0:0:idle
+% 1 2 3 4 5 6 7 8 | 22157A:80 22157A:40 22157A:20 22157A:10 22157A:08 22157A:04 22157A:02 22157A:01 | knock_c# | Knock heard, cylinder # | spark |
+# misfires
+221200 | misfire | Misfires, all cylinders | misfire | most face:MISFIRES scale:0:200 normal:0:0:always
+% 1 2 3 4 5 6 7 8 | 221206 221205 221207 221208 2211EA 2211EB 2211EC 2211ED | miss_# | Misfires now, cylinder # | misfire | scale:0:200 normal:0:0:always
+% 1 2 3 4 5 6 7 8 | 221201 221202 221203 221204 2211F8 2211F9 2211FA 2211FB | miss_old_# | Misfire history, cylinder # | misfire | scale:0:1000 normal:0:0:always
+% 1 2 3 4 5 6 7 8 | 221582:80 221582:40 221582:20 221582:10 221582:08 221582:04 221582:02 221582:01 | miss_off_# | Injector # shut off because of misfires | misfire |
+22122A | miss_cycles | Cycles checked for misfires | misfire | scale:0:100 forgm
+# cooling, fans, A/C
+221122:80 | fan_1 | Fan relay 1 | climate |
+221122:40 | fan_23 | Fan relays 2 and 3 | climate |
+221641 | fan_ask | Engine fan speed, commanded | climate |
+221123:80 | ac_relay | A/C compressor relay | climate |
+221123:10 | ac_ask | A/C requested | climate |
+221123:40 | ac_wot | A/C off for full throttle | climate |
+221123:20 | ac_press_off | A/C off because of pressure | climate |
+221564 | ac_press | A/C pressure | press | face:A/C_PRESSURE scale:0:500
+221144 | ac_volts | A/C pressure sensor | press |
+% 1 2 3 4 5 6 7 8 | 22150E 22150F 221510 221511 22151F 221520 221521 221522 | ac_why_# | Why the A/C went off, # of 8 | climate |
+# transmission and clutch, brake pedal
+221125:04 | clutch | Clutch pedal | trans |
+221125:02 | clutch_start | Clutch switch for starting | trans |
+221125:08 | skip_shift | Skip shift solenoid | trans |
+221125:10 | skip_light | Skip shift light | trans |
+221125:80 | rev_lock | Reverse lockout | trans | =revlock
+221942 | shaft | Transmission output speed | trans | NUMBER scale:0:7000
+221124:C0 | brake_pedal | Brake pedal, engine | brake |
+221124:30 | brake_pedal_far | Brake pedal, second switch | brake |
+221124:08 | brake_wire | Brake pedal, wire signal | brake |
+# cruise control
+22150C:C0 | cruise | Cruise control working now | cruise |
+22150C:01 | cruise_sw | Cruise control switch | cruise |
+22150C:82 | cruise_set | Cruise button, set / coast | cruise |
+22150C:84 | cruise_res | Cruise button, resume / accelerate | cruise |
+22150C:20 | cruise_cancel | Cruise button, cancel | cruise | y:2007 gm:Cruise_Cancel_Switch f:offon
+% 1 2 3 4 5 6 7 8 | 221315 221316 221317 221318 221319 22131A 22131B 22131C | cruise_why_# | Why cruise control went off, # of 8 | cruise |
+# electrical
+221141 | battery | Battery voltage | elec | ROUND most face:BATTERY scale:10:16 normal:11.5:14.5:run
+22148D | main_volts | Voltage after the main engine relay | elec | NUMBER scale:0:16 normal:11.5:14.5:run
+22114D | alt_load | Alternator load | elec |
+221503:80 | alt_on | Alternator switched on | elec |
+2213C8 | alt_ask | Alternator output, commanded | elec | y:2007 gm:GEN_L-Terminal_Command f:A*100/255 u:%
+221478 | ref_1 | 5 volt supply 1 | elec |
+221479 | ref_2 | 5 volt supply 2 | elec |
+222024:80 | ref_1_ok | 5 volt supply 1, check | elec |
+222024:40 | ref_2_ok | 5 volt supply 2, check | elec |
+# emissions
+222020:80 | mil | Check engine light | emis |
+222020:40 | mil_code | Check engine light on because of a code | emis |
+22002E | purge | EVAP purge valve | emis | normal:10:25:idle
+221128:08 | vent | EVAP vent valve | emis |
+2212AB:07 | vapor_fault | EVAP system, last result | emis |
+220030 | warmups | Warm-ups since the codes were cleared | emis |
+221232 | warmups_em | Warm-ups without an emissions fault | emis |
+221233 | warmups_other | Warm-ups without any other fault | emis |
+221234 | miles_clear | Distance since the codes were cleared | emis | scale:0:1000
+220041.2:40 | ready_heat | Oxygen sensor heater self-test ready | emis |
+220041.2:20 | ready_o2 | Oxygen sensor self-test ready | emis |
+220041.2:04 | ready_evap | EVAP self-test ready | emis |
+220041.2:01 | ready_cat | Catalytic converter self-test ready | emis |
+220041.3:40 | done_heat | Oxygen sensor heater self-test done | emis |
+220041.3:20 | done_o2 | Oxygen sensor self-test done | emis |
+220041.3:04 | done_evap | EVAP self-test done | emis |
+220041.3:01 | done_cat | Catalytic converter self-test done | emis |
+# theft
+2212EE:01 | theft_ok | Theft system allows fuel | key |
+2212EE:02 | theft_cut | Fuel cut by the theft system | key |
+2212EE:04 | theft_key | Fuel stays off until the key is turned off | key |
+2212EE:08 | theft_learn | Theft password can be learned now | key |
+2212EE:10 | theft_alone | Lost touch with the theft system | key | =noyes unsure
+2212EE:20 | theft_known | Theft password learned | key |
+# wiring checks
+% 1 2 3 4 5 6 7 8 | 221400:3F 221401:3F 221402:3F 221403:3F 221404:3F 221405:3F 221406:3F 221407:3F | wire_coil_# | Wiring, coil on cylinder # | wire |
+% 1 2 3 4 5 6 7 8 | 221408:3F 221409:3F 22140A:3F 22140B:3F 22140C:3F 22140D:3F 22140E:3F 22140F:3F | wire_inj_# | Wiring, injector # | wire |
+22135F:3F | wire_mil | Wiring, check engine light | wire |
+221360:3F | wire_rpm | Wiring, RPM signal | wire |
+221367:3F | wire_speed | Wiring, speed signal | wire |
+221369:3F | wire_tcs | Wiring, traction control signal | wire |
+22136B:3F | wire_starter | Wiring, starter relay | wire |
+22136C:3F | wire_pump | Wiring, fuel pump relay | wire |
+22136D:3F | wire_ac | Wiring, A/C compressor relay | wire |
+221410:3F | wire_purge | Wiring, EVAP purge valve | wire |
+221412:3F | wire_vent | Wiring, EVAP vent valve | wire |
+221413:3F | wire_rev | Wiring, reverse lockout | wire |
+221414:3F | wire_skip | Wiring, skip shift | wire |
+22141D:3F | wire_fan_1 | Wiring, fan relay 1 | wire |
+22141E:3F | wire_fan_23 | Wiring, fan relays 2 and 3 | wire |
+22148C:3F | wire_main | Wiring, main engine relay | wire |
+221503:3F | wire_alt | Wiring, alternator | wire |
+# only on the 2007 list, and not on this car
+221129:80 | low_range | Transfer case in low range | trans | nofit y:2007 gm:*_4WD_Low_Signal_(If_Equipped) f:offon
+221130:08 | remote_start | Remote start requested | engine | nofit y:2007 gm:RVS_Request_Signal f:offon
+222023:07 | shutoff_why | Why cylinders were not shut off | engine | nofit y:2007 gm:EPM_Inhibit_Reason f:=epm forgm
+% 1 2 3 4 5 6 7 8 | 221551 221552 221553 221554 221555 221556 221557 221558 | remote_why_# | Why remote start went off, # of 8 | engine | nofit y:2007 gm:RVS_Disable_#_History f:=remote
+- 220014 the same as 221145, and the fuel trim of bank 1 once more
+- 220015 the same as 221146
+- 220018 the same as 221148, and the fuel trim of bank 2 once more
+- 220019 the same as 221149
+- 220042 the same as 221141, finer
+- 220045 the same as 2212B7
+- 22004C the same as 22131E, coarser
+- 221124:80 the same as 221124:C0
+- 22136C:80 the same as 221131:04
+- 222026 the same as 221125:80
+
+= 10 2004 2005 | engine
+220005 | coolant | Coolant temperature | temp | most face:COOLANT scale:100:260
+22115C~kPa | oil_press | Oil pressure | press | most face:OIL_PRESSURE scale:0:80 normal:20:80:warm
+22115C~Volts | oil_volts | Oil pressure sensor | press |
+221940 | trans_temp | Transmission temperature | temp | most face:TRANS_TEMP scale:50:300 normal::265:warm
+22000F | intake | Intake air temperature | temp | most face:INTAKE_AIR scale:0:200
+22116F | coolant_start | Coolant temperature at the start | temp | scale:0:260
+22000C | rpm | RPM | engine | ROUND most face:RPM scale:0:7000
+22000D | speed | Speed | speed | ROUND most face:SPEED scale:0:200
+221192 | idle_want | Target idle speed | engine | NUMBER scale:0:2000
+2211A1 | run_time | Engine run time | engine |
+220004 | load | Engine load | engine | most face:ENGINE_LOAD
+221336 | torque_ask | Engine torque requested | engine | NUMBER scale:0:400
+221337 | torque | Engine torque delivered | engine | NUMBER scale:0:400
+22132B | cam_down | Cam sensor pulses, falling | engine | forgm
+22132C | cam_up | Cam sensor pulses, rising | engine | forgm
+221100:04 | restarted | Engine computer restarted | engine |
+221104:80 | memory | Engine computer memory | engine |
+221118:40 | main_relay | Main engine relay | elec |
+22119F | oil_life | Oil life left | engine | most BAR face:OIL_LIFE
+221103:20 | oil_level | Oil level switch | switch |
+22000B | map | Manifold pressure | press | ROUND most face:MANIFOLD scale:0:31 u:inHg
+221142 | map_volts | Manifold pressure sensor | press |
+22119D | baro | Barometric pressure | press | NUMBER scale:18:31 u:inHg
+220010 | maf | Airflow | air | NUMBER most face:AIRFLOW scale:0:400
+221250 | maf_hz | Airflow sensor signal | air | scale:0:12000
+2212B1 | throttle | Throttle | air | most face:THROTTLE
+22131E | throttle_want | Throttle, target | air |
+2212B7 | throttle_1 | Throttle sensor 1 | air |
+2212B8 | throttle_2 | Throttle sensor 2 | air |
+2212BA | throttle_1v | Throttle sensor 1, volts | air |
+2212B9 | throttle_2v | Throttle sensor 2, volts | air |
+22131F | pedal | Gas pedal | air | most face:GAS_PEDAL
+2212B0 | pedal_avg | Gas pedal, average of its sensors | air | u:%
+% 1 2 3 | 2212B4 2212B5 2212B6 | pedal_# | Gas pedal sensor # | air |
+% 1 2 3 | 2212BD 2212BC 2212BB | pedal_#v | Gas pedal sensor #, volts | air |
+221103:80 | limp | Reduced engine power | air |
+221116:01 | pedal_agree | Gas pedal sensors 1 and 2 | air |
+221116:02 | pedal_agree_13 | Gas pedal sensors 1 and 3 | air |
+221116:04 | pedal_agree_23 | Gas pedal sensors 2 and 3 | air |
+221116:08 | throttle_agree | Throttle sensors 1 and 2 | air |
+221115:80 | throttle_link | Connection to the throttle computer | air |
+220006 | trim_short_1 | Fuel trim, short, bank 1 | fuel | MIDDLE_BAR most face:SHORT_TRIM_1 scale:-25:25
+220008 | trim_short_2 | Fuel trim, short, bank 2 | fuel | MIDDLE_BAR most face:SHORT_TRIM_2 scale:-25:25
+220007 | trim_long_1 | Fuel trim, long, bank 1 | fuel | MIDDLE_BAR most face:LONG_TRIM_1 scale:-25:25
+220009 | trim_long_2 | Fuel trim, long, bank 2 | fuel | MIDDLE_BAR most face:LONG_TRIM_2 scale:-25:25
+22120A | trim_short_1a | Fuel trim, short, average, bank 1 | fuel | MIDDLE_BAR scale:-25:25
+22120C | trim_short_2a | Fuel trim, short, average, bank 2 | fuel | MIDDLE_BAR scale:-25:25
+22120B | trim_long_1a | Fuel trim, long, average, bank 1 | fuel | MIDDLE_BAR scale:-25:25
+22123A | trim_long_2a | Fuel trim, long, average, bank 2 | fuel | MIDDLE_BAR scale:-25:25
+221190 | trim_cell | Fuel trim cell in use | fuel | COUNT scale:0:23
+22119E | afr_want | Air/fuel ratio, target | fuel | scale:10:20
+22125A | inj_1 | Injector time, bank 1 | fuel | face:INJECTOR_1 scale:0:25
+22125B | inj_2 | Injector time, bank 2 | fuel | face:INJECTOR_2 scale:0:25
+22132A~Liters | fuel_left | Fuel left | fuel | ROUND most face:FUEL scale:0:18
+22131D | tank_size | Fuel tank size | fuel | scale:0:20
+221155 | fuel_left_v | Fuel level sensor, left side of the tank | fuel |
+221338 | fuel_right_v | Fuel level sensor, right side of the tank | fuel |
+221105:01 | loop | Open or closed loop | fuel | =loop
+221922:04 | power_mix | Power enrichment | fuel |
+221105:20 | trim_learn | Fuel trim learning | fuel |
+221105:80 | coast_cut | Fuel cut while coasting | fuel |
+221105:40 | cold_start | Cold start | fuel |
+2212E3 | tank_press | Fuel tank pressure | press | MIDDLE_BAR scale:-18:8 u:inH2O
+22114E | tank_volts | Fuel tank pressure sensor | press |
+221145 | o2_1f | Oxygen sensor, bank 1, front | o2 | most face:O2_BANK_1
+221148 | o2_2f | Oxygen sensor, bank 2, front | o2 | most face:O2_BANK_2
+221146 | o2_1r | Oxygen sensor, bank 1, rear | o2 |
+221149 | o2_2r | Oxygen sensor, bank 2, rear | o2 |
+221481 | o2a_1f | Oxygen sensor heater current, bank 1, front | o2 | scale:0:2
+221484 | o2a_2f | Oxygen sensor heater current, bank 2, front | o2 | scale:0:2
+221482 | o2a_1r | Oxygen sensor heater current, bank 1, rear | o2 | scale:0:2
+221485 | o2a_2r | Oxygen sensor heater current, bank 2, rear | o2 | scale:0:2
+22000E | spark | Spark timing | spark | NUMBER most face:TIMING scale:0:50
+2211A6 | knock | Knock retard | spark | GRAPH most face:KNOCK scale:0:16
+% 1 2 3 4 5 6 7 8 | 221206 221205 221207 221208 2211EA 2211EB 2211EC 2211ED | miss_# | Misfires now, cylinder # | misfire | scale:0:200
+% 1 2 3 4 5 6 7 8 | 221201 221202 221203 221204 2211F8 2211F9 2211FA 2211FB | miss_old_# | Misfire history, cylinder # | misfire | scale:0:1000
+22122A | miss_cycles | Cycles checked for misfires | misfire | scale:0:100 forgm
+221106:01 | fan_1 | Fan relay 1 | climate |
+221106:02 | fan_23 | Fan relays 2 and 3 | climate |
+221100:08 | ac_relay | A/C compressor relay | climate |
+221100:02 | ac_back | A/C compressor relay, feedback | climate |
+221100:01 | ac_ask | A/C requested | climate |
+221144~kPa | ac_press | A/C pressure | press | face:A/C_PRESSURE scale:0:500
+221144~Volts | ac_volts | A/C pressure sensor | press |
+221102:04 | clutch | Clutch pedal | trans |
+221103:01 | skip_shift | Skip shift solenoid | trans |
+221103:04 | skip_light | Skip shift light | trans |
+221102:10 | rev_lock | Reverse lockout | trans | =revlock
+221116:80 | brake_pedal | Brake pedal, engine | brake |
+221102:40 | brake_pedal_far | Brake pedal, second switch | brake |
+221102:08 | brake_cruise | Brake pedal, cruise control switch | brake |
+221102:01 | tcs_now | Traction control working, engine | stab |
+221102:20 | pitch | Pitch signal to the suspension | stab | nofit
+221104:10 | cruise | Cruise control working now | cruise |
+221116:10 | cruise_sw | Cruise control switch | cruise |
+221116:20 | cruise_set | Cruise button, set / coast | cruise |
+221116:40 | cruise_res | Cruise button, resume / accelerate | cruise |
+% 1 2 3 4 5 6 7 8 | 221315 221316 221317 221318 221319 22131A 22131B 22131C | cruise_why_# | Why cruise control went off, # of 8 | cruise |
+221141 | battery | Battery voltage | elec | ROUND most face:BATTERY scale:10:16
+22114D | alt_load | Alternator load | elec |
+221100:80 | alt_on | Alternator switched on | elec | =alt
+221103:02 | mil | Check engine light | emis |
+221104:04 | code_now | New code since the key was turned on | emis |
+221170 | purge | EVAP purge valve | emis |
+221101:02 | vent | EVAP vent valve | emis |
+221232 | warmups_em | Warm-ups without an emissions fault | emis |
+221233 | warmups_other | Warm-ups without any other fault | emis |
+221234 | miles_clear | Distance since the codes were cleared | emis | scale:0:1000
+221102:02 | theft_cut | Fuel cut by the theft system | key |
+2212EE:04 | theft_key | Fuel stays off until the key is turned off | key |
+2212EE:08 | theft_learn | Theft password can be learned now | key |
+2212EE:10 | theft_alone | Lost touch with the theft system | key |
+221106:08 | column_bcm | Fuel cut by the steering column lock, body code | key | nofit
+221106:10 | column_abs | Fuel cut by the steering column lock, brake code | key | nofit
+221106:20 | column_link | Connection to the steering column lock | key | nofit
+- 221113:01 the same as 221105:01
+- 221103:10 the same switch as 221102:40
+- 22132A~% needs two questions at once, Fuel left has the same in gallons
+
+= 28 2004 2005 2006 2007 | brakes
+2A0120 | wheel_lf | Wheel speed, left front | speed | scale:0:200
+2A0120.1 | wheel_rf | Wheel speed, right front | speed | scale:0:200
+2A0120.2 | wheel_lr | Wheel speed, left rear | speed | scale:0:200
+2A0120.3 | wheel_rr | Wheel speed, right rear | speed | scale:0:200
+2A0120.4 | speed | Speed, brakes | speed | scale:0:200
+2A0120.5 | rough | Rough road level | speed | BAR scale:0:1
+2A0121.4:20 | fluid | Brake fluid | brake | unsure note:One car said Low while its reservoir had not been looked at. Check yours before you believe it.
+2A0121.4:10 | too_hot | Brake temperature | brake |
+2A0121.1:01 | pedal | Brake pedal | brake |
+2A0121.0:80 | drp_off | Rear brake balance shut off | brake |
+2A0121.0:20 | assist_bad | Panic brake assist fault | brake |
+2A0121.0:01 | abs_bad | ABS fault | brake |
+2A0121.0:02 | tcs_bad | Traction control fault | stab |
+2A0121.0:10 | vses_bad | Stability control fault | stab |
+2A0121.0:08 | ves_bad | Power steering assist fault | stab |
+2A0121.0:04 | drag_bad | Engine drag control fault | stab |
+2A0121.1:10 | abs_now | ABS working now | brake |
+2A0121.1:80 | drp_now | Rear brake balance working now | brake |
+2A0121.1:20 | tcs_now | Traction control working now | stab |
+2A0121.1:40 | vses_now | Stability control working now | stab |
+2A0121.1:08 | drag_now | Engine drag control working now | stab |
+2A0121.1:02 | vses_on | Stability control switched on | stab | =noyes unsure
+2A0121.2:01 | lamp_abs | ABS light | light |
+2A0121.2:80 | lamp_brake | Red brake light on the dash | light |
+2A0121.2:10 | msg_tcs | Traction control message on the dash | light |
+2A0121.2:04 | msg_tcs_bad | Traction control warning on the dash | light |
+2A0121.2:40 | msg_vses | Stability control message on the dash | light |
+2A0121.2:20 | msg_vses_bad | Stability control warning on the dash | light |
+2A0121.2:02 | msg_ves | Power steering message on the dash | light |
+2A0121.3:80 | relay_ask | ABS valve relay | brake |
+2A0121.3:40 | relay_back | ABS valve relay, feedback | brake |
+2A0121.3:20 | pump_ask | ABS pump | brake |
+2A0121.3:10 | pump_back | ABS pump, feedback | brake |
+2A0121.4:40 | center_sws | Steering straight, by the steering sensor | stab |
+2A0121.4:80 | center_yaw | Steering straight, by the yaw sensor | stab |
+2A0130 | torque_ask | Torque requested by traction control | stab |
+2A0130.1 | torque | Engine torque delivered, brakes | stab |
+2A0130.2 | rotor_lf | Brake rotor temperature, left front | temp | scale:0:1200
+2A0130.3 | rotor_rf | Brake rotor temperature, right front | temp | scale:0:1200
+2A0130.4 | rotor_lr | Brake rotor temperature, left rear | temp | scale:0:1200
+2A0130.5 | rotor_rr | Brake rotor temperature, right rear | temp | scale:0:1200
+2A0131 | key_volts | Ignition voltage, brakes | elec | NUMBER scale:0:16 unsure
+2A0131.1 | valve_volts | Voltage for the ABS valves | elec | NUMBER scale:0:16 unsure
+2A0131.2 | pump_volts | Voltage at the ABS pump | elec | NUMBER scale:0:16
+2A0131.3 | drp_volts | Voltage for the rear brake balance | elec | NUMBER scale:0:16 unsure
+2A0131.4 | pump_power | ABS pump power | brake |
+2A0132 | ves_ask | Power steering valve current, target | stab | f:A/255 scale:0:1 unsure
+2A0132.1 | ves_back | Power steering valve current, measured | stab | f:A/255 scale:0:1 unsure
+2A0134 | pedal_way | Brake pedal travel | brake |
+2A0134.1 | pedal_volts | Brake pedal sensor | brake |
+2A0134.2 | pedal_home | Brake pedal sensor, learned rest position | brake |
+2A0134.3:30 | pedal_learned | Brake pedal sensor learned | brake | =learned
+2A0134.4 | pedal_supply | Brake pedal sensor supply | brake |
+2A0140 | side_volts | Side g sensor | stab |
+2A0140.1 | side_g | Side g | stab | MIDDLE_BAR most face:SIDE_G scale:-1.2:1.2
+2A0140.2 | yaw_volts | Yaw sensor | stab |
+2A0140.3 | yaw | Yaw rate | stab | MIDDLE_BAR scale:-75:75
+2A0140.5 | yaw_error | Yaw rate error | stab | MIDDLE_BAR scale:-64:64
+2A0141 | long_volts | Front to back g sensor | stab | nofit
+2A0141.4 | press_volts | Brake pressure sensor | brake |
+2A0141.5 | press | Brake pressure | press | face:BRAKE_PRESSURE scale:0:3000
+2A0142 | wheel_a | Steering wheel sensor A | stab |
+2A0142.1 | wheel_b | Steering wheel sensor B | stab |
+2A0142.2 | wheel | Steering wheel angle | stab | face:STEERING scale:-540:540
+2A0142.4:80 | wheel_center | Steering wheel sensor is centered | stab |
+2A0142.4:40 | wheel_source | Steering angle comes from | stab | forgm
+2A0142.4:20 | wheel_state | Steering wheel sensor | stab | =normalfault unsure
+2A0142.5 | wheel_out | Steering signal to the suspension | stab | nofit
+2A0151.4 | f1_cycles | Last brake fault, ignition cycles since last seen | hist |
+2A0151.5 | f1_count | Last brake fault, how many times | hist |
+2A0151.3 | f1_speed | Last brake fault, speed | hist | scale:0:200
+2A0152 | f1_side | Last brake fault, side g | hist | scale:-1.2:1.2
+2A0152.1 | f1_yaw | Last brake fault, yaw rate | hist | scale:-75:75
+2A0152.2 | f1_wheel | Last brake fault, steering wheel angle | hist | scale:-540:540
+2A0152.3 | f1_yaw_off | Last brake fault, yaw error | hist | NUMBER scale:0:150
+2A0152.4 | f1_yaw_rate_off | Last brake fault, yaw rate error | hist | NUMBER scale:0:150
+2A0152.5 | f1_wheel_zero | Last brake fault, steering sensor offset | hist | scale:-540:540
+% 1:Last 2:2nd_to_last 3:3rd_to_last | 2A0151.2:10 2A0153.5:10 2A0154.5:10 | f#_abs | # brake fault, ABS was working | hist |
+% 1:Last 2:2nd_to_last 3:3rd_to_last | 2A0151.2:20 2A0153.5:20 2A0154.5:20 | f#_tcs | # brake fault, traction control was working | hist |
+% 1:Last 2:2nd_to_last 3:3rd_to_last | 2A0151.2:40 2A0153.5:40 2A0154.5:40 | f#_vses | # brake fault, stability control was working | hist |
+% 1:Last 2:2nd_to_last 3:3rd_to_last | 2A0151.2:80 2A0153.5:80 2A0154.5:80 | f#_drp | # brake fault, rear brake balance was working | hist |
+% 1:Last 2:2nd_to_last 3:3rd_to_last | 2A0151.2:08 2A0153.5:08 2A0154.5:08 | f#_drag | # brake fault, engine drag control was working | hist |
+% 1:Last 2:2nd_to_last 3:3rd_to_last | 2A0151.2:01 2A0153.5:01 2A0154.5:01 | f#_pedal | # brake fault, brake pedal | hist |
+% 1:Last 2:2nd_to_last 3:3rd_to_last | 2A0151.2:04 2A0153.5:04 2A0154.5:04 | f#_tcs_on | # brake fault, traction control was switched on | hist | =noyes
+% 1:Last 2:2nd_to_last 3:3rd_to_last | 2A0151.2:02 2A0153.5:02 2A0154.5:02 | f#_vses_on | # brake fault, stability control was switched on | hist | =noyes unsure
+% 2:2nd_to_last 3:3rd_to_last | 2A0153.2 2A0154.2 | f#_count | # brake fault, how many times | hist |
+% 2:2nd_to_last 3:3rd_to_last | 2A0153.3 2A0154.3 | f#_cycles | # brake fault, ignition cycles since last seen | hist |
+% 2:2nd_to_last 3:3rd_to_last | 2A0153.4 2A0154.4 | f#_first | # brake fault, ignition cycles since first seen | hist |
+2A0160:01 | v_lf_in | ABS valve, left front, inlet | brake |
+2A0160:02 | v_lf_out | ABS valve, left front, outlet | brake |
+2A0160:04 | v_rf_in | ABS valve, right front, inlet | brake |
+2A0160:08 | v_rf_out | ABS valve, right front, outlet | brake |
+2A0160:10 | v_lr_in | ABS valve, left rear, inlet | brake |
+2A0160:20 | v_lr_out | ABS valve, left rear, outlet | brake |
+2A0160:40 | v_rr_in | ABS valve, right rear, inlet | brake |
+2A0160:80 | v_rr_out | ABS valve, right rear, outlet | brake |
+2A0160.1:80 | v_prime_f | Traction valve, front prime | brake |
+2A0160.1:40 | v_prime_r | Traction valve, rear prime | brake |
+2A0160.1:20 | v_iso_f | Traction valve, front isolation | brake |
+2A0160.1:10 | v_iso_r | Traction valve, rear isolation | brake |
+- 2A0134.3:40 the same as 2A0121.1:01
+
+= 40 2004 2005 2006 2007 | dash
+2A0110.2:0F | key | Key position | switch | =power
+2A0110 | dimmer | Dash dimmer wheel | light |
+2A0110.1 | battery | Battery voltage, dash | elec | NUMBER scale:10:16
+2A0111:08 | washer | Washer fluid | switch |
+2A0111:02 | hood | Hood switch | door |
+2A0111:80 | key_in | Key in the ignition | switch |
+2A0111:40 | key_acc | Key in accessory or run | switch | =offon
+2A0111:10 | key_run | Key in run or start | switch | =offon
+2A0111:01 | sw_head | Headlight switch | light |
+2A0111:04 | wiper_lights | Lights on with the wipers | light |
+2A0111.1:04 | sw_auto | Automatic headlight switch | light |
+2A0111.1:40 | sw_flash | Flash to pass | light |
+2A0111.1:20 | sw_hazard | Hazard switch | light |
+2A0111.1:02 | sw_inside | Interior light switch | light |
+2A0111.1:80 | sw_park | Parking light switch | light |
+2A0111.1:01 | sw_high | High beam switch | light |
+2A0111.1:10 | sw_fog | Fog light switch | light | =offon
+2A0111.1:08 | sw_fog_rear | Rear fog light switch | light | nofit =offon
+2A0111.2 | key_count | Ignition cycles, dash | switch | forgm
+2A0113:02 | high | High beams | light |
+2A0113:08 | fog | Fog lights | light |
+2A0113:10 | drl | Daytime running lights | light |
+2A0113:01 | horn | Horn | switch |
+2A0113:04 | control | Control power | elec | forgm
+2A0113:20 | key_lock | Key locked in the ignition until park | switch | nofit
+2A0113:40 | head_wash | Headlight washers | light | nofit
+2A0113.1:40 | low | Low beams | light |
+2A0113.1:20 | park | Parking lights | light |
+2A0113.1:80 | alarm_lights | Hazards flashed by the alarm | light |
+2A0113.1:10 | lighter | Cigarette lighter power | elec |
+2A0113.2 | dim | Dash light brightness | light |
+2A011A | bat_volts | Battery voltage at the battery | elec | NUMBER scale:10:16 unsure
+2A011A.4 | bat_temp | Battery temperature | temp | NUMBER scale:-40:200 unsure
+2A011A.5 | bat_amps | Battery current | elec | MIDDLE_BAR scale:-64:64 unsure
+2A011D.2 | bat_charge | Battery charge now | elec | unsure
+2A011D.3 | bat_charge_start | Battery charge at the start | elec | unsure
+2A011E.1:20 | shed | Power saving, battery low | elec |
+2A011E.3 | alt_ask | Alternator output, commanded by the dash | elec | unsure
+
+= 42 2004 2005 2006 2007 | rear body
+2A0110:80 | trunk | Trunk | door | =closedopen
+2A0110:40 | trunk_key | Trunk key switch, alarm off | door |
+2A0110:10 | sw_tcs | Traction control button | switch |
+2A0110:08 | sw_reverse | Reverse switch | switch |
+2A0110:04 | key_on | Key on, rear body | switch | =offon
+2A0110:02 | saver_in | Battery saver input | elec | forgm
+2A0110:01 | heat_r_in | Passenger heated seat request | seat |
+2A0110.1:80 | heat_l_in | Driver heated seat request | seat |
+2A0110:20 | intrusion | Motion sensor in the cabin | key | nofit
+2A0110.1:20 | tilt | Tilt sensor of the alarm | key | nofit
+2A0110.1:40 | sw_shift | Performance shift button | switch | nofit
+2A0110.1:10 | manual | Transmission | trans |
+2A0110.1:08 | lamp_short | Wiring of the interior lights | wire |
+2A0110.2 | battery | Battery voltage, rear body | elec | NUMBER scale:10:16
+2A0110.3 | key_count | Ignition cycles, rear body | switch | forgm
+2A0110.4:03 | kind | Vehicle type | switch | forgm
+2A0113:08 | al_lf | Alarm trigger, driver door | key |
+2A0113:04 | al_rf | Alarm trigger, passenger door | key |
+2A0113:02 | al_lr | Alarm trigger, left rear door | key |
+2A0113:01 | al_rr | Alarm trigger, right rear door | key |
+2A0113:40 | al_hood | Alarm trigger, hood | key |
+2A0113:20 | al_trunk | Alarm trigger, trunk | key |
+2A0113:80 | al_key | Alarm trigger, key turned | key |
+2A0113:10 | al_battery | Alarm trigger, battery reconnected | key |
+2A0113.1:80 | al_intrusion | Alarm trigger, motion in the cabin | key | nofit
+2A0113.1:01 | al_intrusion_ok | Motion sensor signal | key | nofit
+2A0113.2:1F | alarm | Alarm | key | =alarm
+2A0113.3 | al_count | Times the alarm went off | key |
+2A0114:80 | rap | Accessory power after key off | elec |
+2A0114:02 | defog | Rear defogger | climate |
+2A0114:40 | saver | Battery saver relay | elec |
+2A0114:04 | trunk_open | Trunk release | door |
+2A0114:20 | inside | Interior lights | light |
+2A0114:10 | intrusion_out | Motion sensor in the cabin, power | key | nofit
+2A0114:01 | shift_lock | Shifter locked until the brake is pressed | trans | nofit
+2A0114.1:20 | fog_rear | Rear fog lights | light | nofit
+2A0114.1:10 | reverse | Reverse lights | light |
+2A0114.1:08 | position | Parking lights (export) | light | nofit
+2A0114.2:03 | heat_l | Driver heated seat | seat |
+2A0114.3:03 | heat_r | Passenger heated seat | seat |
+2A0114.4:80 | shed_defog_1 | Power saving, step 1, defogger | elec | =offon
+2A0114.4:08 | shed_seat_1 | Power saving, step 1, heated seats | elec | =offon
+2A0114.4:40 | shed_defog_2 | Power saving, step 2, defogger | elec | =offon
+2A0114.4:04 | shed_seat_2 | Power saving, step 2, heated seats | elec | =offon
+2A0114.4:20 | shed_defog_3 | Power saving, step 3, defogger | elec | =offon
+2A0114.5:80 | siren_sent | Alarm siren signal | key | nofit
+2A0114.5:0C | siren | Alarm siren | key | nofit
+2A0114.5:03 | park_aid | Rear parking aid | switch | nofit
+
+= 58 2004 2005 2006 2007 | airbag
+2A0112.5:01 | belt_l | Driver seat belt | airbag |
+2A0112.5:10 | belt_r | Passenger seat belt | airbag |
+2A0112 | battery | Battery voltage, airbag | elec | NUMBER scale:10:16
+2A0114.5:10 | switch | Passenger airbag, switched on | airbag | nofit
+2A0118.1:01 | bag_l1 | Driver airbag, stage 1 | airbag |
+2A0118.1:04 | bag_l2 | Driver airbag, stage 2 | airbag |
+2A0118.1:02 | bag_r1 | Passenger airbag, stage 1 | airbag |
+2A0118.1:08 | bag_r2 | Passenger airbag, stage 2 | airbag |
+2A0118.1:10 | bag_ls | Driver side airbag | airbag |
+2A0118.1:20 | bag_rs | Passenger side airbag | airbag |
+2A0118.2:01 | crash_1 | Front crash sensor 1 | airbag |
+2A0118.2:04 | crash_2 | Front crash sensor 2 | airbag |
+2A0118.2:10 | crash_l | Side crash sensor, driver side | airbag |
+2A0118.2:40 | crash_r | Side crash sensor, passenger side | airbag |
+2A0118.4:03 | has_belt_l | Driver seat belt switch | airbag |
+2A0118.4:0C | has_belt_r | Passenger seat belt switch | airbag |
+2A0118.4:30 | has_seat_l | Driver seat position sensor | airbag |
+2A0118.4:C0 | has_seat_r | Passenger seat position sensor | airbag |
+2A0119:01 | has_pps | Passenger seat sensor | airbag |
+2A0119:10 | has_switch | Passenger airbag switch | airbag |
+- 2A0111 is on no page of this car's airbag computer
+- 2A0118:01 is on no page of this car's airbag computer
+- 2A0118:02 is on no page of this car's airbag computer
+- 2A0118.1:40 is on no page of this car's airbag computer
+- 2A0118.1:80 is on no page of this car's airbag computer
+- 2A0115 letters of the car this airbag computer was made for, nobody can read them
+- 2A0116 letters of the car this airbag computer was made for, nobody can read them
+- 2A0117 letters of the car this airbag computer was made for, nobody can read them
+- 2A011C letters of the car this airbag computer was made for, nobody can read them
+- 2A011D letters of the car this airbag computer was made for, nobody can read them
+- 2A011E letters of the car this airbag computer was made for, nobody can read them
+
+= 60 2004 2005 2006 2007 | gauge cluster
+2A0110 | battery | Battery voltage, gauge cluster | elec | NUMBER scale:10:16
+2A0110.1 | key_count | Ignition cycles, gauge cluster | switch | forgm
+2A0110.2 | display | Display test | light | =offon forgm
+2A0110.3 | rpm | RPM, gauge cluster | engine | ROUND scale:0:7000
+2A0110.5 | fluid_volts | Brake fluid switch, volts | brake | scale:0:16
+2A0111:04 | park_brake | Parking brake | brake |
+2A0111:80 | key_on | Key on, gauge cluster | switch |
+2A0111:40 | turn_l | Turn signal, left | light |
+2A0111:20 | turn_r | Turn signal, right | light |
+2A0111:10 | abs_in | ABS signal to the gauge cluster | light |
+2A0111:08 | tap | Tap shift switch | switch | nofit
+2A0111.1:08 | dic_up | Message center button, up | switch |
+2A0111.1:04 | dic_down | Message center button, down | switch |
+2A0111.1:02 | dic_info | Message center button, info | switch |
+2A0114 | dic_volts | Message center buttons, volts | switch | scale:0:16 forgm
+
+= 80 2004 2005 2006 2007 | radio nofit
+2A0111.2:80 | phone | Phone connected to the radio | radio |
+2A0111.2:40 | antenna | Radio antenna power | radio |
+2A0111.2:20 | theft | Radio is locked to this car | radio |
+2A0111.3 | cars | Cars this radio was in | radio | forgm
+2A0112 | hours | Hours the radio has played | radio |
+2A0112.2~Total_CD | hours_cd | Hours of CD | radio |
+2A0113:0F~AM | am | AM signal | radio |
+2A0113:0F~FM | fm | FM signal | radio |
+% FM_A:FM,_first_pass FM_B:FM,_second_pass AM_A:AM,_first_pass AM_B:AM,_second_pass | 2A0114~Pass 2A0114.1~Pass 2A0114.2~Pass 2A0114.3~Pass | stop_# | Signal needed to stop at a station, # | radio |
+2A0114.4 | fault_cycles | Ignition cycles since the last radio code | radio | forgm
+2A0115:1F | country | Country the radio is set to | radio |
+2A0115.3:07 | region | Region the radio is set to | radio |
+2A0115.4:07 | dvd_region | DVD region | radio |
+2A0117:F0 | cd_focus | CD error, focus | radio |
+2A0117:0F | cd_spin | CD error, motor | radio |
+2A0117.1:F0 | cd_load | CD error, loading | radio |
+2A0117.3:F0 | dvd_focus | DVD error, focus | radio |
+2A0117.4:F0 | dvd_servo | DVD error, laser arm | radio |
+2A0117.5:F0 | dvd_load | DVD error, loading | radio |
+2A0117.5:0F | dvd_move | DVD error, movement | radio |
+2A0119 | signal | Radio signal now | radio |
+2A0119.1 | noise_1 | Radio noise, ultrasonic | radio | forgm
+2A0119.2 | noise_2 | Radio noise, wide band | radio | forgm
+2A0120.3:80 | disc | Disc inserted | radio |
+2A0120.4:07 | disc_kind | Kind of disc | radio |
+2A0122.1:1F | level | Radio level | radio | forgm
+2A0124:F0 | cdx_focus | CD changer error, focus | radio |
+2A0124:0F | cdx_access | CD changer error, finding a track | radio |
+2A0124.1:F0 | cdx_mech | CD changer error, mechanism | radio |
+2A0124.2:F0 | cdx_read | CD changer error, reading | radio |
+- 2A0112.2~Total_DVD the same bytes as the CD hours
+- 2A0112.4 the hours of the CD changer under two names
+- 2A0114~Local the same bytes as the first pass
+- 2A0114.1~Distant the same bytes as the second pass
+- 2A0114.2~Local the same bytes as the first pass
+- 2A0114.3~Distant the same bytes as the second pass
+- 2A0115:0F the same as 2A0115:1F, shorter list
+- 2A0123 part of the VIN, never read
+
+= 81 2004 2005 2006 2007 | amplifier
+2A0110.1:80 | mute | Sound muted | sound |
+2A0110.1:40 | auto_volume | Speed-sensitive volume | sound |
+2A0110.1:3E | field | Sound field | sound | =field
+2A0110.2:20 | phone | Phone call active | sound |
+2A0110.2:08 | in_left | Radio input, left | sound |
+2A0110.2:04 | in_right | Radio input, right | sound |
+2A0110:80 | sp_sub | Subwoofer | sound |
+2A0110:02 | sp_lf | Tweeter, left front door | sound |
+2A0110:01 | sp_rf | Tweeter, right front door | sound |
+2A0110:20 | sp_lr | Speaker, left rear | sound |
+2A0110:10 | sp_rr | Speaker, right rear | sound |
+2A0110.1:01 | sp_center | Center speaker | sound |
+2A0110.3~070588 | battery | Battery voltage, amplifier | elec | NUMBER scale:10:16
+2A0110.4 | mic_high | Cabin microphone, wire + | sound |
+2A0110.5 | mic_low | Cabin microphone, wire - | sound |
+2A0111 | tone | Tone generator | sound | forgm
+2A0111.1 | balance | Balance | sound |
+2A0111.2 | fade | Fade | sound |
+2A0112.1 | volume | Volume | sound |
+2A0112.2 | bass | Bass | sound |
+2A0112.3 | mid | Midrange | sound |
+2A0112.4 | treble | Treble | sound |
+2A0112.5 | mono | Volume, mono channel | sound | forgm
+2A0114 | key_count | Ignition cycles, amplifier | switch | forgm
+- 2A0110.3~0.1 the formula of the other amplifier, this car has the Bose one
+- 2A0110.2:10 is on no page of the Bose amplifier
+
+= 86 2004 2005 2006 2007 | key fobs
+2A0119:7F | tire_lf | Tire pressure, left front | tire | most face:TIRE_LEFT_FRONT scale:0:60 bad:80
+2A0119.1:7F | tire_rf | Tire pressure, right front | tire | most face:TIRE_RIGHT_FRONT scale:0:60 bad:80
+2A0119.3:7F | tire_lr | Tire pressure, left rear | tire | most face:TIRE_LEFT_REAR scale:0:60 bad:80
+2A0119.2:7F | tire_rr | Tire pressure, right rear | tire | most face:TIRE_RIGHT_REAR scale:0:60 bad:80
+2A0119:80 | sensor_lf | Tire sensor, left front | tire |
+2A0119.1:80 | sensor_rf | Tire sensor, right front | tire |
+2A0119.3:80 | sensor_lr | Tire sensor, left rear | tire |
+2A0119.2:80 | sensor_rr | Tire sensor, right rear | tire |
+2A011A:07 | mode_lf | Tire sensor mode, left front | tire | ff
+2A011A.1:07 | mode_rf | Tire sensor mode, right front | tire | ff
+2A011A.2:07 | mode_lr | Tire sensor mode, left rear | tire | ff
+2A011A.3:07 | mode_rr | Tire sensor mode, right rear | tire | ff
+2A0118:03 | learn | Tire sensor learn mode | tire | =onoffon
+2A0110:07 | fobs | Key fobs learned | key | COUNT scale:0:4
+2A0110.1:F0 | fob | Key fob used last | key |
+2A0110.1:07 | fob_button | Key fob button used last | key |
+2A0110.3:02 | strange | Unknown key fobs heard | key |
+
+= 87 2004 2005 2006 2007 | antenna nofit
+2A0110 | battery | Battery voltage, antenna | elec | NUMBER scale:10:16
+2A0110.1:0F | key | Key position, antenna | radio | forgm
+2A0110.2:80 | running | Engine running, antenna | radio |
+2A0110.2:40 | tuner | TV tuner | radio |
+2A0110.3:07 | driver | Driver, antenna | radio |
+2A0110.5:3F | country | Country the TV antenna is set to | radio |
+2A0112.4:01 | video | TV picture comes from | radio |
+2A0112.5:01 | audio | TV sound comes from | radio |
+2A0113:08 | interlock | TV picture off while driving | radio |
+2A0113.1:80 | hot | TV tuner temperature | radio |
+2A0113.1:40 | low | TV tuner voltage | radio |
+2A0113.1:01 | rate | TV picture rate | radio | forgm
+2A0114:07 | ant_video | TV antenna for the picture | radio |
+2A0114.1:07 | ant_audio | TV antenna for the sound | radio |
+
+= 89 2004 2005 2006 2007 | satellite radio
+2A01FD:07 | status | Satellite radio | radio |
+2A01FD.1 | antenna | Satellite antenna current | radio | y:2004,2005,2006 u:mA scale:0:255
+2A01FE | battery | Battery voltage, satellite radio | elec | NUMBER scale:10:16
+2A01FE.1 | key_count | Ignition cycles, satellite radio | switch | forgm
+2A01FE.2:0F | key | Key position, satellite radio | switch | forgm
+- 2A01FD~raw the same as 2A01FD:07, as a bare number
+- 2A01FE.3 the same as 2A01FD:07
+
+= 97 2004 2005 2006 2007 | OnStar
+- 2A0111 refused by the car, and nobody knows what its bytes mean
+- 2A0113 date and time of OnStar's GPS, refused by the car
+
+= 99 2004 2005 2006 2007 | climate
+2A0113:20 | low_coolant | Coolant level | climate | y:2004,2005,2006
+2A0113:80 | coolant_sw | Coolant level switch | climate | y:2004,2005,2006
+2A0110.5 | outside | Outside temperature | temp | most face:OUTSIDE scale:0:120
+2A0110.4 | inside | Inside temperature | temp | face:INSIDE scale:0:120 f:A*0.25-6.5
+2A0110.3 | evap | A/C evaporator temperature | temp | scale:0:120
+2A0116.2 | coolant | Coolant temperature, climate | temp | scale:100:260
+2A0116 | speed | Speed, climate | speed | scale:0:200
+2A0116.4 | ac_press | A/C pressure, climate | press | scale:0:500
+2A0116.5:80 | ac_on | A/C compressor | climate |
+2A0116.5:40 | ac_sensor | A/C pressure sensor check | climate |
+2A0119:03 | ac_want | A/C compressor, target | climate | =acwant
+2A0119.1 | ac_leak | A/C low on refrigerant, times seen | climate | COUNT y:2004,2005,2006 unsure
+2A0118.4 | blower | Blower motor speed, commanded | climate | scale:0:100
+2A0110 | door_l | Blend door, driver side | climate | scale:0:5
+2A0110.1 | door_r | Blend door, passenger side | climate | scale:0:5
+2A0110.2 | door_mode | Vent mode door | climate | scale:0:5
+2A0113:10 | door_in | Air inlet door | climate | WORD
+2A0118 | door_l_want | Blend door, driver side, target | climate | scale:0:5
+2A0118.1 | door_r_want | Blend door, passenger side, target | climate | scale:0:5
+2A0118.2 | door_mode_want | Vent mode door, target | climate | scale:0:5
+2A0113:08 | water_pump | Auxiliary coolant pump | climate |
+2A0113:40 | key_on | Key on, climate | switch |
+2A0113.4:80 | sw_defog | Rear defogger button | climate |
+2A0113.4:40 | sw_heat_l | Driver heated seat button | seat |
+2A0113.4:20 | sw_heat_r | Passenger heated seat button | seat |
+2A0115.4:01 | defog | Rear defogger, climate | climate |
+2A0115.5:60 | heat_l | Driver heated seat, climate | seat |
+2A0115.5:06 | heat_r | Passenger heated seat, climate | seat |
+2A0115.3:03 | driver | Driver, climate | seat |
+2A0111 | sun_l | Sunlight, driver side | climate | scale:0:1200
+2A0111.2 | sun_r | Sunlight, passenger side | climate | scale:0:1200
+2A0112 | sun_lv | Sun sensor, driver side | climate |
+2A0112.1 | sun_rv | Sun sensor, passenger side | climate |
+2A0112.2 | light_v | Light sensor | light |
+2A0112.3 | evap_v | A/C evaporator sensor | climate |
+2A0112.4 | inside_v | Inside temperature sensor | climate |
+2A0112.5 | outside_v | Outside temperature sensor | climate |
+2A0119.4:03 | dark | Day or night | light | WORD =daynight
+2A0113.1 | lcd | Climate display brightness | light |
+2A0113.3 | led | Climate button brightness | light |
+2A0114.2:01 | dimmed | Dimming on, climate | light | forgm
+2A0114.3 | dim | Dimming level, climate | light | forgm
+2A0119.5 | key_count | Ignition cycles, climate | switch | forgm
+
+= A0 A1 A2 A3 2004 2005 2006 2007 | driver door, passenger door, left rear door, right rear door
+2A0111:02 | open | # | door | =closedopen
+2A0111:01 | ajar | #, ajar switch | door | =closedopen
+2A0113:30 | window | Window motor, # | window | =window
+2A0114.2 | window_peak | Window motor peak current, # | window | scale:0:30
+2A0114.3 | window_amps | Window motor current, # | window | scale:0:30
+2A0111:38 | sw_window | Window switch, # | window | only:A1,A2,A3 =winswitch
+2A0113:C0 | lock | Lock motor, # | door | =lock
+2A0111:C0 | sw_lock | Lock switch, # | door | only:A1,A2,A3 =lockswitch
+2A0111:0408 | key_lock | Key in the lock, # | door | only:A0,A1 =keylock
+2A0113:03 | deadbolt | Deadbolt, # | door | nofit =lock
+2A0113.1:02 | mirror_heat | Heated mirror, # | window | only:A0,A1
+2A0113.1:FC | mirror | Mirror motor, # | window | only:A0,A1 =mirror
+2A0114 | mirror_lr | Mirror position, left / right, # | window | only:A0,A1
+2A0114.1 | mirror_ud | Mirror position, up / down, # | window | only:A0,A1
+2A0113.2:08 | dim | Lights in the switches, # | light |
+2A0110 | battery | Battery voltage, # | elec | NUMBER scale:10:16
+2A0111.1:30 | place | Door it is wired for, # | door | WORD =place forgm
+
+= A4 2004 2005 2006 2007 | door switches
+2A0110:38 | win_lf | Driver's window switch, left front | window | =winswitch
+2A0110:07 | win_rf | Driver's window switch, right front | window | =winswitch
+2A0110.1:E0 | win_lr | Driver's window switch, left rear | window | =winswitch
+2A0110.1:1C | win_rr | Driver's window switch, right rear | window | =winswitch
+2A0110.1:03 | win_lock | Window lockout button | window |
+2A0110.3:02 | win_lock_led | Window lockout light | window |
+2A0110:C0 | lock | Driver's door lock switch | door | =lockswitch
+2A0110.2:03 | mirror_side | Mirror selected | window |
+2A0110.2:F0 | mirror | Mirror switch | window |
+2A0110.2:0C | mirror_fold | Mirror fold switch | window | nofit
+2A0110.3:7C | memory | Seat memory button | seat | =memory
+2A0110.4:03 | driver | Driver | seat | WORD
+2A0110.5 | battery | Battery voltage, door switches | elec | NUMBER scale:10:16
+
+= A6 2004 2005 2006 2007 | seats
+2A0110 | battery | Battery voltage, seats | elec | NUMBER scale:10:16
+2A0110.1 | amps | Seat motor current | seat | scale:0:50
+% fwd:forward up_f:front_up up_r:rear_up back_f:backrest_forward lum_f:lumbar_out | 2A0111:20 2A0111:80 2A0111:40 2A0111:10 2A0111:04 | sw_# | Seat switch, # | seat |
+% rwd:back dn_f:front_down dn_r:rear_down back_r:backrest_back lum_r:lumbar_in | 2A0111.1:20 2A0111.1:80 2A0111.1:40 2A0111.1:10 2A0111.1:04 | sw_# | Seat switch, # | seat |
+% fwd:forward up_f:front_up up_r:rear_up back_f:backrest_forward lum_f:lumbar_out | 2A011A:20 2A011A:80 2A011A:40 2A011A:10 2A011A:04 | motor_# | Seat motor, # | seat |
+% rwd:back dn_f:front_down dn_r:rear_down back_r:backrest_back lum_r:lumbar_in | 2A011A.1:20 2A011A.1:80 2A011A.1:40 2A011A.1:10 2A011A.1:04 | motor_# | Seat motor, # | seat |
+2A0113 | pos_front | Seat position, front height | seat |
+2A0114 | pos_rear | Seat position, rear height | seat |
+2A0115 | pos_track | Seat position, forward / back | seat |
+2A0116 | pos_back | Seat position, backrest | seat |
+2A0118 | pos_lumbar | Seat position, lumbar | seat |
+
+= C0 2004 2005 2006 2007 | anti-theft
+2A0111.4:1F | state | Theft system | key | =theft
+2A0114.2:08 | no_start | Starting blocked | key |
+2A0110.3 | keys | Keys learned | key |
+2A0113.5 | keys_master | Master keys learned | key |
+2A0112.1:04 | first_key | First key learned | key | =noyes forgm
+2A0112.2:40 | two_keys | Two good keys seen | key | =noyes forgm
+2A0112.2:08 | valet | Valet key in use | key | =noyes
+2A0110.1:3F | learn_time | Time left to learn a key | key | f:(A&3F)*-10+600 u:time
+2A0113.1 | learn_count | Key learning counter | key | forgm
+2A0111.3:08 | tamper | Tampering seen | key | =noyes
+2A0112 | factory | Factory counter | key | forgm
+2A0112.1:80 | dash_mode | Dash mode | key | unsure forgm
+2A0112.1:40 | export | Export mode | key | nofit forgm
+2A0114.4:01 | fuel_on | Fuel allowed to continue | key | unsure forgm
+2A0114.4:04 | fuel_off | Fuel off until the key is turned off, theft system | key |
+2A0114.4:10 | alone | Lost touch with the engine computer | key | =noyes
+2A0114.2:01 | password | Theft computer sends its password | key | forgm
+2A0114 | battery | Battery voltage, anti-theft | elec | NUMBER scale:10:16
+2A0114.5 | key_volts | Ignition voltage, anti-theft | elec | NUMBER scale:0:16
+2A0110.5 | key_count | Ignition cycles, anti-theft | switch | forgm

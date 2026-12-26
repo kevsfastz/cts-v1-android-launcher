@@ -12,6 +12,7 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.Typeface;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -81,6 +82,11 @@ final class Ui {
         return b;
     }
 
+    /** The large ones of the cache are read again when somebody looks: colors, looks, the car. Whoever still draws one has it. */
+    static void trim() {
+        for (java.util.Iterator<Bitmap> i = BITMAPS.values().iterator(); i.hasNext(); ) if (i.next().getByteCount() > 100000) i.remove();
+    }
+
     static int px(float v) {
         return Math.round(v * s);
     }
@@ -90,6 +96,22 @@ final class Ui {
         lp.leftMargin = Math.round(ox + x * s);
         lp.topMargin = Math.round(oy + y * s);
         return lp;
+    }
+
+    /** In a box that stands at a place of its own: the margins of a screen that is wider or higher are in that one already. */
+    static FrameLayout.LayoutParams in(float x, float y, float w, float h) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(w), px(h));
+        lp.leftMargin = px(x);
+        lp.topMargin = px(y);
+        return lp;
+    }
+
+    /** The same for one that has got its place on the page already. */
+    static <V extends View> V in(V v) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+        lp.leftMargin -= Math.round(ox);
+        lp.topMargin -= Math.round(oy);
+        return v;
     }
 
     static FrameLayout.LayoutParams full() {

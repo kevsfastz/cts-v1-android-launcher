@@ -22,7 +22,32 @@ In the radio's car settings open **Factory Settings** (the password is 8888), **
 
 The key has to be on, not in accessory. If that is not it, check that the cable sits tight in the OBD port.
 
-### The wheel buttons say "Not for this radio"
+### The music stops when I go home
+
+Android does that to save battery, right away or about a minute later, with every home screen. The launcher tells you once with a card. Tap **Open Android's page** on it,
+tap **Not optimized** at the top, pick **All apps**, then your music app and **Don't optimize**. You also find that list in **Android settings**: search for **battery optimization**.
+
+### An orange line in "Set up your radio"
+
+Tap it. It opens the Android page it's about, or tells you what it means. Come back, and it turns green when it's done.
+
+### A gauge or a Tech 2 page says "No answer"
+
+Turn the key on, not only to accessory, and try again. If one computer never answers and the others do, your car may not have it. The factory radio is one of
+them: it's out of the car.
+
+### My wideband doesn't show up
+
+The cars don't have an air / fuel gauge of their own, so you need a wideband. The launcher reads it through the car's **fuel tank pressure** input, the same way people wire
+it for HP Tuners, or through the **A/C pressure** input. If yours only goes to its own gauge, the launcher can't see it.
+
+Wired up already? Open **My gauges**, **Tuning**, and pick your gauge and the input. It should read the same as your gauge.
+
+### The Tech 2 page won't start a test
+
+It tells you why. Most tests need the car to stand still, and some need the engine off.
+
+### The wheel buttons say "Not for this radio" or "Not possible on this radio"
 
 It's a different radio, or its CAN box is set to another car. This one came set to LuZheng, Cadillac, Escalade/GMC/SLS. You see it in the radio's car settings under **Factory Settings** (password 8888), **101 Protocol Settings**. The same page has to say **Protocol is connected**. If it doesn't, the small white 2-wire plug of the Protocol box is not in the radio.
 
@@ -52,7 +77,7 @@ Switch **Phone link (ZLink)** off in **Settings**, **System**.
 
 ### The radio's own home screen comes up now and then
 
-Switch it off in **Settings**, **Display**, **Factory home**. Read [Going back to the radio's own screen](#going-back-to-the-radios-own-screen) first.
+Switch it off in **Settings**, **Display**, **Radio's own home screen**. Read [Going back to the radio's own screen](#going-back-to-the-radios-own-screen) first.
 
 ### The phone row says "Enter the code on the phone"
 
@@ -61,6 +86,10 @@ The codes are different. Type the one from the radio into the phone app again.
 ### The phone row says "Looking"
 
 The phone and the radio are not on the same Wi-Fi.
+
+### "This app was built for an older version of Android"
+
+Newer radios say this once, the first time you open the launcher. Tap **OK**, that's all. It's made for Android 8.1, because that's what most of these radios really have, and it runs on newer ones too.
 
 ### "App not installed"
 
@@ -77,29 +106,40 @@ some rows can be missing. You can only change something while the car is parked.
 
 ### No pop-ups over the map or the music
 
-See "Permissions" in [DEVELOPERS.md](DEVELOPERS.md).
+Open **Settings**, **System**, **Set up this radio**, tap **Set up**, and tap the orange line **Permissions** until it is green.
 
 ## Send me a report
 
 The radio can send me what I need to see to help you. It needs internet for this.
 
-1. Open **Settings**, **System**, then **More** next to **Launcher**.
-2. Tap **Report** next to **Something doesn't work**.
-3. Write down what doesn't work, and tap **Send**.
+1. Open **Settings**, **Options**.
+2. Under **Help**, tap **Report** next to **Something doesn't work**.
+3. Write down what doesn't work, and tap **Send**. If you want an answer, put your name on Facebook in the line below it. You can leave that empty.
 4. You get a code with 5 letters or numbers. Take a picture of it and mention it when you ask for help.
 
 **You see all of it before it goes out.** This is what's in it:
 
-- What you wrote
+- What you wrote, and your name if you put one in. The radio remembers it for the next time, and the X next to it makes it forget. It only goes out with
+  something you send yourself
 - The launcher's version, and what kind of radio you have: its model, its software and its screen size
 - Which car the radio is set to, the year you picked, and whether the cable is connected
 - The last steering wheel button signals the radio got
+- What happened when the launcher itself crashed, and how often the radio closed it in the last 7 days
+- Which music apps are on the radio, whether Android lets them play in the background, and what became of the music the last times you went home
 - The last lines of the launcher's own log: the cable, the setup, updates, the camera and things like that
 
-**This is not in it:** your messages, your contacts, your music, or where you've been. The launcher also takes these out of everything it sends, even out of
+**This is not in it:** your messages, your contacts, what you listen to, or where you've been. The launcher also takes these out of everything it sends, even out of
 what you wrote: VIN, phone numbers, email addresses, network addresses, map locations and file names.
 
 It goes into a private list that only I can see.
+
+**Everything works, or you have an idea?** Tap **Tell me** next to **How's it going?**, right below it. One tap and a few words are enough. Without
+internet it waits and goes out later.
+
+## The launcher crashes right after it starts
+
+After three times in a row it opens a page of its own instead: start it again, send a report, look for an update, go back to the version you had, or open the
+radio's own screen. Your settings are still there.
 
 ## Updates
 
@@ -136,6 +176,8 @@ An update keeps your settings, so you don't need this for updates. It's for when
 2. Next to **Copy of your settings** tap **Save**. If the radio asks for permission, allow it.
 3. To get them back, tap **Restore** in the same place. The launcher starts again by itself.
 
+If you had **Everything off** set for when the car starts, it doesn't come back by itself. The Traction page asks you to tap it twice again.
+
 The copy is on the radio, in the folder **CTS-V**. It stays there when you uninstall the launcher, but not when you reset the whole radio. After you
 install the launcher fresh, connect your phone again and tap your car's color once so it downloads.
 
@@ -149,6 +191,10 @@ install the launcher fresh, connect your phone again and tap your car's color on
   can kill you.
 - **CarPlay and Android Auto.** The radio's app for them (ZLink) can keep the USB busy, so the cable is not found. If that
   happens, switch it off in **Settings**, **System**, **Phone link (ZLink)**.
+- **Weather.** It comes from the National Weather Service, so it only works in the United States. For it the radio sends where the car is, rounded to about a
+  kilometer, and nothing about you. The radar and the roads under it come from the National Weather Service's map server and the Census Bureau: they only
+  hear which piece of the map, 430 miles wide. Storm alerts come set to **Serious only**, which asks every five minutes. You change it on the weather page or in **Settings**, **Options**, **Storm alerts**. On **Off** nothing is sent
+  unless you open the weather page. The place is never saved.
 - **Don't put a banking app or your main Google account on this radio.** The way it left the factory, any app on it can do anything.
 - **The first word of navigation prompts is cut off?** Switch **Sound**, **Keep the first word of prompts** on.
 
@@ -160,7 +206,7 @@ Do it in this order. **Without steps 2 and 3 the radio could end up without any 
 
 1. Put back what you changed: **Sound**, **Keep the first word of prompts** off and **Audio in reverse** on Muted. **Settings**,
    **System**, **Phone link (ZLink)** on, and **Steering wheel buttons**, **Undo**.
-2. **Settings**, **Display**: the button has to say **Factory home: on**. If it says off, tap it and wait until it says on.
+2. **Settings**, **Display**: the button has to say **Radio's own home screen: on**. If it says off, tap it and wait until it says on.
 3. Open the radio's Android settings, **Apps & notifications**, **Default apps**, **Home app**, and pick the radio's own home screen. Press the
    Home button. It has to come up. If it does not, stop here.
 4. Open the radio's settings, the list of apps, **CTS-V**, then **Uninstall**.

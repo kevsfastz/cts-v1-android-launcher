@@ -1,0 +1,703 @@
+# Trouble codes of the 2004 to 2007 Cadillac CTS-V: code, GM's own name for it, the part, what it means in plain words.
+# From GM's service manual for the 2006 CTS-V. Codes that only the 5.7 liter cars have are from the 2005 or 2004 manual, and say so.
+B0001	Vehicle Speed Information Circuit Range/Performance	Speed signal to the navigation radio	The radio's GPS says the car has moved 2 miles, but no speed signal came in.
+B0012	Passenger Frontal Deployment Loop Stage 2 Resistance Low	Passenger front airbag, stage 2	The resistance in its circuit is too low.
+B0013	Passenger Frontal Deployment Loop Stage 2 Open	Passenger front airbag, stage 2	Its circuit is open, or the resistance in it is too high.
+B0014	Passenger Frontal Deployment Loop Stage 2 Voltage Out of Range	Passenger front airbag, stage 2	Its wires are shorted to ground or to voltage.
+B0016	Passenger Frontal Deployment Loop Stage 1 Resistance Low	Passenger front airbag, stage 1	The resistance in its circuit is too low.
+B0017	Passenger Frontal Deployment Loop Stage 1 Open	Passenger front airbag, stage 1	Its circuit is open, or the resistance in it is too high.
+B0018	Passenger Frontal Deployment Loop Stage 1 Voltage Out of Range	Passenger front airbag, stage 1	Its wires are shorted to ground or to voltage.
+B0022	Driver Frontal Deployment Loop Stage 1 Resistance Low	Driver airbag, stage 1	The resistance in its circuit is too low.
+B0024	Driver Frontal Deployment Loop Stage 1 Voltage Out of Range	Driver airbag, stage 1	Its wires are shorted to ground or to voltage.
+B0026	Driver Frontal Deployment Loop Stage 1 Open	Driver airbag, stage 1	Its circuit is open, or the resistance in it is too high.
+B0028	Right Front Side Deployment Loop Resistance Low	Right front side airbag	The resistance in its circuit is too low.
+B0029	Right Front Side Deployment Loop Open	Right front side airbag	Its circuit is open, or the resistance in it is too high.
+B0030	Right Front Side Deployment Loop Voltage Out of Range	Right front side airbag	Its wires are shorted to ground or to voltage.
+B0040	Left Front Side Deployment Loop Resistance Low	Left front side airbag	The resistance in its circuit is too low.
+B0041	Left Front Side Deployment Loop Open	Left front side airbag	Its circuit is open, or the resistance in it is too high.
+B0042	Driver Frontal Deployment Loop Stage 2 Resistance Low	Driver airbag, stage 2	The resistance in its circuit is too low.
+B0043	Driver Frontal Deployment Loop Stage 2 Voltage Out of Range	Driver airbag, stage 2	Its wires are shorted to ground or to voltage.
+B0044	Driver Frontal Deployment Loop Stage 2 Open	Driver airbag, stage 2	Its circuit is open, or the resistance in it is too high.
+B0045	Left Front Side Deployment Loop Voltage Out of Range	Left front side airbag	Its wires are shorted to ground or to voltage.
+B0051	Deployment Commanded	The airbags were fired	The airbag computer has seen a crash that was hard enough to fire them.
+B0053	Deployment Commanded With Loop DTCs Present	The airbags were fired	The airbag computer has seen a crash that was hard enough to fire them, and there were other airbag codes at that time.
+B0057	Right Front Pretensioner Deployment Loop Resistance Low	Right front seat belt tensioner	The resistance in its circuit is too low.
+B0058	Right Front Pretensioner Deployment Loop Open	Right front seat belt tensioner	Its circuit is open, or the resistance in it is too high.
+B0059	Right Front Pretensioner Deployment Loop Voltage Out of Range	Right front seat belt tensioner	Its wires are shorted to ground or to voltage.
+B0061	Left Front Roof Rail Deployment Loop Resistance Low	Left roof rail airbag	The resistance in its circuit is too low.
+B0062	Left Front Roof Rail Deployment Loop Open	Left roof rail airbag	Its circuit is open, or the resistance in it is too high.
+B0064	Left Front Pretensioner Deployment Loop Resistance Low	Left front seat belt tensioner	The resistance in its circuit is too low.
+B0065	Left Front Pretensioner Deployment Loop Open	Left front seat belt tensioner	Its circuit is open, or the resistance in it is too high.
+B0066	Left Front Pretensioner Deployment Loop Voltage Out of Range	Left front seat belt tensioner	Its wires are shorted to ground or to voltage.
+B0068	Left Front Roof Rail Deployment Loop Voltage Out of Range	Left roof rail airbag	Its wires are shorted to ground or to voltage.
+B0069	Right Front Roof Rail Deployment Loop Resistance Low	Right roof rail airbag	The resistance in its circuit is too low.
+B0070	Right Front Roof Rail Deployment Loop Open	Right roof rail airbag	Its circuit is open, or the resistance in it is too high.
+B0071	Right Front Roof Rail Deployment Loop Voltage Out of Range	Right roof rail airbag	Its wires are shorted to ground or to voltage.
+B0077	Driver Side Impact Sensor (SIS) Performance	Left side crash sensor	It tells the airbag computer about a crash from the side. The computer gets no valid answer from it.
+B0078	Passenger Side Impact Sensor (SIS) Performance	Right side crash sensor	It tells the airbag computer about a crash from the side. The computer gets no valid answer from it.
+B0079	Incorrect Driver Side Impact Sensor (SIS) Installed	Left side crash sensor	The wrong one is installed.
+B0080	Discard Driver Side Impact Sensor (SIS)	Left side crash sensor	It says about itself that it is bad. GM calls for a new one.
+B0081	Incorrect Passenger Side Impact Sensor (SIS) Installed	Right side crash sensor	The wrong one is installed.
+B0082	Discard Passenger Side Impact Sensor (SIS)	Right side crash sensor	It says about itself that it is bad. GM calls for a new one.
+B0092	Passenger Presence System Performance	Passenger seat sensor	It tells the airbag computer whether somebody sits there. It does not answer, or it has a fault of its own.
+B0098	Passenger Presence System Configuration Error	Passenger seat sensor	It does not match the airbag computer.
+B0100	Front End Sensor 1 Performance	Front crash sensor	It tells the airbag computer about a crash from the front. The computer gets no valid answer from it.
+B0101	Discard Front End Sensor 1	Front crash sensor	It says about itself that it is bad. GM calls for a new one.
+B0102	Incorrect Front End Sensor 1 Installed	Front crash sensor	The wrong one is installed.
+B0126	Air Flow Position Command Circuit Range	Air door motor of the heater and A/C	The door did not go where the climate control wanted it.
+B0130	Air Flow Position Command Circuit Range	Air door motor of the heater and A/C	The climate control gets a wrong position signal from it.
+B0157	Air Conditioning (A/C) Refrigerant Small Leak Detected	A/C refrigerant	The climate control has worked out that more than half of the refrigerant is gone.
+B0160	Outside Air Temperature Sensor Circuit Low	Outside temperature sensor	Its signal is too low.
+B0162	Outside Air Temperature Sensor Circuit Open or High	Outside temperature sensor	Its signal is too high, or its wire is open.
+B0164	Passenger Compartment Temp Sensor Circuit Performance	Inside temperature sensor	The climate control gets a signal from it that is too low or too high.
+B0184	Solar Load Sensor 1 Circuit Performance	Sun sensor	The climate control gets a signal from it that is too low or too high.
+B0189	Solar Load Sensor 2 Circuit Performance	Sun sensor	The climate control gets a signal from it that is too low or too high.
+B0409	Temperature Control 1 Circuit Range	Temperature door motor of the heater and A/C	The door did not go where the climate control wanted it.
+B0414	Temperature Control 1 Feedback Circuit	Temperature door motor of the heater and A/C	The climate control gets a wrong position signal from it.
+B0419	Temperature Control 2 Circuit Range	Temperature door motor of the heater and A/C	The door did not go where the climate control wanted it.
+B0424	Temperature Control 2 Feedback Circuit	Temperature door motor of the heater and A/C	The climate control gets a wrong position signal from it.
+B0665	Service Antilock Brake System (ABS) Indicator Circuit	Wire of the ABS light	The voltage on the wire between the brake computer and the ABS light does not fit what the light should do.
+B0996	Vehicle Electronic Control Unit (ECU) VIN Check Error	Theft system	It checks the VIN again after the battery was disconnected.
+B1000	Electronic Control Unit (ECU) Performance	This computer itself	It has found a fault inside itself.
+B1001	Option Configuration Error	Setup of a computer	The ID that a computer keeps does not match the car. A new OnStar module also sets it until it has been set up.
+B1004	Keep Alive Memory (KAM) Reset	Memory of this computer was reset	GM: this is normal after the battery was disconnected.
+B1007	EEPROM Write Error	Memory of this computer	It wrote something down, and three times it read back something else.
+B1009	EEPROM Checksum Mismatch	Memory of this computer	What is stored in it does not add up any more.
+B1013	Calibration Read Only Memory (ROM) Checksum Error	Software of this computer	Its stored settings do not pass its own check.
+B1014	Program Read Only Memory (ROM) Checksum Error	Software of this computer	Its program does not pass its own check.
+B1015	Vehicle Identification Number (VIN) Information Error	Theft system	It checks the VIN again after the battery was disconnected.
+B1016	Vehicle Identification Number (VIN) Information Not Programmed	Theft system	It checks the VIN again after the battery was disconnected.
+B1259	Antenna Ground Circuit	Antenna of the digital radio	The digital radio receiver has found a fault on the antenna cable.
+B1271	Theft Locked	Radio is locked	The VIN it hears from the car is not the one it has stored, or it hears none.
+B1327	Device Power Circuit Low	Low voltage	The battery voltage was under 9 volts for more than a second, and not from starting the engine.
+B1328	Device Power Circuit High	High voltage	The battery voltage was over 16.5 volts.
+B1336	Device Power 3 Circuit Range/Performance	Power of the memory seat	The seat motors took more than 81 amps.
+B1372	Device Ignition 1 Circuit Low	Ignition wire of the dash module	It is dead while the accessory wire has power and the engine runs.
+B1382	Device Ignition ACCESSORY Circuit Low	Accessory wire of the dash module	It is dead while the ignition wire has power and the engine runs.
+B1390	Device Voltage Reference Input Circuit	Battery wires of the dash module	It reads the battery voltage over two wires, and they differ by a volt or more.
+B1420	Device Voltage	Power of the driver seat switch	The memory seat module sees less than 3 volts there.
+B1422	Device Power Moding Error	Supply of the antenna module	It fell under 8.3 volts.
+B1513	Charging System Voltage Low	Charging voltage	It was under 10.5 volts for 30 seconds with the engine running.
+B1514	Charging System Voltage High	Charging voltage	It was over 16 volts for 30 seconds with the engine running.
+B1586	Mirror Horizontal Position Feedback Circuit Range/Performance	Position sensor in an outside mirror, left and right	Its signal is out of range.
+B1591	Mirror Vertical Position Sensor Circuit Range/Performance	Position sensor in an outside mirror, up and down	Its signal is out of range.
+B1697	Mirror Left-Up Control Switch Circuit Low	Mirror switch, left mirror up	The switch in the driver door has been closed for more than 30 seconds without a break.
+B1702	Mirror Left-Down Control Switch Circuit Low	Mirror switch, left mirror down	The switch in the driver door has been closed for more than 30 seconds without a break.
+B1707	Mirror Right-Up Control Switch Circuit Low	Mirror switch, right mirror up	The switch in the driver door has been closed for more than 30 seconds without a break.
+B1712	Mirror Right-Down Control Switch Circuit Low	Mirror switch, right mirror down	The switch in the driver door has been closed for more than 30 seconds without a break.
+B1717	Mirror Power Fold Control Switch Circuit Low	Mirror fold switch	The switch in the driver door has been closed for more than 30 seconds without a break.
+B1735	Seat Front Up Switch Circuit	Seat switch, front up	The switch is still on 30 seconds after the motor reached its end.
+B1740	Seat Front Down Switch Circuit	Seat switch, front down	The switch is still on 30 seconds after the motor reached its end.
+B1745	Seat Rear Up Switch Circuit	Seat switch, rear up	The switch is still on 30 seconds after the motor reached its end.
+B1750	Seat Rear Down Switch Circuit	Seat switch, rear down	The switch is still on 30 seconds after the motor reached its end.
+B1755	Seat Assembly Horizontal Forward Switch Circuit	Seat switch, forward	The switch is still on 30 seconds after the motor reached its end.
+B1760	Seat Assembly Horizontal Rearward Switch Circuit	Seat switch, back	The switch is still on 30 seconds after the motor reached its end.
+B1815	Seat Recline Forward Switch Circuit	Seat switch, backrest forward	The switch is still on 30 seconds after the motor reached its end.
+B1820	Seat Recline Rearward Switch Circuit	Seat switch, backrest back	The switch is still on 30 seconds after the motor reached its end.
+B1825	Seat Recline Position Sensor Circuit	Seat position sensor, backrest	It tells the memory seat where the seat is. Its voltage is too low or too high.
+B1826	Seat Recline Position Sensor Circuit Range/Performance	Seat position sensor, backrest	It tells the memory seat where the seat is. The motor runs one way, but the signal goes the other way.
+B1830	Seat Lumbar Forward Switch Circuit	Seat switch, lumbar forward	The switch is still on 30 seconds after the motor reached its end.
+B1835	Seat Lumbar Rearward Switch Circuit	Seat switch, lumbar back	The switch is still on 30 seconds after the motor reached its end.
+B1840	Seat Lumbar Up Switch Circuit	Seat switch, lumbar up	The switch is still on 30 seconds after the motor reached its end.
+B1845	Seat Lumbar Down Switch Circuit	Seat switch, lumbar down	The switch is still on 30 seconds after the motor reached its end.
+B1850	Seat Lumbar Horizontal Position Sensor Circuit	Seat position sensor, lumbar, forward and back	It tells the memory seat where the seat is. Its voltage is too low or too high.
+B1851	Seat Lumbar Horizontal Position Sensor Circuit Range/Performance	Seat position sensor, lumbar, forward and back	It tells the memory seat where the seat is. The motor runs one way, but the signal goes the other way.
+B1860	Seat Lumbar Vertical Position Sensor Circuit	Seat position sensor, lumbar, up and down	It tells the memory seat where the seat is. Its voltage is too low or too high.
+B1861	Seat Lumbar Vertical Position Sensor Circuit Range/Performance	Seat position sensor, lumbar, up and down	It tells the memory seat where the seat is. The motor runs one way, but the signal goes the other way.
+B2355	Seat Front Vertical Position Sensor Circuit	Seat position sensor, front height	It tells the memory seat where the seat is. Its voltage is too low or too high.
+B2356	Seat Front Vertical Position Sensor Circuit Range/Performance	Seat position sensor, front height	It tells the memory seat where the seat is. The motor runs one way, but the signal goes the other way.
+B2365	Seat Rear Vertical Position Sensor Circuit	Seat position sensor, rear height	It tells the memory seat where the seat is. Its voltage is too low or too high.
+B2366	Seat Rear Vertical Position Sensor Circuit Range/Performance	Seat position sensor, rear height	It tells the memory seat where the seat is. The motor runs one way, but the signal goes the other way.
+B2375	Seat Assembly Horizontal Position Sensor Circuit	Seat position sensor, forward and back	It tells the memory seat where the seat is. Its voltage is too low or too high.
+B2376	Seat Assembly Horizontal Position Sensor Circuit Range/Performance	Seat position sensor, forward and back	It tells the memory seat where the seat is. The motor runs one way, but the signal goes the other way.
+B2455	Cellular Phone Microphone Circuit	Phone microphone	Its wire is open, or has voltage from somewhere else.
+B2462	Global Positioning System (GPS) Signal Error	GPS antenna of the navigation radio	The radio finds the antenna circuit open.
+B2470	Cellular Phone Antenna Circuit	Phone antenna of OnStar	The OnStar module does not find the antenna.
+B2476	Cellular Phone Select Service Switch	OnStar buttons	The voltage from the buttons is wrong.
+B2482	Cellular Phone Select Service Switch Range/Performance	OnStar buttons	A button was pressed, or stuck, for more than 15 seconds.
+B2483	Global Positioning System (GPS) Sensor Circuit Low	GPS antenna of OnStar	The OnStar module gets no GPS signal.
+B2484	Global Positioning System (GPS) Sensor Circuit Open	GPS antenna of OnStar	The OnStar module gets no GPS signal.
+B2556	Passenger Compartment Lamp Control Circuit Range/Performance	Dash dimmer	The voltage from the dimmer switch is too low or too high.
+B2575	Headlamp Control Circuit	HID headlight	The headlight did not light, or its controller counted 5 faults since the key was turned on.
+B2646	Ambient Light Sensor Circuit	Light sensor	It tells the climate control whether it is day or night. Its voltage is too low or too high.
+B2732	Trunk Release Switch Circuit Low	Trunk release switch	It tells the rear module to open the trunk. Its wire is open or shorted.
+B2757	Memory 1 Select Switch Circuit Low	Memory button 1	It has been on for more than 30 seconds without a break.
+B2762	Memory 2 Select Switch Circuit Low	Memory button 2	It has been on for more than 30 seconds without a break.
+B2767	Memory Set Switch Circuit Low	Memory set button	It has been on for more than 30 seconds without a break.
+B2772	Memory Exit or Off Switch Circuit Low	Memory exit button	It has been on for more than 30 seconds without a break.
+B3031	Security System Controller in Learn Mode	Learning new keys	The theft system is set to learn a key. This is not a fault of a part.
+B3055	No Transponder Modulation or No Transponder	Key chip	The theft system got no signal from the chip in the key.
+B3060	Unprogrammed Transponder Identification Code Received	Key chip	A key was used that this car has not learned.
+B3064	Door Key Lock Switch Circuit Low	Door key lock, lock switch	The switch has been closed for more than 30 seconds without a break.
+B3069	Door Key Unlock Switch Circuit Low	Door key lock, unlock switch	The switch has been closed for more than 30 seconds without a break.
+B3090	Content Theft System Sensor Signal Circuit Performance	Motion sensor of the alarm	It did not answer when the alarm was armed.
+B3142	Unlock Switch Circuit Low	Unlock switch, driver door	It has been closed for more than 30 seconds without a break.
+B3147	Right Front Unlock Switch Circuit Low	Unlock switch, passenger or rear door	It has been closed for more than 30 seconds without a break.
+B3152	Left Front Lock Switch Circuit Low	Lock switch, driver door	It has been closed for more than 30 seconds without a break.
+B3157	Right Front Lock Switch Circuit Low	Lock switch, passenger or rear door	It has been closed for more than 30 seconds without a break.
+B3172	Right Front Window Up Switch Circuit Low	Right front window switch, up	The switch on that door has been closed for more than 15 seconds without a break.
+B3177	Right Front Window Down Switch Circuit Low	Right front window switch, down	The switch on that door has been closed for more than 15 seconds without a break.
+B3182	Left Rear Window Up Switch Circuit Low	Left rear window switch, up	The switch on that door has been closed for more than 15 seconds without a break.
+B3187	Left Rear Window Down Switch Circuit Low	Left rear window switch, down	The switch on that door has been closed for more than 15 seconds without a break.
+B3192	Right Rear Window Up Switch Circuit Low	Right rear window switch, up	The switch on that door has been closed for more than 15 seconds without a break.
+B3197	Right Rear Window Down Switch Circuit Low	Right rear window switch, down	The switch on that door has been closed for more than 15 seconds without a break.
+B3282	Right Front Window Express Up or Down Circuit Low	Right front window switch, one touch	The switch on that door has been closed for more than 15 seconds without a break.
+B3287	Left Rear Window Express Up or Down Circuit Low	Left rear window switch, one touch	The switch on that door has been closed for more than 15 seconds without a break.
+B3292	Right Rear Window Express Up or Down Circuit Low	Right rear window switch, one touch	The switch on that door has been closed for more than 15 seconds without a break.
+B3377	Left Front Window Up Switch Circuit (Main Control) Low	Left front window switch, up	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3382	Left Front Window Down Switch Circuit (Main Control) Low	Left front window switch, down	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3387	Right Front Window Up Switch Circuit (Main Control) Low	Right front window switch, up	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3392	Right Front Window Down Switch Circuit (Main Control) Low	Right front window switch, down	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3397	Left Rear Window Up Switch Circuit (Main Control) Low	Left rear window switch, up	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3410	AHLD Front Axle Sensor Signal Circuit	Headlight leveling sensor, front	It tells the headlights how the front of the car sits. Its signal has a fault.
+B3420	AHLD Rear Axle Sensor Signal Circuit	Headlight leveling sensor, rear	It tells the headlights how the rear of the car sits. Its signal has a fault.
+B3452	Left Rear Window Down Switch Circuit (Main Control) Low	Left rear window switch, down	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3457	Right Rear Window Up Switch Circuit (Main Control) Low	Right rear window switch, up	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3462	Right Rear Window Down Switch Circuit (Main Control) Low	Right rear window switch, down	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3467	Left Front Window Express Up or Down Circuit (Main Control) Low	Left front window switch, one touch	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3472	Right Front Window Express Up or Down Circuit (Main Control) Low	Right front window switch, one touch	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3477	Left Rear Window Express Up or Down Circuit (Main Control) Low	Left rear window switch, one touch	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3482	Right Rear Window Express Up or Down Circuit (Main Control) Low	Right rear window switch, one touch	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3517	Left Rear Window Express Down Circuit (Main Control) Low	Left rear window switch, one touch down	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3522	Right Rear Window Express Down Circuit (Main Control) Low	Right rear window switch, one touch down	The switch on the driver door has been closed for more than 15 seconds without a break.
+B3527	Window Lockout Switch Circuit Low	Window lockout switch	It has been closed for more than 30 seconds without a break.
+B3832	Left Front Window Express Up System/Function Not Initialized	Left front window, one touch up	The window does not know its position.
+B3833	Right Front Window Express Up System/Function Not Initialized	Right front window, one touch up	The window does not know its position.
+B3903	Stoplamp Relay Circuit	Brake light relay	The brake computer feeds this relay. The voltage there is out of range.
+B3935	Transponder Authentication Error	Key chip	The car knows the key, but the chip gave the wrong answer.
+B3976	Unconfigured Transponder	Key chip	While learning keys: this key has not been set up as a master or valet key.
+C0035	Left Front Wheel Speed Sensor Circuit	Left front wheel speed sensor	The brake computer reads this wheel's speed from it. Its wires are open or shorted.
+C0036	Left Front Wheel Speed Sensor Circuit Range/Performance	Left front wheel speed sensor	The brake computer reads this wheel's speed from it. The speed it gives jumps around.
+C0037	Left Front Wheel Speed Sensor Circuit Low	Left front wheel speed sensor	The brake computer reads this wheel's speed from it. It says zero while the other wheels turn.
+C0040	Right Front Wheel Speed Sensor Circuit	Right front wheel speed sensor	The brake computer reads this wheel's speed from it. Its wires are open or shorted.
+C0041	Right Front Wheel Speed Sensor Circuit Range/Performance	Right front wheel speed sensor	The brake computer reads this wheel's speed from it. The speed it gives jumps around.
+C0042	Right Front Wheel Speed Sensor Circuit Low	Right front wheel speed sensor	The brake computer reads this wheel's speed from it. It says zero while the other wheels turn.
+C0045	Left Rear Wheel Speed Sensor Circuit	Left rear wheel speed sensor	The brake computer reads this wheel's speed from it. Its wires are open or shorted.
+C0046	Left Rear Wheel Speed Sensor Circuit Range/Performance	Left rear wheel speed sensor	The brake computer reads this wheel's speed from it. The speed it gives jumps around.
+C0047	Left Rear Wheel Speed Sensor Circuit Low	Left rear wheel speed sensor	The brake computer reads this wheel's speed from it. It says zero while the other wheels turn.
+C0050	Right Rear Wheel Speed Sensor Circuit	Right rear wheel speed sensor	The brake computer reads this wheel's speed from it. Its wires are open or shorted.
+C0051	Right Rear Wheel Speed Sensor Circuit Range/Performance	Right rear wheel speed sensor	The brake computer reads this wheel's speed from it. The speed it gives jumps around.
+C0052	Right Rear Wheel Speed Sensor Circuit Low	Right rear wheel speed sensor	The brake computer reads this wheel's speed from it. It says zero while the other wheels turn.
+C0113	Pump Motor Circuit High	ABS pump motor	It moves brake fluid between the brakes and the master cylinder. GM: it can't be replaced by itself.
+C0114	Pump Motor Circuit Open	ABS pump motor	It moves brake fluid between the brakes and the master cylinder. GM: it can't be replaced by itself.
+C0115	Pump Motor Performance	ABS pump motor	It moves brake fluid between the brakes and the master cylinder. GM: it can't be replaced by itself.
+C0121	Valve Relay Circuit	Relay in the brake computer	It feeds the brake valves and the pump. GM: it can't be replaced by itself.
+C0136	Base Brake System Pressure Circuit	Brake pressure sensor	The brake computer uses it for the ABS and for stability control.
+C0138	Base Brake System Pressure Circuit Low	Brake pressure sensor	The car slowed down, but the sensor saw no brake pressure.
+C0139	Base Brake System Pressure Circuit High	Brake pressure sensor	The brake computer uses it for stability control.
+C0163	Antilock Brake System (ABS)/Traction Control System (TCS) Brake Switch Sensor Circuit Low	Brake pedal position sensor	GM names an open wire, a sensor that needs its calibration, and the brake lamps and their grounds.
+C0164	Antilock Brake System (ABS)/Traction Control System (TCS) Brake Switch Sensor Circuit High	Brake pedal position sensor	It said that the pedal was pressed for two starts in a row.
+C0186	Lateral Accelerometer Circuit	Side g sensor	It measures the force to the side in a turn or a skid. It is one part with the yaw rate sensor.
+C0187	Lateral Accelerometer Circuit Range/Performance	Side g sensor	It measures the force to the side in a turn or a skid. It is one part with the yaw rate sensor.
+C0196	Yaw Rate Circuit	Yaw rate sensor	It tells the brake computer which way the car points in a turn or a skid. It is one part with the side g sensor.
+C0220	Left Front Antilock Brake System (ABS) Channel in Release Too Long	Left front ABS valve	The valve is inside the brake computer. GM also names a wheel speed sensor that drops out.
+C0221	Right Front Antilock Brake System (ABS) Channel in Release Too Long	Right front ABS valve	The valve is inside the brake computer. GM also names a wheel speed sensor that drops out.
+C0228	Left Rear Antilock Brake System (ABS) Channel in Release Too Long	Left rear ABS valve	The valve is inside the brake computer. GM also names a wheel speed sensor that drops out.
+C0229	Right Rear Antilock Brake System (ABS) Channel in Release Too Long	Right rear ABS valve	The valve is inside the brake computer. GM also names a wheel speed sensor that drops out.
+C0241	Powertrain Control Module (PCM) Indicated Requested Torque Malfunction	Wire to the engine computer	The brake computer asks for less power over it. The engine computer sees a fault there.
+C0242	Powertrain Control Module (PCM) Indicated TCS Malfunction	A code in the engine	GM: the brakes themselves have no fault here. Look at the codes of the engine.
+C0243	Engine Drag Control	Wire to the engine computer	The engine drag control wire is open, shorted or has a bad connection.
+C0244	Pulse Width Modulated (PWM) Delivered Torque	Wire from the engine computer	The delivered torque signal does not arrive, or it is out of its range.
+C0252	Vehicle Stability Enhancement System (VSES) Sensors Uncorrelated	The stability sensors	They do not agree with each other. GM names the steering alignment, a wire, the side g sensor or the brake computer.
+C0253	Centering Error	Steering straight ahead	The brake computer could not find out where straight ahead is. GM: check the alignment, the car should not pull to one side on a straight, level road.
+C0254	Steering Sensor and/or Lateral Accelerometer Bias	Steering straight ahead	Straight ahead has moved since the brake computer found it. GM: check the alignment, the car should not pull to one side on a straight, level road.
+C0267	Low Brake Fluid Indicated	Brake fluid level	The brake fluid is low. GM: look at the level in the master cylinder reservoir.
+C0278	Brake Pedal Position Sensor Not Calibrated	Brake pedal position sensor	It was never calibrated, or the last calibration did not work.
+C0281	Dynamic Rear Proportioning (DRP) Performance	Another brake code	GM: this one only says that there is another code in the brake computer.
+C0282	Brake Pedal Position Sensor Circuit Range/Performance	Brake pedal position sensor	The brake computer reads from it how far the pedal is down. Its signal jumps.
+C0283	Brake Pedal Position Sensor Circuit Low	Brake pedal position sensor	The brake computer reads from it how far the pedal is down.
+C0284	Brake Pedal Position Sensor Circuit High	Brake pedal position sensor	The brake computer reads from it how far the pedal is down.
+C0450	Steering Assist Control Actuator Circuit	Power steering valve	It changes the steering effort with the speed. The valve or its wires are open or shorted.
+C0460	Steering Position Sensor	Steering position sensor	It tells the brake computer where the steering wheel is and which way it turns.
+C0461	Steering Position Sensor Range/Performance	Steering position sensor	It tells the brake computer where the steering wheel is and which way it turns.
+C0550	Electronic Control Unit (ECU) Performance	Brake computer (EBCM)	GM names two causes: an open ground at the brake computer, or a fault inside it.
+C0551	Option Configuration Error	Brake computer (EBCM)	GM: the brake computer in the car is the wrong one, or it has the wrong software.
+C0561	System Disabled Information Stored	A code in another computer	GM: the brakes themselves have no fault here. Look at the codes of the engine and the other modules.
+C0565	Vehicle Identification Number (VIN) Information Error	Brake computer (EBCM)	GM: the brake computer in the car is the wrong one, or it has the wrong software.
+C0750	Left Front Low Tire Pressure Sensor	Left front tire sensor	The sensor has not sent anything for 10 minutes.
+C0755	Right Front Low Tire Pressure Sensor	Right front tire sensor	The sensor has not sent anything for 10 minutes.
+C0760	Left Rear Low Tire Pressure Sensor	Left rear tire sensor	The sensor has not sent anything for 10 minutes.
+C0765	Right Rear Low Tire Pressure Sensor	Right rear tire sensor	The sensor has not sent anything for 10 minutes.
+C0820	Device Ground Circuit	Brake computer (EBCM)	There is voltage on its case. GM names a short in the pump motor, or a supply wire that touches the case.
+C0870	Device Voltage Reference Output 1 Circuit	Supply of the stability sensors	The brake pressure, steering and yaw rate sensors get the wrong voltage.
+C0880	Device Voltage Reference Output 2 Circuit	Supply of the pedal sensor	The brake pedal position sensor gets the wrong voltage.
+C0899	Device Voltage Low	Low voltage	GM names the charging system, a weak battery, something that draws too much, or a bad ground.
+C0900	Device Voltage High	High voltage	It was over 17 volts. GM names overcharging.
+P0008	Engine Position System Performance Bank 1	Camshaft timing, bank 1	The camshafts do not line up with the crankshaft.
+P0009	Engine Position System Performance Bank 2	Camshaft timing, bank 2	The camshafts do not line up with the crankshaft.
+P0010	Intake Camshaft Position (CMP) Actuator Solenoid Control Circuit Bank 1	Camshaft adjuster valve, intake, bank 1	It moves the intake camshaft. Its wire has a fault.
+P0011	Intake Camshaft Position (CMP) System Performance Bank 1	Camshaft adjuster, intake, bank 1	The camshaft is not where the engine computer wants it.
+P0013	Exhaust Camshaft Position (CMP) Actuator Solenoid Control Circuit Bank 1	Camshaft adjuster valve, exhaust, bank 1	It moves the exhaust camshaft. Its wire has a fault.
+P0014	Exhaust Camshaft Position (CMP) System Performance Bank 1	Camshaft adjuster, exhaust, bank 1	The camshaft is not where the engine computer wants it.
+P0016	Crankshaft Position (CKP) Camshaft Position (CMP) Correlation	Camshaft timing	The camshaft does not line up with the crankshaft. It is off by about one tooth of the timing gear.
+P0017	Crankshaft Position (CKP)/Exhaust Camshaft Position (CMP) Correlation Bank 1	Exhaust camshaft timing, bank 1	The camshaft does not line up with the crankshaft.
+P0018	Crankshaft Position (CKP)/Intake Camshaft Position (CMP) Correlation Bank 2	Intake camshaft timing, bank 2	The camshaft does not line up with the crankshaft.
+P0019	Crankshaft Position (CKP)/Exhaust Camshaft Position (CMP) Correlation Bank 2	Exhaust camshaft timing, bank 2	The camshaft does not line up with the crankshaft.
+P0020	Intake Camshaft Position (CMP) Actuator Solenoid Control Circuit Bank 2	Camshaft adjuster valve, intake, bank 2	It moves the intake camshaft. Its wire has a fault.
+P0021	Intake Camshaft Position (CMP) System Performance Bank 2	Camshaft adjuster, intake, bank 2	The camshaft is not where the engine computer wants it.
+P0023	Exhaust Camshaft Position (CMP) Actuator Solenoid Control Circuit Bank 2	Camshaft adjuster valve, exhaust, bank 2	It moves the exhaust camshaft. Its wire has a fault.
+P0024	Exhaust Camshaft Position (CMP) System Performance Bank 2	Camshaft adjuster, exhaust, bank 2	The camshaft is not where the engine computer wants it.
+P0030	HO2S Heater Control Circuit Bank 1 Sensor 1	Oxygen sensor, driver side, before the converter	It has a heater so that it works soon after the start. The wire of the heater has a fault.
+P0031	HO2S Heater Control Circuit Low Voltage Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	It has a heater so that it works soon after the start. The voltage on the heater wire is too low.
+P0032	HO2S Heater Control Circuit High Voltage Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	It has a heater so that it works soon after the start. The voltage on the heater wire is too high.
+P0036	HO2S Heater Control Circuit Bank 1 Sensor 2	Oxygen sensor, driver side, after the converter	It has a heater so that it works soon after the start. The wire of the heater has a fault.
+P0037	HO2S Heater Control Circuit Low Voltage Bank 1 Sensor 2	Oxygen sensor, bank 1, sensor 2	It has a heater so that it works soon after the start. The voltage on the heater wire is too low.
+P0038	HO2S Heater Control Circuit High Voltage Bank 1 Sensor 2	Oxygen sensor, bank 1, sensor 2	It has a heater so that it works soon after the start. The voltage on the heater wire is too high.
+P0050	HO2S Heater Control Circuit Bank 2 Sensor 1	Oxygen sensor, passenger side, before the converter	It has a heater so that it works soon after the start. The wire of the heater has a fault.
+P0051	HO2S Heater Control Circuit Low Voltage Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	It has a heater so that it works soon after the start. The voltage on the heater wire is too low.
+P0052	HO2S Heater Control Circuit High Voltage Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	It has a heater so that it works soon after the start. The voltage on the heater wire is too high.
+P0053	HO2S Internal Heater Resistance Bank 1 Sensor 1	Oxygen sensor, driver side, before the converter	It has a heater so that it works soon after the start. The resistance of the heater is wrong.
+P0054	HO2S Heater Resistance Bank 1 Sensor 2	Oxygen sensor, driver side, after the converter	It has a heater so that it works soon after the start. The resistance of the heater is wrong.
+P0056	HO2S Heater Control Circuit Bank 2 Sensor 2	Oxygen sensor, passenger side, after the converter	It has a heater so that it works soon after the start. The wire of the heater has a fault.
+P0057	HO2S Heater Control Circuit Low Voltage Bank 2 Sensor 2	Oxygen sensor, bank 2, sensor 2	It has a heater so that it works soon after the start. The voltage on the heater wire is too low.
+P0058	HO2S Heater Control Circuit High Voltage Bank 2 Sensor 2	Oxygen sensor, bank 2, sensor 2	It has a heater so that it works soon after the start. The voltage on the heater wire is too high.
+P0059	HO2S Internal Heater Resistance Bank 2 Sensor 1	Oxygen sensor, passenger side, before the converter	It has a heater so that it works soon after the start. The resistance of the heater is wrong.
+P0060	HO2S Heater Resistance Bank 2 Sensor 2	Oxygen sensor, passenger side, after the converter	It has a heater so that it works soon after the start. The resistance of the heater is wrong.
+P0068	Throttle Body Airflow Performance	Throttle and air	The throttle position does not match the air the engine takes in. The engine can go into reduced power.
+P0101	Mass Air Flow (MAF) Sensor Performance	Air flow sensor (MAF)	It measures the air going into the engine. It does not match what the other sensors say.
+P0102	Mass Air Flow (MAF) Sensor Circuit Low Frequency	Air flow sensor (MAF)	It measures the air going into the engine. Its signal is too low.
+P0103	Mass Air Flow (MAF) Sensor Circuit High Frequency	Air flow sensor (MAF)	It measures the air going into the engine. Its signal is too high.
+P0106	Manifold Absolute Pressure (MAP) Sensor Performance	Intake pressure sensor (MAP)	It measures the pressure in the intake manifold. It does not match what the other sensors say.
+P0107	Manifold Absolute Pressure (MAP) Sensor Circuit Low Voltage	Intake pressure sensor (MAP)	It measures the pressure in the intake manifold. Its signal is too low.
+P0108	Manifold Absolute Pressure (MAP) Sensor Circuit High Voltage	Intake pressure sensor (MAP)	It measures the pressure in the intake manifold. Its signal is too high.
+P0111	Intake Air Temperature (IAT) Sensor Performance	Intake air temperature sensor	It measures how warm the air going into the engine is. Its reading does not make sense.
+P0112	Intake Air Temperature (IAT) Sensor Circuit Low Voltage	Intake air temperature sensor	It measures how warm the air going into the engine is. It says far too hot.
+P0113	Intake Air Temperature (IAT) Sensor Circuit High Voltage	Intake air temperature sensor	It measures how warm the air going into the engine is. It says far too cold.
+P0115	Engine Coolant Temperature (ECT) Sensor Circuit	Coolant temperature sensor	The coolant temperature signal has a fault.
+P0116	Engine Coolant Temperature (ECT) Sensor Performance	Coolant temperature sensor	It measures how warm the engine is. When the key was turned on it said much warmer than the air going into the engine.
+P0117	Engine Coolant Temperature (ECT) Sensor Circuit Low Voltage	Coolant temperature sensor	It measures how warm the engine is. It says far too hot.
+P0118	Engine Coolant Temperature (ECT) Sensor Circuit High Voltage	Coolant temperature sensor	It measures how warm the engine is. It says far too cold.
+P0119	Engine Coolant Temperature (ECT) Sensor Circuit Intermittent	Coolant temperature sensor	It measures how warm the engine is. Its signal comes and goes.
+P0120	Throttle Position (TP) Sensor 1 Circuit	Throttle position sensor 1	It tells the engine computer how far the throttle is open. Its signal is too low or too high.
+P0121	Throttle Position (TP) Sensor 1 Performance	Throttle position sensor 1	It tells the engine computer how far the throttle is open. It does not match the air the engine takes in.
+P0122	Throttle Position (TP) Sensor 1 Circuit Low Voltage	Throttle position sensor 1	It tells the engine computer how far the throttle is open. Its signal is too low.
+P0123	Throttle Position (TP) Sensor 1 Circuit High Voltage	Throttle position sensor 1	It tells the engine computer how far the throttle is open. Its signal is too high.
+P0125	Engine Coolant Temperature (ECT) Insufficient for Closed Loop Fuel Control	Coolant temperature	The engine did not get warm enough for the oxygen sensors to take over.
+P0128	Engine Coolant Temperature (ECT) Below Thermostat Regulating Temperature	Coolant temperature	The engine did not warm up as it should. GM tests the thermostat with this code.
+P0130	HO2S Circuit Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	Its wires have a fault.
+P0131	HO2S Circuit Low Voltage Bank 1 Sensor 1	Oxygen sensor, driver side, before the converter	Its voltage stays too low.
+P0132	HO2S Circuit High Voltage Bank 1 Sensor 1	Oxygen sensor, driver side, before the converter	Its voltage stays too high.
+P0133	HO2S Slow Response Bank 1 Sensor 1	Oxygen sensor, driver side, before the converter	It answers too slowly when the mixture changes.
+P0134	HO2S Circuit Insufficient Activity Bank 1 Sensor 1	Oxygen sensor, driver side, before the converter	Its voltage hardly moves, as if it does not work.
+P0135	HO2S Heater Performance Bank 1 Sensor 1	Oxygen sensor, driver side, before the converter	It has a heater so that it works soon after the start. The heater draws too much or too little current.
+P0136	DTC P0136 (GM, 2004)	Oxygen sensor, driver side, after the converter	Its voltage does not go as low or as high as it should.
+P0137	HO2S Circuit Low Voltage Bank 1 Sensor 2	Oxygen sensor, driver side, after the converter	Its voltage stays too low.
+P0138	HO2S Circuit High Voltage Bank 1 Sensor 2	Oxygen sensor, driver side, after the converter	Its voltage stays too high.
+P0140	HO2S Circuit Insufficient Activity Bank 1 Sensor 2	Oxygen sensor, driver side, after the converter	Its voltage hardly moves, as if it does not work.
+P0141	HO2S Heater Performance Bank 1 Sensor 2	Oxygen sensor, driver side, after the converter	It has a heater so that it works soon after the start. The heater draws too much or too little current.
+P0150	HO2S Circuit Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	Its wires have a fault.
+P0151	HO2S Circuit Low Voltage Bank 2 Sensor 1	Oxygen sensor, passenger side, before the converter	Its voltage stays too low.
+P0152	HO2S Circuit High Voltage Bank 2 Sensor 1	Oxygen sensor, passenger side, before the converter	Its voltage stays too high.
+P0153	HO2S Slow Response Bank 2 Sensor 1	Oxygen sensor, passenger side, before the converter	It answers too slowly when the mixture changes.
+P0154	HO2S Circuit Insufficient Activity Bank 2 Sensor 1	Oxygen sensor, passenger side, before the converter	Its voltage hardly moves, as if it does not work.
+P0155	HO2S Heater Performance Bank 2 Sensor 1	Oxygen sensor, passenger side, before the converter	It has a heater so that it works soon after the start. The heater draws too much or too little current.
+P0156	DTC P0156 (GM, 2004)	Oxygen sensor, passenger side, after the converter	Its voltage does not go as low or as high as it should.
+P0157	HO2S Circuit Low Voltage Bank 2 Sensor 2	Oxygen sensor, passenger side, after the converter	Its voltage stays too low.
+P0158	HO2S Circuit High Voltage Bank 2 Sensor 2	Oxygen sensor, passenger side, after the converter	Its voltage stays too high.
+P0160	HO2S Insufficient Activity Bank 2 Sensor 2	Oxygen sensor, passenger side, after the converter	Its voltage hardly moves, as if it does not work.
+P0161	HO2S Heater Performance Bank 2 Sensor 2	Oxygen sensor, passenger side, after the converter	It has a heater so that it works soon after the start. The heater draws too much or too little current.
+P0171	Fuel Trim System Lean Bank 1	Mixture too lean, driver side	Too much air for the fuel. The engine computer has to add too much fuel.
+P0172	Fuel Trim System Rich Bank 1	Mixture too rich, driver side	Too much fuel for the air. The engine computer has to take away too much fuel.
+P0174	Fuel Trim System Lean Bank 2	Mixture too lean, passenger side	Too much air for the fuel. The engine computer has to add too much fuel.
+P0175	Fuel Trim System Rich Bank 2	Mixture too rich, passenger side	Too much fuel for the air. The engine computer has to take away too much fuel.
+P0200	Injector Control Circuit (GM, 2005)	Fuel injectors	The voltage on the wire of an injector is wrong.
+P0201	Injector 1 Control Circuit	Fuel injector, cylinder 1	The voltage on its wire is wrong.
+P0202	Injector 2 Control Circuit	Fuel injector, cylinder 2	The voltage on its wire is wrong.
+P0203	Injector 3 Control Circuit	Fuel injector, cylinder 3	The voltage on its wire is wrong.
+P0204	Injector 4 Control Circuit	Fuel injector, cylinder 4	The voltage on its wire is wrong.
+P0205	Injector 5 Control Circuit	Fuel injector, cylinder 5	The voltage on its wire is wrong.
+P0206	Injector 6 Control Circuit	Fuel injector, cylinder 6	The voltage on its wire is wrong.
+P0207	Injector 7 Control Circuit	Fuel injector, cylinder 7	The voltage on its wire is wrong.
+P0208	Injector 8 Control Circuit	Fuel injector, cylinder 8	The voltage on its wire is wrong.
+P0218	Transmission Fluid Overtemperature	Transmission temperature	The transmission fluid is too hot.
+P0220	Throttle Position (TP) Sensor 2 Circuit	Throttle position sensor 2	It tells the engine computer how far the throttle is open. Its signal is too low or too high.
+P0221	Throttle Position (TP) Sensor 2 Performance	Throttle position sensor 2	It tells the engine computer how far the throttle is open. It does not match the other values.
+P0222	Throttle Position (TP) Sensor 2 Circuit Low Voltage	Throttle position sensor 2	It tells the engine computer how far the throttle is open. Its signal is too low.
+P0223	Throttle Position (TP) Sensor 2 Circuit High Voltage	Throttle position sensor 2	It tells the engine computer how far the throttle is open. Its signal is too high.
+P0230	Fuel Pump Relay Control Circuit	Fuel pump relay	It turns the fuel pump on. Its control wire has a fault.
+P0261	Injector 1 Control Circuit Low Voltage	Fuel injector, cylinder 1	The voltage on its wire is too low.
+P0262	Injector 1 Control Circuit High Voltage	Fuel injector, cylinder 1	The voltage on its wire is too high.
+P0264	Injector 2 Control Circuit Low Voltage	Fuel injector, cylinder 2	The voltage on its wire is too low.
+P0265	Injector 2 Control Circuit High Voltage	Fuel injector, cylinder 2	The voltage on its wire is too high.
+P0267	Injector 3 Control Circuit Low Voltage	Fuel injector, cylinder 3	The voltage on its wire is too low.
+P0268	Injector 3 Control Circuit High Voltage	Fuel injector, cylinder 3	The voltage on its wire is too high.
+P0270	Injector 4 Control Circuit Low Voltage	Fuel injector, cylinder 4	The voltage on its wire is too low.
+P0271	Injector 4 Control Circuit High Voltage	Fuel injector, cylinder 4	The voltage on its wire is too high.
+P0273	Injector 5 Control Circuit Low Voltage	Fuel injector, cylinder 5	The voltage on its wire is too low.
+P0274	Injector 5 Control Circuit High Voltage	Fuel injector, cylinder 5	The voltage on its wire is too high.
+P0276	Injector 6 Control Circuit Low Voltage	Fuel injector, cylinder 6	The voltage on its wire is too low.
+P0277	Injector 6 Control Circuit High Voltage	Fuel injector, cylinder 6	The voltage on its wire is too high.
+P0300	Engine Misfire Detected	Misfire	One or more cylinders do not burn right. A flashing check engine light means it can overheat the catalytic converter.
+P0301	Cylinder 1 Misfire Detected	Misfire, cylinder 1	This cylinder does not burn right.
+P0302	Cylinder 2 Misfire Detected	Misfire, cylinder 2	This cylinder does not burn right.
+P0303	Cylinder 3 Misfire Detected	Misfire, cylinder 3	This cylinder does not burn right.
+P0304	Cylinder 4 Misfire Detected	Misfire, cylinder 4	This cylinder does not burn right.
+P0305	Cylinder 5 Misfire Detected	Misfire, cylinder 5	This cylinder does not burn right.
+P0306	Cylinder 6 Misfire Detected	Misfire, cylinder 6	This cylinder does not burn right.
+P0307	Cylinder 7 Misfire Detected	Misfire, cylinder 7	This cylinder does not burn right.
+P0308	Cylinder 8 Misfire Detected	Misfire, cylinder 8	This cylinder does not burn right.
+P0315	Crankshaft Position (CKP) System Variation Not Learned	Crankshaft learn	The engine computer has not learned the small differences of the crankshaft sensor. It needs that to find misfires.
+P0318	Rough Road Sensor Circuit	Rough road sensor	Its wires have a fault.
+P0324	Knock Sensor (KS) Module Performance	Knock sensors	They listen for engine knock. The part of the engine computer that reads them has a fault.
+P0325	Knock Sensor (KS) Circuit Bank 1	Knock sensor, driver side	It listens for engine knock. Its wires are open, or shorted together.
+P0326	Knock Sensor (KS) Performance	Knock sensors	They hear knock, and the engine computer has pulled back more timing than it should.
+P0327	Knock Sensor (KS) Circuit Low Voltage Bank 1	Knock sensor, driver side	It listens for engine knock. Its wires are shorted to ground or to voltage.
+P0328	Knock Sensor (KS) Circuit High Voltage Bank 1	Knock sensor, driver side	It listens for engine knock. Its wires are shorted to ground or to voltage.
+P0330	Knock Sensor (KS) Circuit Bank 2	Knock sensor, passenger side	It listens for engine knock. Its wires are open, or shorted together.
+P0332	Knock Sensor (KS) Circuit Low Voltage Bank 2	Knock sensor, passenger side	It listens for engine knock. Its wires are shorted to ground or to voltage.
+P0333	Knock Sensor (KS) Circuit High Voltage Bank 2	Knock sensor, passenger side	It listens for engine knock. Its wires are shorted to ground or to voltage.
+P0335	Crankshaft Position (CKP) Sensor Circuit	Crankshaft sensor	It tells the engine computer where the crankshaft is and how fast it turns. It gives no signal.
+P0336	Crankshaft Position (CKP) Sensor Performance	Crankshaft sensor	It tells the engine computer where the crankshaft is and how fast it turns. Its signal has too few or too many pulses.
+P0338	Crankshaft Position (CKP) Sensor Circuit High Duty Cycle	Crankshaft sensor	It tells the engine computer where the crankshaft is and how fast it turns. Its signal is too high.
+P0340	Camshaft Position (CMP) Sensor Circuit	Camshaft sensor	It tells the engine computer where the camshaft is. It gives no signal.
+P0341	Camshaft Position (CMP) Sensor Performance	Camshaft sensor	It tells the engine computer where the camshaft is. Its signal has too few or too many pulses.
+P0342	Intake Camshaft Position (CMP) Sensor Circuit Low Voltage Bank 1	Camshaft sensor	It tells the engine computer where the camshaft is. Its signal is too low.
+P0343	Intake Camshaft Position (CMP) Sensor Circuit High Voltage Bank 1	Camshaft sensor	It tells the engine computer where the camshaft is. Its signal is too high.
+P0346	Intake Camshaft Position (CMP) Sensor Performance Bank 2	Intake camshaft sensor, bank 2	It tells the engine computer where the camshaft is. Its signal is not right.
+P0347	Intake Camshaft Position (CMP) Sensor Circuit Low Voltage Bank 2	Intake camshaft sensor, bank 2	It tells the engine computer where the camshaft is. Its signal is too low.
+P0348	Intake Camshaft Position (CMP) Sensor Circuit High Voltage Bank 2	Intake camshaft sensor, bank 2	It tells the engine computer where the camshaft is. Its signal is too high.
+P0351	Ignition Coil 1 Control Circuit	Ignition coil, cylinder 1	It makes the spark for this cylinder. Its control wire is open or shorted.
+P0352	Ignition Coil 2 Control Circuit	Ignition coil, cylinder 2	It makes the spark for this cylinder. Its control wire is open or shorted.
+P0353	Ignition Coil 3 Control Circuit	Ignition coil, cylinder 3	It makes the spark for this cylinder. Its control wire is open or shorted.
+P0354	Ignition Coil 4 Control Circuit	Ignition coil, cylinder 4	It makes the spark for this cylinder. Its control wire is open or shorted.
+P0355	Ignition Coil 5 Control Circuit	Ignition coil, cylinder 5	It makes the spark for this cylinder. Its control wire is open or shorted.
+P0356	Ignition Coil 6 Control Circuit	Ignition coil, cylinder 6	It makes the spark for this cylinder. Its control wire is open or shorted.
+P0357	Ignition Coil 7 Control Circuit	Ignition coil, cylinder 7	It makes the spark for this cylinder. Its control wire is open or shorted.
+P0358	Ignition Coil 8 Control Circuit	Ignition coil, cylinder 8	It makes the spark for this cylinder. Its control wire is open or shorted.
+P0366	Exhaust Camshaft Position (CMP) Sensor Performance Bank 1	Exhaust camshaft sensor, bank 1	It tells the engine computer where the camshaft is. Its signal is not right.
+P0367	Exhaust Camshaft Position (CMP) Sensor Circuit Low Voltage Bank 1	Exhaust camshaft sensor, bank 1	It tells the engine computer where the camshaft is. Its signal is too low.
+P0368	Exhaust Camshaft Position (CMP) Sensor Circuit High Voltage Bank 1	Exhaust camshaft sensor, bank 1	It tells the engine computer where the camshaft is. Its signal is too high.
+P0391	Exhaust Camshaft Position (CMP) Sensor Performance Bank 2	Exhaust camshaft sensor, bank 2	It tells the engine computer where the camshaft is. Its signal is not right.
+P0392	Exhaust Camshaft Position (CMP) Sensor Circuit Low Voltage Bank 2	Exhaust camshaft sensor, bank 2	It tells the engine computer where the camshaft is. Its signal is too low.
+P0393	Exhaust Camshaft Position (CMP) Sensor Circuit High Voltage Bank 2	Exhaust camshaft sensor, bank 2	It tells the engine computer where the camshaft is. Its signal is too high.
+P0420	Catalyst System Low Efficiency Bank 1	Catalytic converter, driver side	It cleans the exhaust. It no longer does that well enough.
+P0430	Catalyst System Low Efficiency Bank 2	Catalytic converter, passenger side	It cleans the exhaust. It no longer does that well enough.
+P0442	Evaporative Emission (EVAP) System Small Leak Detected	Small fuel vapor leak	The fuel vapor system keeps gas fumes from getting out. It has a small leak. Check the gas cap first.
+P0443	Evaporative Emission (EVAP) Purge Solenoid Control Circuit	Fuel vapor purge valve	It lets fuel vapor into the engine. Its wire has a fault.
+P0446	Evaporative Emission (EVAP) Vent System Performance	Fuel vapor vent	The vent path is blocked or restricted.
+P0449	Evaporative Emission (EVAP) Vent Solenoid Control Circuit	Fuel vapor vent valve	It opens the fuel vapor system to the outside air. Its wire has a fault.
+P0451	Fuel Tank Pressure (FTP) Sensor Performance	Fuel tank pressure sensor	It measures the pressure in the fuel vapor system. It does not come back to zero as it should.
+P0452	Fuel Tank Pressure (FTP) Sensor Circuit Low Voltage	Fuel tank pressure sensor	It measures the pressure in the fuel vapor system. Its signal is too low.
+P0453	Fuel Tank Pressure (FTP) Sensor Circuit High Voltage	Fuel tank pressure sensor	It measures the pressure in the fuel vapor system. Its signal is too high.
+P0454	Fuel Tank Pressure (FTP) Sensor Circuit Intermittent	Fuel tank pressure sensor	It measures the pressure in the fuel vapor system. Its signal jumped during the leak test.
+P0455	Evaporative Emission (EVAP) System Large Leak Detected	Large fuel vapor leak	The fuel vapor system keeps gas fumes from getting out. It has a large leak, or it holds no vacuum. Check the gas cap first.
+P0458	Evaporative Emission (EVAP) Purge Solenoid Control Circuit Low Voltage	Fuel vapor purge valve	It lets fuel vapor into the engine. The voltage on its wire is too low.
+P0459	Evaporative Emission (EVAP) Purge Solenoid Control Circuit High Voltage	Fuel vapor purge valve	It lets fuel vapor into the engine. The voltage on its wire is too high.
+P0461	Fuel Level Sensor Performance	Fuel level sensor	It tells how much gas is in the tank. Its reading does not change as it should.
+P0462	Fuel Level Sensor Circuit Low Voltage	Fuel level sensor	It tells how much gas is in the tank. Its signal is too low.
+P0463	Fuel Level Sensor Circuit High Voltage	Fuel level sensor	It tells how much gas is in the tank. Its signal is too high.
+P0464	Fuel Level Sensor Circuit Intermittent	Fuel level sensor	It tells how much gas is in the tank. Its reading changed while the engine was off.
+P0480	Cooling Fan Relay 1 Control Circuit	Cooling fan relay, low speed	Its control wire is open.
+P0481	Cooling Fan Relay 2 Control Circuit	Cooling fan relay, high speed	Its control wire is open.
+P0496	Evaporative Emission (EVAP) System Flow During Non-Purge	Fuel vapor flow	The engine pulls on the fuel vapor system while the purge valve should be closed.
+P0498	Evaporative Emission (EVAP) Vent Solenoid Control Circuit Low Voltage	Fuel vapor vent valve	It opens the fuel vapor system to the outside air. The voltage on its wire is too low.
+P0499	Evaporative Emission (EVAP) Vent Solenoid Control Circuit High Voltage	Fuel vapor vent valve	It opens the fuel vapor system to the outside air. The voltage on its wire is too high.
+P0500	Vehicle Speed Sensor (VSS) Circuit	Vehicle speed sensor	It sits on the transmission and tells how fast the car goes. Its wires have a fault.
+P0502	Vehicle Speed Sensor (VSS) Circuit Low Voltage	Vehicle speed sensor	It sits on the transmission and tells how fast the car goes. The engine computer saw no speed.
+P0503	Vehicle Speed Sensor (VSS) Circuit Intermittent	Vehicle speed sensor	It sits on the transmission and tells how fast the car goes. Its signal comes and goes.
+P0506	Idle Speed Low	Idle too low	The engine idles about 150 rpm lower than it should.
+P0507	Idle Speed High	Idle too high	The engine idles higher than it should.
+P050A	Cold Start Idle Air Control (IAC) System Performance	Cold start idle	The idle after a cold start is not what the engine computer wants.
+P0521	Engine Oil Pressure (EOP) Sensor Performance	Oil pressure sensor	It measures the oil pressure. Its reading does not make sense.
+P0522	Engine Oil Pressure (EOP) Sensor Circuit Low Voltage	Oil pressure sensor	It measures the oil pressure. Its signal is too low.
+P0523	Engine Oil Pressure (EOP) Sensor Circuit High Voltage	Oil pressure sensor	It measures the oil pressure. Its signal is too high.
+P0530	Air Conditioning (A/C) Refrigerant Pressure Sensor Circuit	A/C pressure sensor	It measures the pressure of the refrigerant. Its signal is too low or too high.
+P0532	Air Conditioning (A/C) Refrigerant Pressure Sensor Circuit Low Voltage	A/C pressure sensor	It measures the pressure of the refrigerant. Its signal is too low.
+P0533	Air Conditioning (A/C) Refrigerant Pressure Sensor Circuit High Voltage	A/C pressure sensor	It measures the pressure of the refrigerant. Its signal is too high.
+P0560	System Voltage	Voltage of the engine computer	The voltage at the engine computer was too low or too high for 30 seconds.
+P0562	System Voltage Low	Low voltage	The voltage of the car was under 10 volts for 5 seconds.
+P0563	System Voltage High	High voltage	The voltage of the car was over 16 volts.
+P0564	Cruise Control Multi-Function Switch Circuit	Cruise control buttons	The voltage from the buttons is wrong.
+P0567	Cruise Control Resume Switch Circuit	Cruise control, resume button	It was on for more than 90 seconds.
+P0568	Cruise Control Set Switch Circuit	Cruise control, set button	It was on for more than 90 seconds.
+P0571	Cruise Control Brake Switch Circuit	Brake pedal signal	The engine computer gets it from the brake computer in two ways, and they did not match.
+P0572	Brake Switch Circuit 1 Low Voltage	Brake pedal signal	The brake computer sends it to the engine computer. There is voltage on the wire when there should be none.
+P0573	Cruise Control Brake Switch Circuit High Voltage	Brake pedal signal	The brake computer sends it to the engine computer. There is no voltage on the wire when there should be.
+P0581	Cruise Control Multi-Function Switch Circuit High Voltage	Cruise control buttons	The voltage from the buttons is too high.
+P0601	Control Module Read Only Memory (ROM)	Engine computer	The engine computer found this fault inside itself: its program memory.
+P0602	Control Module Not Programmed	Engine computer	It has not been programmed.
+P0603	Control Module Long Term Memory Reset	Engine computer	The engine computer found this fault inside itself: its long term memory was reset.
+P0604	Control Module Random Access Memory (RAM)	Engine computer	The engine computer found this fault inside itself: its working memory.
+P0605	Control Module Programming Read Only Memory (GM, 2004)	Engine computer	It found a fault in its program memory, or it is not programmed.
+P0606	Control Module Internal Performance	Engine computer	The engine computer found this fault inside itself: it does not work as it should.
+P0607	Control Module Performance	Engine computer	The engine computer found this fault inside itself: it does not work as it should.
+P0608	Vehicle Speed Output Circuit	Speed signal of the engine computer	Other computers get the speed over this wire. The wire has a fault.
+P060D	Control Module Accelerator Pedal Position (APP) System Performance	Engine computer	The engine computer found this fault inside itself: the part that reads the gas pedal.
+P0615	Starter Relay Control Circuit	Starter relay	It turns the starter on. The voltage on its control wire is wrong.
+P0616	Starter Relay Control Circuit Low Voltage	Starter relay	It turns the starter on. The voltage on its control wire is wrong.
+P0617	Starter Relay Control Circuit High Voltage	Starter relay	It turns the starter on. The voltage on its control wire is wrong.
+P0621	Generator L-Terminal Circuit	Alternator, turn on wire	The engine computer turns the alternator on over this wire. The voltage on it is wrong.
+P0622	Generator F-Terminal Circuit	Alternator, field wire	The engine computer sees on this wire how hard the alternator works. Its signal is out of range.
+P0625	Generator F-Terminal Circuit Low Voltage	Alternator, field wire	The engine computer sees on this wire how hard the alternator works. Its signal is too low.
+P0626	Generator F-Terminal Circuit High Voltage	Alternator, field wire	The engine computer sees on this wire how hard the alternator works. Its signal is too high.
+P0627	Fuel Pump Relay Control Circuit	Fuel pump relay	It turns the fuel pump on. Its control wire has a fault.
+P0628	Fuel Pump Relay Control Circuit Low Voltage	Fuel pump relay	It turns the fuel pump on. The voltage on its control wire is too low.
+P0629	Fuel Pump Relay Control Circuit High Voltage	Fuel pump relay	It turns the fuel pump on. The voltage on its control wire is too high.
+P062F	Control Module EEPROM Error	Engine computer	The engine computer found this fault inside itself: the memory that keeps its data.
+P0638	Throttle Actuator Control (TAC) Command Performance	Throttle	The throttle does not go where the engine computer sends it.
+P0641	5-Volt Reference 1 Circuit	5 volt supply 1	It feeds several sensors of the engine. Its voltage is wrong, so other sensor codes can come with it.
+P0645	Air Conditioning (A/C) Clutch Relay Control Circuit	A/C compressor relay	It turns the A/C compressor on. Its control wire is open.
+P0646	Air Conditioning (A/C) Clutch Relay Control Circuit Low Voltage	A/C compressor relay	It turns the A/C compressor on. Its control wire is shorted to ground.
+P0647	Air Conditioning (A/C) Clutch Relay Control Circuit High Voltage	A/C compressor relay	It turns the A/C compressor on. Its control wire is shorted to voltage.
+P0650	Malfunction Indicator Lamp (MIL) Control Circuit	Check engine light	The engine computer turns it on over a wire. The wire has a fault.
+P0651	5-Volt Reference 2 Circuit	5 volt supply 2	It feeds several sensors of the engine. Its voltage is wrong, so other sensor codes can come with it.
+P0654	Engine Speed Output Circuit	Tachometer signal	The engine computer sends the engine speed to the dash. The wire has a fault.
+P0685	Engine Controls Ignition Relay Control Circuit	Main relay of the engine	It feeds the engine computer and parts of the engine. Its control wire has a fault.
+P0686	Engine Controls Ignition Relay Control Circuit Low Voltage	Main relay of the engine	It feeds the engine computer and parts of the engine. The voltage on its control wire is too low.
+P0687	Engine Controls Ignition Relay Control Circuit High Voltage	Main relay of the engine	It feeds the engine computer and parts of the engine. The voltage on its control wire is too high.
+P0689	Engine Controls Ignition Relay Feedback Circuit Low Voltage	Main relay of the engine	It feeds the engine computer and parts of the engine. Less than 5 volts come out of it.
+P0690	Engine Controls Ignition Relay Feedback Circuit High Voltage	Main relay of the engine	It feeds the engine computer and parts of the engine. It gives more than 16 volts, or voltage while it should be off.
+P0691	Cooling Fan Relay 1 Control Circuit Low Voltage	Cooling fan relay, low speed	Its control wire is shorted to ground.
+P0692	Cooling Fan Relay 1 Control Circuit High Voltage	Cooling fan relay, low speed	Its control wire is shorted to voltage.
+P0693	Cooling Fan Relay 2 Control Circuit Low Voltage	Cooling fan relay, high speed	Its control wire is shorted to ground.
+P0694	Cooling Fan Relay 2 Control Circuit High Voltage	Cooling fan relay, high speed	Its control wire is shorted to voltage.
+P0700	Transmission Control Module (TCM) Requested MIL Illumination	Transmission computer	It asks the engine computer to turn on the check engine light. Look for its own codes.
+P0703	Brake Switch Circuit	Brake pedal signal	The brake computer sent something about the pedal that makes no sense.
+P0711	Transmission Fluid Temperature (TFT) Sensor Performance	Transmission temperature sensor	The fluid temperature sensor gives a reading that does not make sense.
+P0712	Transmission Fluid Temperature (TFT) Sensor Circuit Low Voltage	Transmission temperature sensor	It measures how warm the transmission fluid is. It says far too hot.
+P0713	Transmission Fluid Temperature (TFT) Sensor Circuit High Voltage	Transmission temperature sensor	It measures how warm the transmission fluid is. It says far too cold.
+P0716	Input Speed Sensor Performance	Automatic transmission	The input speed sensor gives a reading that does not make sense.
+P0717	Input Speed Sensor Circuit Low Voltage	Automatic transmission	The signal of the input speed sensor is too low.
+P0721	Vehicle Speed Sensor (VSS) Performance	Vehicle speed sensor	It sits on the transmission and tells how fast the car goes. Its reading does not make sense.
+P0722	Vehicle Speed Sensor (VSS) Circuit Low Voltage	Vehicle speed sensor	It sits on the transmission and tells how fast the car goes. Its signal is too low.
+P0723	Output Speed Sensor Circuit Intermittent	Automatic transmission	The signal of the output speed sensor comes and goes.
+P0727	Engine Speed - No Signal	RPM signal to the transmission computer	The transmission computer gets no RPM signal.
+P0741	Torque Converter Clutch (TCC) System - Stuck Off	Automatic transmission	The torque converter clutch stays off.
+P0742	Torque Converter Clutch (TCC) System - Stuck On	Automatic transmission	The torque converter clutch stays on.
+P0748	Pressure Control (PC) Solenoid Control Circuit	Automatic transmission	The wire of the pressure control valve has a fault.
+P0751	1-2 Shift Solenoid (SS) Valve Performance - No First, Fourth or Fifth Gear	Automatic transmission	The 1-2 shift valve does not work right: no first, fourth or fifth gear.
+P0752	1-2 Shift Solenoid (SS) Valve Performance - No Second or Third Gear	Automatic transmission	The 1-2 shift valve does not work right: no second or third gear.
+P0756	2-3 Shift Solenoid (SS) Valve Performance - No First or Second Gear	Automatic transmission	The 2-3 shift valve does not work right: no first or second gear.
+P0757	2-3 Shift Solenoid (SS) Valve Performance - No Third, Fourth or Fifth Gear	Automatic transmission	The 2-3 shift valve does not work right: no third, fourth or fifth gear.
+P0761	4-5 Shift Solenoid (SS) Valve Performance - No Fourth Gear	Automatic transmission	The 4-5 shift valve does not work right: no fourth gear.
+P0762	4-5 Shift Solenoid (SS) Valve Performance - No Fifth Gear	Automatic transmission	The 4-5 shift valve does not work right: no fifth gear.
+P0801	Reverse Inhibit Solenoid Control Circuit	Reverse lockout	It keeps you from shifting into reverse while the car rolls. Its wire has a fault.
+P0803	Skip Shift Solenoid Control Circuit	Skip shift, 1st to 4th	It makes you shift from 1st to 4th at light throttle. Its wire has a fault.
+P0804	Skip Shift Lamp Control Circuit	Skip shift light	It comes on with the skip shift, 1st to 4th. Its wire has a fault.
+P0815	Upshift Switch Circuit	Automatic transmission	The upshift switch has a fault.
+P0816	Downshift Switch Circuit	Automatic transmission	The downshift switch has a fault.
+P0826	Up and Down Shift Switch Circuit	Automatic transmission	The up and down shift switch has a fault.
+P0833	Clutch Pedal Switch 2 Circuit	Clutch pedal switch	It tells the engine computer that the clutch pedal is pressed. The car was driven, but the switch never changed.
+P0850	Park/Neutral Position (PNP) Switch Circuit	Automatic transmission	The park and neutral switch has a fault.
+P0856	Traction Control Input Signal	Traction control signal	The brake computer asks the engine computer for less power over it. It has a fault.
+P0864	Transmission Control Module (TCM) Communication Circuit Performance	Transmission computer	The engine computer does not hear it right.
+P0897	Transmission Fluid Life	Automatic transmission	The fluid is at the end of its life.
+P0973	1-2 Shift Solenoid (SS) Control Circuit Low Voltage	Automatic transmission	The voltage on the wire of the 1-2 shift valve is too low.
+P0974	1-2 Shift Solenoid (SS) Control Circuit High Voltage	Automatic transmission	The voltage on the wire of the 1-2 shift valve is too high.
+P0976	2-3 Shift Solenoid (SS) Control Circuit Low Voltage	Automatic transmission	The voltage on the wire of the 2-3 shift valve is too low.
+P0977	2-3 Shift Solenoid (SS) Control Circuit High Voltage	Automatic transmission	The voltage on the wire of the 2-3 shift valve is too high.
+P0979	4-5 Shift Solenoid (SS) Control Circuit Low Voltage	Automatic transmission	The voltage on the wire of the 4-5 shift valve is too low.
+P0980	4-5 Shift Solenoid (SS) Control Circuit High Voltage	Automatic transmission	The voltage on the wire of the 4-5 shift valve is too high.
+P1011	Intake Camshaft Position (CMP) Actuator Park Position Bank 1	Camshaft adjuster, intake, bank 1	The camshaft did not go back to its rest position.
+P1012	Exhaust Camshaft Position (CMP) Actuator Park Position Bank 1	Camshaft adjuster, exhaust, bank 1	The camshaft did not go back to its rest position.
+P1013	Intake Camshaft Position (CMP) Actuator Park Position Bank 2	Camshaft adjuster, intake, bank 2	The camshaft did not go back to its rest position.
+P1014	Exhaust Camshaft Position (CMP) Actuator Park Position Bank 2	Camshaft adjuster, exhaust, bank 2	The camshaft did not go back to its rest position.
+P1101	Intake Air Flow System Performance	Air into the engine	The measured air does not match what the other sensors say.
+P1111	Intake Air Temperature (IAT) Sensor Circuit Intermittent High Voltage (GM, 2005)	Intake air temperature sensor	It measures how warm the air going into the engine is. Now and then it says far too cold.
+P1112	Intake Air Temperature (IAT) Sensor Circuit Intermittent Low Voltage (GM, 2005)	Intake air temperature sensor	It measures how warm the air going into the engine is. Now and then it says far too hot.
+P1114	Engine Coolant Temperature (ECT) Sensor Circuit Intermittent Low Voltage (GM, 2005)	Coolant temperature sensor	It measures how warm the engine is. Now and then it says far too hot.
+P1115	Engine Coolant Temperature (ECT) Sensor Circuit Intermittent High Voltage (GM, 2005)	Coolant temperature sensor	It measures how warm the engine is. Now and then it says far too cold.
+P1125	Accelerator Pedal Position (APP) System (GM, 2005)	Gas pedal sensors	There are three, and two or more of them do not agree or are out of range.
+P1133	HO2S Insufficient Switching Bank 1 Sensor 1	Oxygen sensor, driver side, before the converter	It does not go back and forth between rich and lean often enough.
+P1134	HO2S Transition Time Ratio Bank 1 Sensor 1 (GM, 2005)	Oxygen sensor, driver side, before the converter	It changes faster in one direction than in the other.
+P1153	HO2S Insufficient Switching Bank 2 Sensor 1	Oxygen sensor, passenger side, before the converter	It does not go back and forth between rich and lean often enough.
+P1154	HO2S Transition Time Ratio Bank 2 Sensor 1 (GM, 2005)	Oxygen sensor, passenger side, before the converter	It changes faster in one direction than in the other.
+P1258	Engine Coolant Overtemperature - Protection Mode Active	Engine too hot	The coolant was over 268 °F. The engine computer turns cylinders off in groups of four to protect the engine.
+P1380	Misfire Detected - Rough Road Data Not Available	Misfire on a rough road	There was a misfire, but the brake computer could not say whether the road was rough.
+P1381	Misfire Detected - No Communication With Brake Control Module	Misfire on a rough road	There was a misfire, and the brake computer did not answer about the road.
+P1400	Cold Start Emission Reduction Control System	Cold start	The engine warms the catalytic converter with a higher idle after a cold start. That did not go as expected.
+P1516	Throttle Actuator Control (TAC) Module Throttle Actuator Position Performance	Throttle	It is not where the engine computer wants it.
+P1531	Air Conditioning (A/C) Evaporator Temperature Sensor Circuit	A/C evaporator sensor	It tells the climate control how cold the A/C is. Its voltage is too low or too high.
+P1539	Air Conditioning (A/C) Clutch Feedback Circuit High Voltage	A/C compressor relay	It turns the A/C compressor on. Its control wire is shorted to voltage.
+P1546	Air Conditioning (A/C) Clutch Feedback Circuit Open	A/C compressor relay	It turns the A/C compressor on. Its control wire is open or shorted to ground.
+P1551	Throttle Valve Rest Position Not Reached During Learn	Throttle	It did not go back to its rest position.
+P1574	Stop Lamp Switch Circuit (GM, 2005)	Brake pedal signal	The car slowed down, but the throttle module got no signal from the brake pedal.
+P1575	Extended Travel Brake Switch Circuit	Brake pedal pressed very far	The brake computer tells the engine computer about it over a wire. The voltage on that wire is wrong.
+P1600	DTC P1600 (GM, 2005)	Engine computer	It found a fault inside itself, or it was not programmed completely.
+P1621	DTC P1621 (GM, 2005)	Engine computer	It found a fault inside itself, or it was not programmed completely.
+P1626	Theft Deterrent Fuel Enable Signal Lost (GM, 2005)	Theft system	The engine computer no longer gets the password from the theft system. It needs that to let the engine run.
+P1627	DTC P1627 (GM, 2005)	Engine computer	It found a fault inside itself, or it was not programmed completely.
+P1629	Theft Deterrent Fuel Enable Signal Not Received	Theft system	The engine computer got no password from the theft system within a second. It needs that to let the engine run.
+P1630	Theft Deterrent Learn Mode Active	Theft system	The engine computer is learning the password of the theft system. This is not a fault of a part.
+P1631	Theft Deterrent Fuel Enable Signal Not Correct	Theft system	The engine computer got the wrong password from the theft system. It needs the right one to let the engine run.
+P1637	Generator L-Terminal Circuit (GM, 2005)	Alternator, turn on wire	The engine computer turns the alternator on over this wire. The voltage on it is wrong.
+P1668	Generator L-Terminal Control Circuit	Alternator, turn on wire	The engine computer turns the alternator on over this wire. The voltage on it is wrong.
+P167A	Control Module HO2S Bank 1 Sensor 1 System Performance	Engine computer	The part of it that runs the oxygen sensor, bank 1, sensor 1, has a fault.
+P167B	Control Module HO2S Bank 2 Sensor 1 System Performance	Engine computer	The part of it that runs the oxygen sensor, bank 2, sensor 1, has a fault.
+P1680	DTC P1680 (GM, 2005)	Engine computer	It found a fault inside itself, or it was not programmed completely.
+P1681	DTC P1681 (GM, 2005)	Engine computer	It found a fault inside itself, or it was not programmed completely.
+P1682	Ignition 1 Switch Circuit 2	Ignition power of the engine computer	It comes over two wires, and they differ by more than 3 volts.
+P1683	DTC P1683 (GM, 2005)	Engine computer	It found a fault inside itself, or it was not programmed completely.
+P1689	Traction Control Delivered Torque Output Circuit	Torque signal to the brake computer	The engine computer tells the brake computer over this wire how hard the engine pulls. The wire has a fault.
+P1793	Wheel Speed Signal	Wheel speed signal to the transmission computer	The wheel speed signal has a fault.
+P1815	Transmission Fluid Pressure (TFP) Valve Position Switch - Start in Wrong Range (GM, 2005)	Automatic transmission	The switch that knows the shifter position was between two positions during the start.
+P1820	Internal Mode Switch A Circuit Low Voltage	Automatic transmission	The switch that knows the shifter position: the voltage of circuit A is too low.
+P1822	Internal Mode Switch B Circuit High Voltage	Automatic transmission	The switch that knows the shifter position: the voltage of circuit B is too high.
+P1823	Internal Mode Switch P Circuit Low Voltage	Automatic transmission	The switch that knows the shifter position: the voltage of circuit P is too low.
+P1825	Internal Mode Switch - Invalid Range	Automatic transmission	The switch that knows the shifter position gives a position that does not exist.
+P1826	Internal Mode Switch C Circuit High Voltage	Automatic transmission	The switch that knows the shifter position: the voltage of circuit C is too high.
+P1831	Pressure Control (PC)/Shift Lock Solenoid Control Circuit Low Voltage	Automatic transmission	The supply of the pressure and shift lock valves is too low.
+P1832	Pressure Control (PC)/Shift Lock Solenoid Control Circuit High Voltage	Automatic transmission	The supply of the pressure and shift lock valves is too high.
+P1833	Torque Converter Clutch (TCC)/Shift Solenoid (SS) Control Circuit Low Voltage	Automatic transmission	The supply of the shift valves is too low.
+P1834	Torque Converter Clutch (TCC)/Shift Solenoid (SS) Control Circuit High Voltage	Automatic transmission	The supply of the shift valves is too high.
+P1876	Up and Down Shift Switch Performance - Range Switch Not in D3	Automatic transmission	The up and down shift switch has a fault.
+P1915	Internal Mode Switch Does Not Indicate Park/Neutral (P/N) During Start	Automatic transmission	The switch that knows the shifter position did not show park or neutral during the start.
+P2008	Intake Manifold Runner Control (IMRC) Solenoid Control Circuit	Intake runner valve	It changes the path of the air in the intake. Its wire has a fault.
+P2009	Intake Manifold Runner Control (IMRC) Solenoid Control Circuit Low Voltage	Intake runner valve	It changes the path of the air in the intake. The voltage on its wire is too low.
+P2010	Intake Manifold Runner Control (IMRC) Solenoid Control Circuit High Voltage	Intake runner valve	It changes the path of the air in the intake. The voltage on its wire is too high.
+P2066	Fuel Level Sensor 2 Performance	Fuel level sensor 2	It tells how much gas is in the tank. Its reading does not change as it should.
+P2067	Fuel Level Sensor 2 Circuit Low Voltage	Fuel level sensor 2	It tells how much gas is in the tank. Its signal is too low.
+P2068	Fuel Level Sensor 2 Circuit High Voltage	Fuel level sensor 2	It tells how much gas is in the tank. Its signal is too high.
+P2088	Intake Camshaft Position (CMP) Actuator Solenoid Control Circuit Low Voltage Bank 1	Camshaft adjuster valve, intake, bank 1	It moves the intake camshaft. The voltage on its wire is too low.
+P2089	Intake Camshaft Position (CMP) Actuator Solenoid Control Circuit High Voltage Bank 1	Camshaft adjuster valve, intake, bank 1	It moves the intake camshaft. The voltage on its wire is too high.
+P2090	Exhaust Camshaft Position (CMP) Actuator Solenoid Control Circuit Low Voltage Bank 1	Camshaft adjuster valve, exhaust, bank 1	It moves the exhaust camshaft. The voltage on its wire is too low.
+P2091	Exhaust Camshaft Position (CMP) Actuator Solenoid Control Circuit High Voltage Bank 1	Camshaft adjuster valve, exhaust, bank 1	It moves the exhaust camshaft. The voltage on its wire is too high.
+P2092	Intake Camshaft Position (CMP) Actuator Solenoid Control Circuit Low Voltage Bank 2	Camshaft adjuster valve, intake, bank 2	It moves the intake camshaft. The voltage on its wire is too low.
+P2093	Intake Camshaft Position (CMP) Actuator Solenoid Control Circuit High Voltage Bank 2	Camshaft adjuster valve, intake, bank 2	It moves the intake camshaft. The voltage on its wire is too high.
+P2094	Exhaust Camshaft Position (CMP) Actuator Solenoid Control Circuit Low Voltage Bank 2	Camshaft adjuster valve, exhaust, bank 2	It moves the exhaust camshaft. The voltage on its wire is too low.
+P2095	Exhaust Camshaft Position (CMP) Actuator Solenoid Control Circuit High Voltage Bank 2	Camshaft adjuster valve, exhaust, bank 2	It moves the exhaust camshaft. The voltage on its wire is too high.
+P2096	Post Catalyst Fuel Trim System Low Limit Bank 1	Mixture behind the catalytic converter, bank 1	The fuel correction is at its low limit.
+P2097	Post Catalyst Fuel Trim System High Limit Bank 1	Mixture behind the catalytic converter, bank 1	The fuel correction is at its high limit.
+P2098	Post Catalyst Fuel Trim System Low Limit Bank 2	Mixture behind the catalytic converter, bank 2	The fuel correction is at its low limit.
+P2099	Post Catalyst Fuel Trim System High Limit Bank 2	Mixture behind the catalytic converter, bank 2	The fuel correction is at its high limit.
+P2100	Throttle Actuator Control (TAC) Motor Control Circuit	Throttle motor	It opens and closes the throttle. Its wires have a fault.
+P2101	Control Module Throttle Actuator Position Performance	Throttle	It is not where the engine computer wants it.
+P2105	Throttle Actuator Control (TAC) System-Forced Engine Shutdown	Throttle	The throttle system made the engine shut down.
+P2107	Throttle Actuator Control (TAC) Module Internal Circuit	Throttle module	It has a fault inside.
+P2108	Throttle Actuator Control (TAC) Module Performance (GM, 2005)	Throttle module	It found a fault in its own memory.
+P2119	Throttle Closed Position Performance	Throttle	It did not go back to its rest position.
+P2120	Accelerator Pedal Position (APP) Sensor 1 Circuit	Gas pedal sensor 1	It tells the engine computer how far the gas pedal is down. Its signal is too low or too high.
+P2121	Accelerator Pedal Position (APP) Sensor 1 Performance (GM, 2005)	Gas pedal sensor 1	It tells the engine computer how far the gas pedal is down. It does not agree with the other two.
+P2122	Accelerator Pedal Position (APP) Sensor 1 Circuit Low Voltage	Gas pedal sensor 1	It tells the engine computer how far the gas pedal is down. Its signal is too low.
+P2123	Accelerator Pedal Position (APP) Sensor 1 Circuit High Voltage	Gas pedal sensor 1	It tells the engine computer how far the gas pedal is down. Its signal is too high.
+P2125	Accelerator Pedal Position (APP) Sensor 2 Circuit	Gas pedal sensor 2	It tells the engine computer how far the gas pedal is down. Its signal is too low or too high.
+P2126	Accelerator Pedal Position (APP) Sensor 2 Performance (GM, 2005)	Gas pedal sensor 2	It tells the engine computer how far the gas pedal is down. It does not agree with the other two.
+P2127	Accelerator Pedal Position (APP) Sensor 2 Circuit Low Voltage	Gas pedal sensor 2	It tells the engine computer how far the gas pedal is down. Its signal is too low.
+P2128	Accelerator Pedal Position (APP) Sensor 2 Circuit High Voltage	Gas pedal sensor 2	It tells the engine computer how far the gas pedal is down. Its signal is too high.
+P2130	Accelerator Pedal Position (APP) Sensor 3 Circuit (GM, 2005)	Gas pedal sensor 3	It tells the engine computer how far the gas pedal is down. Its signal is too low or too high.
+P2131	Accelerator Pedal Position (APP) Sensor 3 Performance (GM, 2005)	Gas pedal sensor 3	It tells the engine computer how far the gas pedal is down. It does not agree with the other two.
+P2135	Throttle Position (TP) Sensor 1-2 Correlation	Throttle position sensors 1 and 2	They do not agree with each other.
+P2138	Accelerator Pedal Position (APP) Sensor 1-2 Correlation	Gas pedal sensors 1 and 2	They do not agree with each other.
+P2176	Minimum Throttle Position Not Learned	Throttle	Its closed position has not been learned right.
+P2177	Fuel Trim System Lean at Cruise or Accel Bank 1	Mixture too lean, bank 1	Too much air for the fuel, at steady speed or speeding up.
+P2178	Fuel Trim System Rich at Cruise or Accel Bank 1	Mixture too rich, bank 1	Too much fuel for the air, at steady speed or speeding up.
+P2179	Fuel Trim System Lean at Cruise or Accel Bank 2	Mixture too lean, bank 2	Too much air for the fuel, at steady speed or speeding up.
+P2180	Fuel Trim System Rich at Cruise or Accel Bank 2	Mixture too rich, bank 2	Too much fuel for the air, at steady speed or speeding up.
+P2187	Fuel Trim System Lean at Idle Bank 1	Mixture too lean, bank 1	Too much air for the fuel, at idle.
+P2188	Fuel Trim System Rich at Idle Bank 1	Mixture too rich, bank 1	Too much fuel for the air, at idle.
+P2189	Fuel Trim System Lean at Idle Bank 2	Mixture too lean, bank 2	Too much air for the fuel, at idle.
+P2190	Fuel Trim System Rich at Idle Bank 2	Mixture too rich, bank 2	Too much fuel for the air, at idle.
+P2195	HO2S Signal Biased Lean Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	It keeps saying lean: too much air for the fuel.
+P2196	HO2S Signal Biased Rich Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	It keeps saying rich: too much fuel for the air.
+P2197	HO2S Signal Biased Lean Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	It keeps saying lean: too much air for the fuel.
+P2198	HO2S Signal Biased Rich Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	It keeps saying rich: too much fuel for the air.
+P2227	Barometric Pressure (BARO) Sensor Performance	Outside air pressure sensor	It measures the pressure of the outside air. Its reading does not make sense.
+P2228	Barometric Pressure (BARO) Sensor Circuit Low Voltage	Outside air pressure sensor	It measures the pressure of the outside air. Its signal is too low.
+P2229	Barometric Pressure (BARO) Sensor Circuit High Voltage	Outside air pressure sensor	It measures the pressure of the outside air. Its signal is too high.
+P2231	HO2S Signal Circuit Shorted to Heater Circuit Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	Its signal wire is shorted to the wire of its heater.
+P2232	HO2S Signal Circuit Shorted to Heater Circuit Bank 1 Sensor 2	Oxygen sensor, bank 1, sensor 2	Its signal wire is shorted to the wire of its heater.
+P2234	HO2S Signal Circuit Shorted to Heater Circuit Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	Its signal wire is shorted to the wire of its heater.
+P2235	HO2S Signal Circuit Shorted to Heater Circuit Bank 2 Sensor 2	Oxygen sensor, bank 2, sensor 2	Its signal wire is shorted to the wire of its heater.
+P2237	HO2S Pumping Current Control Circuit Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	The wire for its pumping current has a fault.
+P2240	HO2S Pumping Current Control Circuit Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	The wire for its pumping current has a fault.
+P2243	HO2S Reference Voltage Circuit Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	The wire for its reference voltage has a fault.
+P2247	HO2S Reference Voltage Circuit Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	The wire for its reference voltage has a fault.
+P2251	HO2S Reference Ground Circuit Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	Its ground wire has a fault.
+P2254	HO2S Reference Ground Circuit Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	Its ground wire has a fault.
+P2270	HO2S Signal Stuck Lean Bank 1 Sensor 2	Oxygen sensor, bank 1, sensor 2	It is stuck on lean: too much air for the fuel.
+P2271	HO2S Signal Stuck Rich Bank 1 Sensor 2	Oxygen sensor, bank 1, sensor 2	It is stuck on rich: too much fuel for the air.
+P2272	HO2S Signal Stuck Lean Bank 2 Sensor 2	Oxygen sensor, bank 2, sensor 2	It is stuck on lean: too much air for the fuel.
+P2273	HO2S Signal Stuck Rich Bank 2 Sensor 2	Oxygen sensor, bank 2, sensor 2	It is stuck on rich: too much fuel for the air.
+P2297	HO2S Performance During Decel Fuel Cut-Off (DFCO) Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	Its signal is wrong while the car coasts and the fuel is cut off.
+P2298	HO2S Performance During Decel Fuel Cut-Off (DFCO) Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	Its signal is wrong while the car coasts and the fuel is cut off.
+P2300	Ignition Coil 1 Control Circuit Low Voltage	Ignition coil, cylinder 1	It makes the spark for this cylinder. The voltage on its control wire is too low.
+P2301	Ignition Coil 1 Control Circuit High Voltage	Ignition coil, cylinder 1	It makes the spark for this cylinder. The voltage on its control wire is too high.
+P2303	Ignition Coil 2 Control Circuit Low Voltage	Ignition coil, cylinder 2	It makes the spark for this cylinder. The voltage on its control wire is too low.
+P2304	Ignition Coil 2 Control Circuit High Voltage	Ignition coil, cylinder 2	It makes the spark for this cylinder. The voltage on its control wire is too high.
+P2306	Ignition Coil 3 Control Circuit Low Voltage	Ignition coil, cylinder 3	It makes the spark for this cylinder. The voltage on its control wire is too low.
+P2307	Ignition Coil 3 Control Circuit High Voltage	Ignition coil, cylinder 3	It makes the spark for this cylinder. The voltage on its control wire is too high.
+P2309	Ignition Coil 4 Control Circuit Low Voltage	Ignition coil, cylinder 4	It makes the spark for this cylinder. The voltage on its control wire is too low.
+P2310	Ignition Coil 4 Control Circuit High Voltage	Ignition coil, cylinder 4	It makes the spark for this cylinder. The voltage on its control wire is too high.
+P2312	Ignition Coil 5 Control Circuit Low Voltage	Ignition coil, cylinder 5	It makes the spark for this cylinder. The voltage on its control wire is too low.
+P2313	Ignition Coil 5 Control Circuit High Voltage	Ignition coil, cylinder 5	It makes the spark for this cylinder. The voltage on its control wire is too high.
+P2315	Ignition Coil 6 Control Circuit Low Voltage	Ignition coil, cylinder 6	It makes the spark for this cylinder. The voltage on its control wire is too low.
+P2316	Ignition Coil 6 Control Circuit High Voltage	Ignition coil, cylinder 6	It makes the spark for this cylinder. The voltage on its control wire is too high.
+P2500	Generator L-Terminal Circuit Low Voltage	Alternator, turn on wire	The engine computer turns the alternator on over this wire. The voltage on it is too low.
+P2501	Generator L-Terminal Circuit High Voltage	Alternator, turn on wire	The engine computer turns the alternator on over this wire. The voltage on it is too high.
+P2534	Ignition 1 Switch Circuit Low Voltage	Ignition power of the transmission computer	The transmission computer gets no ignition power.
+P2544	Transmission Torque Request Circuit	Automatic transmission	The wire that asks the engine for less torque has a fault.
+P2610	Control Module Ignition OFF Timer Performance	Engine computer	The engine computer found this fault inside itself: the timer that runs while the key is off.
+P2626	HO2S Pumping Current Trim Circuit Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	The wire that trims its pumping current has a fault.
+P2629	HO2S Pumping Current Trim Circuit Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	The wire that trims its pumping current has a fault.
+P2636	Fuel Transfer Pump Flow Insufficient	Fuel transfer pump	It moves gas from one side of the tank to the other. It does not move enough.
+P2637	Transmission Torque Delivered Circuit	Automatic transmission	The wire that tells how hard the engine pulls has a fault.
+P2763	Torque Converter Clutch (TCC) Pressure Control (PC) Solenoid Control Circuit High Voltage	Automatic transmission	The voltage on the pressure valve of the torque converter clutch is too high.
+P2764	Torque Converter Clutch (TCC) Pressure Control (PC) Solenoid Control Circuit Low Voltage	Automatic transmission	The voltage on the pressure valve of the torque converter clutch is too low.
+P2A01	HO2S Performance Bank 1 Sensor 2	Oxygen sensor, driver side, after the converter	Its voltage does not go as low or as high as it should.
+P2A04	HO2S Performance Bank 2 Sensor 2	Oxygen sensor, passenger side, after the converter	Its voltage does not go as low or as high as it should.
+U0001	High Speed CAN Communication Bus	Fast network	Some of the computers talk over it. One of them could not send its messages.
+U0016	DTC U0016 (GM, 2004)	No word from the engine computer	A computer waits for its messages and got none for 5 seconds.
+U0040	DTC U0040 (GM, 2004)	No word from the brake computer	A computer waits for its messages and got none for 5 seconds.
+U0064	DTC U0064 (GM, 2004)	No word from the dash module	A computer waits for its messages and got none for 5 seconds.
+U0066	DTC U0066 (GM, 2004)	No word from the rear module	A computer waits for its messages and got none for 5 seconds.
+U0073	GMLAN Hardware Failure	Fast network	Some of the computers talk over it. The part of one of them that does this has a fault.
+U0088	DTC U0088 (GM, 2004)	No word from the airbag computer	A computer waits for its messages and got none for 5 seconds.
+U0096	DTC U0096 (GM, 2004)	No word from the instrument cluster	A computer waits for its messages and got none for 5 seconds.
+U0100	Lost Communication With ECM/PCM	No word from the engine computer	A computer waits for its messages on the fast network and got none.
+U0101	Lost Communication With TCM	No word from the transmission computer	A computer waits for its messages on the fast network and got none.
+U0107	Lost Communication With Throttle Actuator Control Module	No word from the throttle module	The engine computer waits for its messages and got none.
+U0121	Lost Communication With Antilock Brake System (ABS) Control Module	No word from the brake computer	A computer waits for its messages on the fast network and got none.
+U0128	DTC U0128 (GM, 2004)	No word from the radio	A computer waits for its messages and got none for 5 seconds.
+U0129	DTC U0129 (GM, 2004)	No word from the amplifier	A computer waits for its messages and got none for 5 seconds.
+U0134	DTC U0134 (GM, 2004)	No word from the antenna module	A computer waits for its messages and got none for 5 seconds.
+U0135	DTC U0135 (GM, 2004)	No word from the TV antenna module	A computer waits for its messages and got none for 5 seconds.
+U0144	DTC U0144 (GM, 2004)	No word from the phone	A computer waits for its messages and got none for 5 seconds.
+U0151	DTC U0151 (GM, 2004)	No word from the OnStar module	A computer waits for its messages and got none for 5 seconds.
+U0153	DTC U0153 (GM, 2004)	No word from the climate control	A computer waits for its messages and got none for 5 seconds.
+U0160	DTC U0160 (GM, 2004)	No word from the driver door	A computer waits for its messages and got none for 5 seconds.
+U0161	DTC U0161 (GM, 2004)	No word from the passenger door	A computer waits for its messages and got none for 5 seconds.
+U0162	DTC U0162 (GM, 2004)	No word from the left rear door	A computer waits for its messages and got none for 5 seconds.
+U0163	DTC U0163 (GM, 2004)	No word from the right rear door	A computer waits for its messages and got none for 5 seconds.
+U0164	DTC U0164 (GM, 2004)	No word from the driver door switches	A computer waits for its messages and got none for 5 seconds.
+U0166	DTC U0166 (GM, 2004)	No word from the memory seat	A computer waits for its messages and got none for 5 seconds.
+U0192	DTC U0192 (GM, 2004)	No word from the theft system	A computer waits for its messages and got none for 5 seconds.
+U1000	Class 2 Data Link Malfunction	No word from another computer	A computer waits for a message and does not know from whom. GM: look at the other codes first.
+U1001	DTC U1001 (GM, 2004)	No word from another computer	A computer waits for its messages and got none for 5 seconds.
+U1016	Lost Communication With Engine Control Module (ECM)	No word from the engine computer	A computer waits for its messages and got none for 5 seconds.
+U1040	Lost Communication With Electronic Brake Control Module (EBCM)	No word from the brake computer	A computer waits for its messages and got none for 5 seconds.
+U1064	Lost Communication With Dash Integration Module (DIM)	No word from the dash module	A computer waits for its messages and got none for 5 seconds.
+U1066	Lost Communication With Rear Integrating Module (RIM)	No word from the rear module	A computer waits for its messages and got none for 5 seconds.
+U1073	DTC U1073	Fast network	A computer tried more than 7 times to talk on it and could not.
+U1088	Lost Communication With Sensing and Diagnostic Module (SDM)	No word from the airbag computer	A computer waits for its messages and got none for 5 seconds.
+U1096	Lost Communication With Instrument Panel Cluster (IPC)	No word from the instrument cluster	A computer waits for its messages and got none for 5 seconds.
+U1100	DTC U1100	No word from another computer	A computer waits for its messages on the fast network and got none.
+U1101	DTC U1101	No word from another computer	A computer waits for its messages on the fast network and got none.
+U1128	Lost Communication With Radio	No word from the radio	A computer waits for its messages and got none for 5 seconds.
+U1129	Lost Communication With Audio Amplifier (AMP)	No word from the amplifier	A computer waits for its messages and got none for 5 seconds.
+U1134	Lost Communication With Radio Antenna Module (ARS)	No word from the antenna module	A computer waits for its messages and got none for 5 seconds.
+U1135	Lost Communication With Television Antenna Module	No word from the TV antenna module	A computer waits for its messages and got none for 5 seconds.
+U1137	Lost Communication With Digital Radio Receiver (DRR)	No word from the satellite radio	A computer waits for its messages and got none for 5 seconds.
+U1144	DTC U1144 (GM, 2004)	No word from the phone	A computer waits for its messages and got none for 5 seconds.
+U1151	Lost Communication With Vehicle Communications Interface Module (VCIM) (OnStar)	No word from the OnStar module	A computer waits for its messages and got none for 5 seconds.
+U1153	Lost Communication With HVAC Control Module	No word from the climate control	A computer waits for its messages and got none for 5 seconds.
+U1160	Lost Communication With Driver Door Module (DDM)	No word from the driver door	A computer waits for its messages and got none for 5 seconds.
+U1161	Lost Communication With Front Passenger Door Module (FPDM)	No word from the passenger door	A computer waits for its messages and got none for 5 seconds.
+U1162	Lost Communication With Left Rear Door Module (LRDM)	No word from the left rear door	A computer waits for its messages and got none for 5 seconds.
+U1163	Lost Communication With Right Rear Door Module (RRDM)	No word from the right rear door	A computer waits for its messages and got none for 5 seconds.
+U1164	Lost Communication With Driver Door Switch Assembly (DDSA)	No word from the driver door switches	A computer waits for its messages and got none for 5 seconds.
+U1166	Lost Communication With Memory Seat Module (MSM)	No word from the memory seat	A computer waits for its messages and got none for 5 seconds.
+U1192	Lost Communication With Vehicle Theft Deterrent (VTD)	No word from the theft system	A computer waits for its messages and got none for 5 seconds.
+U1254	DTC U1254 (GM, 2004)	No word from another computer	A computer waits for its messages and got none for 5 seconds.
+U1255	Lost Communications (GM, 2005)	No word from another computer	A computer waits for a message and does not know from whom. GM: look at the other codes first.
+U1300	Class 2 Data Link Low	Data wire of the car	Most computers of the car talk over one wire. There was nothing on it, and its voltage stayed low.
+U1301	Class 2 Data Link High	Data wire of the car	Most computers of the car talk over one wire. There was nothing on it, and its voltage stayed high.
+U1305	Class 2 Data Link Low or High	Data wire of the car	Most computers of the car talk over one wire. There was nothing on it, and its voltage stayed low or high.
+U1500	Inter-device Dedicated Bus 1	OnStar module	It has a fault inside.
+U1713	Loss of Driver Window Motor to Door Module High Speed Communication	Driver window	The window motor and the door computer do not hear each other. That is needed for one touch up.
+U1714	Loss of Driver Door Module to Window Motor Normal Speed Communication	Driver window	The window motor and the door computer do not hear each other. That is needed for one touch up.
+U1715	Loss of Right Front Passenger Window Motor to Door Module High Speed Communication	Passenger window	The window motor and the door computer do not hear each other. That is needed for one touch up.
+U1716	Loss of Right Front Passenger Door Module to Window Motor Normal Speed Communication	Passenger window	The window motor and the door computer do not hear each other. That is needed for one touch up.
+U2100	DTC U2100 (GM, 2004)	Fast network	The engine and transmission computers talk over it. One of them tried for more than 5 seconds and could not.
+U2102	DTC U2102 (GM, 2004)	Engine computer	It has not been set up for this car.
+U2106	DTC U2106 (GM, 2004)	Fast network	The engine and transmission computers talk over it. One of them tried for more than 5 seconds and could not.
+U2153	Navigation Electronic Control Unit (ECU) - VICS Communication Circuit	Navigation radio	It gets no answer from its traffic information module.

@@ -25,15 +25,25 @@ final class Server {
     static final String TAG = "CtsvNotify";
     static final int TCP = 48211, UDP = 48212;
 
+    /** Whoever does what the radio asks for: reply, mark as read, call. The answer, or null. */
+    interface Ear {
+        JSONObject command(JSONObject c) throws Exception;
+    }
+
     static final class Client {
         final Socket s;
         final Wire wire;
         final Set<String> iconsSent = new HashSet<String>();
         final String who;
+        /** it tells about the car, and takes the names in Radio */
+        final boolean car;
+        /** its number there */
+        int link;
 
-        Client(Socket s, Wire wire) {
+        Client(Socket s, Wire wire, boolean car) {
             this.s = s;
             this.wire = wire;
+            this.car = car;
             who = s.getInetAddress().getHostAddress();
         }
     }
@@ -45,6 +55,8 @@ final class Server {
     /** connections that have not shown yet that they know the code */
     private final java.util.concurrent.atomic.AtomicInteger strangers = new java.util.concurrent.atomic.AtomicInteger();
     private static final int STRANGERS_MOST = 4;
+    /** 0 = any that is free: the tests have no fixed one */
+    int tcp = TCP, udp = UDP;
     private ServerSocket ss;
     private DatagramSocket ds;
 
@@ -53,8 +65,10 @@ final class Server {
     /** made from the pairing code, null until one was typed */
     static volatile byte[] pairing;
 
-    volatile Listener listener;
+    volatile Ear listener;
     static volatile long lastSent;
+    /** a radio was here whose code is not the one that was typed in */
+    static volatile boolean wrong;
 
     void start() {
         if (running) return;
@@ -91,6 +105,13 @@ final class Server {
             clients.clear();
         }
         status = "Stopped";
+        Radio.left(Radio.link());
+    }
+
+    /** where it listens, or -1 */
+    int port() {
+        ServerSocket s = ss;
+        return s == null || !s.isBound() || s.isClosed() ? -1 : s.getLocalPort();
     }
 
     private void acceptLoop() {
@@ -98,7 +119,7 @@ final class Server {
             try {
                 ss = new ServerSocket();
                 ss.setReuseAddress(true);
-                ss.bind(new InetSocketAddress(TCP));
+                ss.bind(new InetSocketAddress(tcp));
                 status = "Waiting for the radio";
                 while (running) {
                     final Socket s = ss.accept();
@@ -135,9 +156,10 @@ final class Server {
             stranger = false;
             strangers.decrementAndGet();
             // the greeting goes first: from here on messages may come in between
-            wire.write(new JSONObject().put("t", "hi").put("v", 3).toString());
+            // car: this app knows what PhoneCar in the launcher says. A launcher of before does not look at it
+            wire.write(new JSONObject().put("t", "hi").put("v", 3).put("car", 1).toString());
             if (key != pairing) throw new Exception("the code was changed");
-            c = new Client(s, wire);
+            c = new Client(s, wire, hello.optInt("car") > 0);
             s.setSoTimeout(0);
             synchronized (clients) {
                 // a new code drops everybody under this lock: whoever got here with the old one stays out
@@ -146,13 +168,16 @@ final class Server {
                 for (Client old : clients) close(old);
                 clients.clear();
                 clients.add(c);
+                c.link = Radio.joined(c.car);
             }
+            wrong = false;
             status = "Connected to the radio";
             Log.i(TAG, "radio connected");
 
             while (running) {
                 JSONObject cmd = new JSONObject(wire.read());
-                Listener l = listener;
+                if (Radio.heard(cmd, c.link)) continue;
+                Ear l = listener;
                 if (l == null) continue;
                 try {
                     JSONObject ans = l.command(cmd);
@@ -164,6 +189,7 @@ final class Server {
                 }
             }
         } catch (Wire.WrongCode e) {
+            wrong = true;
             status = "The radio has another pairing code";
             Log.i(TAG, "a radio with another pairing code");
         } catch (Exception e) {
@@ -175,6 +201,7 @@ final class Server {
                     clients.remove(c);
                     if (clients.isEmpty() && running) status = "Waiting for the radio";
                 }
+                Radio.left(c.link);
             }
             try {
                 s.close();
@@ -190,7 +217,7 @@ final class Server {
                 ds = new DatagramSocket(null);
                 ds.setReuseAddress(true);
                 ds.setBroadcast(true);
-                ds.bind(new InetSocketAddress(UDP));
+                ds.bind(new InetSocketAddress(udp));
                 while (running) {
                     DatagramPacket p = new DatagramPacket(buf, buf.length);
                     ds.receive(p);
@@ -257,6 +284,16 @@ final class Server {
                 }
             }
         });
+    }
+
+    /** To a radio that knows about the car. */
+    boolean toRadio(String json) {
+        Client to = null;
+        synchronized (clients) {
+            for (Client c : clients) if (c.car) to = c;
+        }
+        if (to != null) sendTo(to, json);
+        return to != null;
     }
 
     void dropAll() {

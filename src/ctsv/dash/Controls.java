@@ -372,6 +372,36 @@ final class Controls {
         private final Paint txt = Ui.paint(15f, 300, 106, 0xffd5d7da, Paint.Align.LEFT), small = Ui.paint(12f, 300, 106, 0xff8f9296, Paint.Align.RIGHT),
                 grp = Ui.paint(12.5f, 300, 106, 0xff8f9296, Paint.Align.LEFT), rule = new Paint(), tri = Ui.stroke(1.3f, Ui.WHITE);
         private final Path p = new Path();
+        /** a tap on a warning about the brakes */
+        Runnable why;
+
+        interface Tap {
+            void on(Warn.Entry e, boolean button);
+        }
+
+        /** a tap on any other: one of the weather service can be read, a low fluid can be put away with its own button, and the rest is explained */
+        Tap tap;
+        final WarnRows rows = new WarnRows();
+        private final Paint chip = Ui.paint(12f, 300, 106, 0xffeceef0, Paint.Align.CENTER), chipLine = Ui.stroke(1f, 0x66ffffff);
+        private final RectF chipAt = new RectF();
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            float x = e.getX() / Ui.s, y = e.getY() / Ui.s;
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) return rows.down(x, y);
+            if (a == MotionEvent.ACTION_MOVE) {
+                if (rows.move(x, y, Warn.active, Warn.cleared, getHeight() / Ui.s)) invalidate();
+            } else if (a == MotionEvent.ACTION_CANCEL) rows.cancel();
+            else if (a == MotionEvent.ACTION_UP) {
+                Warn.Entry on = rows.up(x, y);
+                if (on == null) return true;
+                if (Warn.brakes(on.text)) {
+                    if (why != null) why.run();
+                } else if (tap != null) tap.on(on, x >= getWidth() / Ui.s - 72f);
+            }
+            return true;
+        }
 
         WarnList(Context c) {
             super(c);
@@ -408,7 +438,16 @@ final class Controls {
             if (!gone) when = (e.detail.length() > 0 ? e.detail + "   " : "") + "since " + from;
             else if (from.endsWith(to.substring(to.length() - 2))) when = from.substring(0, from.length() - 3) + " to " + to;
             else when = from + " to " + to;
-            c.drawText(when, w, Ui.base(small, y + 11.3f, 14.4f), small);
+            float right = w;
+            boolean fluid = Fluids.one(e.text);
+            // about every one there is something to say
+            if (!gone) {
+                chipAt.set(w - 60f, y + 7.5f, w - 0.5f, y + 29.5f);
+                c.drawRoundRect(chipAt, 11f, 11f, chipLine);
+                c.drawText(e.alert != null ? "Read" : fluid ? "OK" : "Why?", chipAt.centerX(), Ui.base(chip, y + 11.3f, 14.4f), chip);
+                right = w - 72f;
+            }
+            c.drawText(when, right, Ui.base(small, y + 11.3f, 14.4f), small);
             rule.setAlpha(gone ? 10 : 26);
             c.drawRect(0f, y + 37f, w, y + 38f, rule);
         }
@@ -416,26 +455,11 @@ final class Controls {
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
-            float w = getWidth() / Ui.s, h = getHeight() / Ui.s, y = 0f;
-            int shown = 0, total = Warn.active.size() + Warn.cleared.size();
-            for (Warn.Entry e : Warn.active) {
-                if (y + 38f > h - (total - shown > 1 ? 20f : 0f)) break;
-                row(c, y, w, e, false);
-                y += 38f;
-                shown++;
-            }
-            if (shown == Warn.active.size() && !Warn.cleared.isEmpty() && y + (Warn.active.isEmpty() ? 0f : 22f) + 15f + 38f <= h) {
-                if (!Warn.active.isEmpty()) y += 22f;
-                c.drawText("Cleared this drive", 0f, Ui.base(grp, y, 15f), grp);
-                y += 15f;
-                for (Warn.Entry e : Warn.cleared) {
-                    if (y + 38f > h - (total - shown > 1 ? 20f : 0f)) break;
-                    row(c, y, w, e, true);
-                    y += 38f;
-                    shown++;
-                }
-            }
-            if (shown < total) c.drawText("and " + (total - shown) + " more", 0f, Ui.base(grp, y + 4f, 15f), grp);
+            float w = getWidth() / Ui.s;
+            rows.lay(Warn.active, Warn.cleared, getHeight() / Ui.s);
+            for (WarnRows.Row r : rows.rows) row(c, r.y, w, r.e, r.gone);
+            if (rows.head >= 0f) c.drawText("Cleared this drive", 0f, Ui.base(grp, rows.head, 15f), grp);
+            if (rows.more > 0) c.drawText("and " + rows.more + " more", 0f, Ui.base(grp, rows.moreY + 4f, 15f), grp);
         }
     }
 

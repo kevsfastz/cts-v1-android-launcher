@@ -8,26 +8,260 @@ import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /** Run by test.py. */
 public final class Tests {
     private static int bad, done;
 
-    private static void check(String what, boolean ok) {
+    static void check(String what, boolean ok) {
         done++;
         if (ok) return;
         bad++;
         System.out.println("  FAILED: " + what);
     }
 
-    private static void same(String what, Object want, Object got) {
+    static void same(String what, Object want, Object got) {
         check(what + ": wanted " + want + ", got " + got, want.equals(got));
     }
 
+    /** The first word says which half: "car", or "phone" for the line to the phone app. */
     public static void main(String[] a) throws Exception {
+        CodeBook.shelve(n -> new java.io.FileInputStream(new File(System.getProperty("assets"), n)));
+        ObdLinkAdapter.settleMs = 5;
+        try {
+            if (a[0].equals("phone")) PhoneTests.all();
+            else car(java.util.Arrays.copyOfRange(a, 1, a.length));
+        } catch (Throwable e) {
+            // the apps' own threads would keep the program there for ever
+            e.printStackTrace(System.out);
+            check("it came to its end", false);
+        }
+        System.out.println(bad == 0 ? "ALL " + done + " CHECKS PASSED" : bad + " OF " + done + " CHECKS FAILED");
+        System.exit(bad == 0 ? 0 : 1);
+    }
+
+    /** The music is quiet because somebody talks: no music app is to blame for that. */
+    private static void talks() {
+        check("music alone", !MusicStays.talks(0, new int[]{1}) && !MusicStays.talks(0, new int[0]));
+        check("a map that speaks, a message, a game", !MusicStays.talks(0, new int[]{12, 5, 14, 0}));
+        for (int mode : new int[]{1, 2, 3}) check("a call by Android's own word: " + mode, MusicStays.talks(mode, new int[0]));
+        for (int u : new int[]{android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION, android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING,
+                android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE, android.media.AudioAttributes.USAGE_ASSISTANT}) check("a call or an assistant by what is heard: " + u, MusicStays.talks(0, new int[]{1, u}));
+    }
+
+    /** Who may come to the front when somebody else is there. */
+    private static void front() {
+        for (int k : new int[]{Warn.STOP, Warn.RED}) check("a red one switches the display on: " + k, Front.lights(k));
+        for (int k : new int[]{Warn.AMBER, Warn.LIGHT, Warn.LIST, Warn.HIDDEN}) check("any other leaves it dark: " + k, !Front.lights(k));
+
+        check("a card comes over an ordinary page", Front.card(true, false, false, false, false));
+        check("and waits for a job", !Front.card(true, false, false, false, true));
+        check("and for whatever else is there", !Front.card(false, false, false, false, false) && !Front.card(true, true, false, false, false)
+                && !Front.card(true, false, true, false, false) && !Front.card(true, false, false, true, false));
+
+        for (int i = 0; i < 8; i++) {
+            boolean weather = (i & 1) != 0, onOk = (i & 2) != 0;
+            same("a tap during a job closes the banner and opens nothing; a storm alert only its OK", weather && !onOk ? Front.NOTHING : Front.CLOSES, Front.tap(true, weather, onOk, (i & 4) != 0));
+        }
+        same("a storm alert opens", Front.OPENS, Front.tap(false, true, false, false));
+        same("its OK closes it", Front.CLOSES, Front.tap(false, true, true, false));
+        same("the brakes open Troubleshooting", Front.OPENS, Front.tap(false, false, false, true));
+        same("the others have nothing more to say", Front.NOTHING, Front.tap(false, false, true, false));
+
+        // a door, the lights and the driver at the same moment, as after a job: one card, in every case
+        for (int i = 0; i < 16; i++) {
+            boolean free = (i & 1) != 0, door = (i & 2) != 0, lamp = (i & 4) != 0, driver = (i & 8) != 0;
+            int up = (Front.turn(Front.DOOR, free, door, lamp, driver) && door ? 1 : 0) + (Front.turn(Front.LAMP, free, door, lamp, driver) && lamp ? 1 : 0) + (driver && free ? 1 : 0);
+            same("cards at the same time: " + i, free && (door || lamp || driver) ? 1 : 0, up);
+            check("the driver comes when nothing else is there: " + i, Front.turn(Front.DRIVER, free, door, lamp, false) == (free && !door && !lamp));
+        }
+        check("an open door goes before the lights", Front.turn(Front.DOOR, true, false, true, false) && !Front.turn(Front.LAMP, true, true, true, false));
+        queue();
+        rows();
+        wakes();
+        modeSizes();
+    }
+
+    /** The clips of the traction button on screens of every shape. */
+    private static void modeSizes() {
+        same("the radio it was made for: as it is", 1f, ModeSize.of(1024, 600));
+        same("the same shape, larger", 2f, ModeSize.of(2048, 1200));
+        same("1920 x 720 is filled from side to side", 1.875f, ModeSize.of(1920, 720));
+        for (int[] z : new int[][]{{1024, 600}, {1280, 720}, {1920, 720}, {1280, 480}, {1920, 1080}, {1920, 1200}, {800, 480}, {2000, 1200}, {1600, 720}, {1024, 768}, {1920, 480}, {768, 1024}}) {
+            float w = z[0], h = z[1], s = ModeSize.of(w, h);
+            String what = z[0] + " x " + z[1] + ", " + s + " times: ";
+            // the words begin at 54 and 137, the car ends at 985, its shadow at 480
+            check(what + "the words and the car are on the glass", w / 2f + (54 - 512) * s >= 0f && w / 2f + (985 - 512) * s <= w + 0.01f && h / 2f + (137 - 300) * s >= 0f && h / 2f + (480 - 300) * s <= h + 0.01f);
+            boolean odd = z[0] == 768 || z[1] == 768 || z[0] == 1920 && z[1] == 480;
+            same(what + "black beside it only on odd shapes", !odd, ModeSize.fills(w, h));
+        }
+    }
+
+    /** After a sleep the sound service starts afresh, but nobody loses music that he hears. */
+    private static void wakes() {
+        WakeSound w = new WakeSound();
+        same("nothing plays: at once, as it always was", WakeSound.FRESH, w.next(false, 1000));
+        // the song goes on for ten minutes, with short pauses
+        String runs = "look pcm0p 7268.171 4096 then pcm0p 7268.171 52096 then pcm0p 7268.171 100096", stuck = "look pcm0p 7268.171 0 then pcm0p 7268.171 0 then pcm0p 7268.171 0",
+                again = "look pcm0p 7268.171 4096 then pcm0p 7269.180 2048 then pcm0p 7270.190 5120";
+        for (String looks : new String[]{runs, null, "", "look then then", "look then then pcm0p 7270.190 5120"}) {
+            w = new WakeSound();
+            same("something plays: a look first", WakeSound.LOOK, w.next(true, 1000));
+            w.looked(looks);
+            long now = 2000;
+            for (; now < 600000; now += w.again()) {
+                boolean pause = now % 60000 < 4000;
+                same("not while it plays, and not in a short pause, at " + now + ": " + looks, WakeSound.WAIT, w.next(!pause, now));
+            }
+            long end = now;
+            while (w.next(false, now) == WakeSound.WAIT && now < end + 60000) now += w.again();
+            check("when nothing has played for five seconds: " + (now - end), now - end >= WakeSound.QUIET_MS && now - end <= 2 * WakeSound.QUIET_MS);
+        }
+        // what was the fault of 12/22/2026: the player "plays", and the sound chip has lost its settings
+        for (String looks : new String[]{stuck, again}) {
+            w = new WakeSound();
+            same("a look", WakeSound.LOOK, w.next(true, 1000));
+            w.looked(looks);
+            same("nobody hears that one: afresh at once: " + looks, WakeSound.FRESH, w.next(true, 4000));
+        }
+        check("one of two outputs gets on", !WakeSound.dead("look pcm0p 1.0 0 pcm3p 2.0 10 then pcm0p 1.0 0 pcm3p 2.0 20 then pcm0p 1.0 0 pcm3p 2.0 30"));
+        check("none of two does", WakeSound.dead("look pcm0p 1.0 0 pcm3p 2.0 10 then pcm0p 1.0 0 pcm3p 2.0 10 then pcm0p 1.0 0 pcm3p 2.0 10"));
+        check("music that has only just begun gets on in the last second", !WakeSound.dead("look pcm0p 1.0 900 then pcm0p 2.0 100 then pcm0p 2.0 48100"));
+        check("one that was opened meanwhile says nothing", !WakeSound.dead("look then pcm0p 2.0 100 then pcm0p 2.0 100"));
+    }
+
+    private static Warn.Entry warning(String text, int kind) {
+        Warn.Entry e = new Warn.Entry();
+        e.text = text;
+        e.kind = kind;
+        return e;
+    }
+
+    /** The warnings that wait for the banner. */
+    private static void queue() {
+        Warn.Entry gas = warning("CHECK GAS CAP", Warn.AMBER), fuel = warning("FUEL LEVEL LOW", Warn.AMBER), battery = warning("BATTERY NOT CHARGING", Warn.RED),
+                slips = warning("TRACTION ENGAGED", Warn.LIGHT), washer = warning(Warn.WASHER, Warn.LIGHT);
+        ArrayList<Warn.Entry> on = new ArrayList<Warn.Entry>(Arrays.asList(gas, fuel, battery, washer));
+        WarnQueue q = new WarnQueue();
+        check("nothing waits", q.next(on, false) == null && q.next(on, true) == null);
+        for (Warn.Entry e : new Warn.Entry[]{gas, fuel, battery}) q.add(e);
+        check("the red one goes first, also with the display off", q.next(on, true) == battery);
+        check("a yellow one does not run where nobody sees it", q.next(on, true) == null && q.next(on, true) == null);
+        check("and it is still there when the display is on again", q.next(on, false) == gas);
+        on.remove(fuel);
+        check("one that is over is not shown any more", q.next(on, false) == null);
+        q.add(slips);
+        check("a light that comes for a moment", q.next(on, false) == slips);
+        q.add(slips);
+        q.add(washer);
+        check("is old when the display is on again, and the washer fluid is not", q.next(on, true) == null && q.next(on, false) == washer && q.next(on, false) == null);
+        q.add(gas);
+        q.clear();
+        check("a stop warning clears it", q.next(on, false) == null);
+    }
+
+    /** The rows of the warnings page, 276 high as it is. */
+    private static void rows() {
+        final float h = 276f;
+        List<Warn.Entry> on = new ArrayList<Warn.Entry>(), over = new ArrayList<Warn.Entry>();
+        Warn.Entry red = warning("BATTERY NOT CHARGING", Warn.RED), washer = warning(Warn.WASHER, Warn.LIGHT), brakes = warning(Warn.BRAKE_FLUID, Warn.RED);
+        for (int i = 0; i < 4; i++) {
+            Warn.Entry e = warning("STORM " + i, i == 0 ? Warn.RED : Warn.AMBER);
+            e.key = "w" + i;
+            on.add(e);
+        }
+        on.add(washer);
+        for (int i = 0; i < 3; i++) on.add(warning("SERVICE " + i, Warn.AMBER));
+        on.add(red);
+        WarnRows r = new WarnRows();
+        r.lay(on, over, h);
+        same("nine are on, six fit", "6 3", r.rows.size() + " " + r.more);
+        same("the car's red one is on top, then the storm", "BATTERY NOT CHARGING, STORM 0", r.rows.get(0).e.text + ", " + r.rows.get(1).e.text);
+        check("yellow ones of the car go before yellow ones of the weather", r.rows.get(2).e.text.equals("SERVICE 0") && r.rows.get(5).e.text.equals("STORM 1"));
+
+        // a finger that goes up brings the others, every one of them
+        java.util.Set<Warn.Entry> seen = new java.util.HashSet<Warn.Entry>();
+        for (WarnRows.Row x : r.rows) seen.add(x.e);
+        check("something is there to touch", r.down(100f, 200f));
+        check("a little is not a move", !r.move(100f, 195f, on, over, h));
+        check("the rows go up", r.move(100f, 200f - 2.6f * WarnRows.ROW, on, over, h));
+        for (WarnRows.Row x : r.rows) seen.add(x.e);
+        check("and that was no tap", r.up(100f, 200f - 2.6f * WarnRows.ROW) == null);
+        same("all of them can be reached", 9, seen.size());
+        r.down(100f, 200f);
+        r.move(100f, -900f, on, over, h);
+        r.lay(on, over, h);
+        check("not further than the last one: " + r.rows.size() + " " + r.more, r.more == 0 && r.rows.get(r.rows.size() - 1).e == washer && r.rows.size() >= 6);
+        r.cancel();
+        on.add(0, brakes);
+        r.lay(on, over, h);
+        check("a new red one is not above the glass", r.rows.get(0).e == brakes);
+        r.down(100f, 200f);
+        r.move(100f, 100f, on, over, h);
+        r.home();
+        r.lay(on, over, h);
+        check("the page begins at the top", r.rows.get(0).e == brakes);
+
+        // the finger went down on one, and another one stands there when it lets go
+        on.clear();
+        on.add(washer);
+        on.add(0, warning("SERVICE 0", Warn.AMBER));
+        r.lay(on, over, h);
+        r.down(900f, 45f);
+        check("the one it is on", r.up(903f, 47f) == washer);
+        r.down(100f, 10f);
+        on.remove(0);
+        r.lay(on, over, h);
+        check("a row that has moved under the finger is not meant", r.up(100f, 10f) == null);
+        r.down(100f, 10f);
+        check("nor the next one the finger goes to", r.up(100f, 45f) == null && r.up(100f, 10f) == null);
+        r.down(100f, 10f);
+        r.cancel();
+        check("nor after it was taken away", r.up(100f, 10f) == null);
+
+        // what is over stands below, as before
+        for (int i = 0; i < 3; i++) over.add(warning("OVER " + i, Warn.AMBER));
+        r.lay(on, over, h);
+        check("cleared ones: " + r.head, r.head == 60f && r.rows.size() == 4 && r.rows.get(1).gone && r.rows.get(1).y == 75f && r.more == 0);
+        r.down(100f, 80f);
+        check("nothing to tap on those", r.up(100f, 80f) == null);
+        for (int i = 3; i < 30; i++) over.add(warning("OVER " + i, Warn.AMBER));
+        r.lay(on, over, h);
+        r.down(100f, 200f);
+        for (int i = 0; i < 40 && r.move(100f, 200f - 38f * (i + 1), on, over, h); i++) ;
+        check("down to the oldest one", r.more == 0 && r.rows.get(r.rows.size() - 1).e == over.get(29) && r.head == 0f);
+        on.clear();
+        over.clear();
+        r.lay(on, over, h);
+        check("nothing at all", r.rows.isEmpty() && r.more == 0 && r.head < 0f && !r.down(1f, 1f));
+    }
+
+    private static void car(String[] a) throws Exception {
+        lightShow();
+        traction(false);
+        traction(true);
+        carTest(false);
+        carTest(true);
+        for (boolean tool : new boolean[]{false, true}) {
+            atStart(tool);
+            carControls(tool);
+            stayOn(tool);
+        }
+        mapButton();
+        helper();
+        appOrder();
+        myGauges();
+        reportLines();
+        oilMinimum();
+        codeBook();
+        BookTests.all();
+        troublePage();
+        brakes();
         frames();
         warnings();
+        battery();
         theCheck();
         firstQuestions();
         accessoryFirst();
@@ -56,16 +290,42 @@ public final class Tests {
         usbBaud();
         junk();
         zipSigned();
-        for (String dir : a) recordings(new File(dir));
-        System.out.println(bad == 0 ? "ALL " + done + " CHECKS PASSED" : bad + " OF " + done + " CHECKS FAILED");
-        System.exit(bad == 0 ? 0 : 1);
+        front();
+        talks();
+        OwedTests.all();
+        LinkTests.all();
+        JobTests.all();
+        FaultTests.all();
+        HarmTests.all();
+        LaneTests.all();
+        BayTests.all();
+        GateTests.all();
+        SettingsTests.all();
+        FallTests.all();
+        BaseTests.all();
+        ServiceTests.all();
+        Tech2Tests.all();
+        GaugeTests.all();
+        ClimbTests.all();
+        WeatherTests.all();
+        JoinTests.all();
+        for (String dir : a) {
+            recordings(new File(dir));
+            BaseTests.drives(new File(dir));
+            SettingsTests.drives(new File(dir));
+        }
+    }
+
+    /** How long this thread has really worked, in ns: on a PC that is busy with other things the clock on the wall says nothing about our code. */
+    static long worked() {
+        return java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
     }
 
     private static int[] f(String s) {
         return Signals.bytes(s);
     }
 
-    private static int count(List<String> l, String s) {
+    static int count(List<String> l, String s) {
         int n = 0;
         for (String x : l) if (x.equals(s)) n++;
         return n;
@@ -73,6 +333,1676 @@ public final class Tests {
 
     private static boolean transmitting(Rig r) {
         return ((Rig.Box) r.device).on;
+    }
+
+    /** A brake computer that does what the one in the car did with the real button, 12/18 to 12/20. */
+    static class BrakeBox implements java.util.function.Consumer<String> {
+        final Rig r;
+        int mode;
+        /** when the button went down and was heard last; when traction control went off */
+        long down = -1, heard, offAt = -99999;
+        int presses;
+        boolean fromOn, mute, noCompetitive;
+        /** it does what it is told, and the cable misses what it says about that */
+        boolean unheard;
+
+        BrakeBox(Rig r) {
+            this.r = r;
+            r.device.module = this;
+            say("88 2B 28 07");
+        }
+
+        void say(String f) {
+            if (!unheard) r.device.hear(f);
+        }
+
+        void to(int m) {
+            boolean wasOn = mode == Car.TC_ON;
+            if (m == Car.TC_ON) {
+                say("88 2B 28 07");
+                say("8A EA 28 20 9B 00");
+                if (mode == Car.COMPETITIVE) say("8A EA 28 20 E8 00");
+                if (mode == Car.STABILITY_OFF) say("8A EA 28 20 ED 00");
+            } else if (wasOn) {
+                say("88 2B 28 87");
+                say("8A EA 28 A0 9B 00");
+                offAt = SystemClock.now;
+            }
+            if (m == Car.COMPETITIVE) say("8A EA 28 A0 E8 00");
+            if (m == Car.STABILITY_OFF) say("8A EA 28 A0 ED 00");
+            mode = m;
+        }
+
+        /** A second after the engine has started: it says so twice, a quarter of a second apart. */
+        void awake() {
+            to(Car.TC_ON);
+            r.run(230, true);
+            to(Car.TC_ON);
+        }
+
+        @Override
+        public void accept(String f) {
+            long now = SystemClock.now;
+            if (mute) return;
+            // a button that is not said again counts as let go
+            if (down >= 0 && now - heard > 1200) down = -1;
+            if (f.equals(Traction.LET_GO)) down = -1;
+            if (f.equals(Traction.PRESS)) {
+                heard = now;
+                if (down < 0) {
+                    down = now;
+                    presses++;
+                    fromOn = mode == Car.TC_ON;
+                    if (fromOn) to(Car.TC_OFF);
+                    else if (mode == Car.TC_OFF && now - offAt <= 5100 && !noCompetitive) to(Car.COMPETITIVE);
+                    else to(Car.TC_ON);
+                }
+            }
+            if (f.isEmpty() && down >= 0 && fromOn && mode == Car.TC_OFF && now - down >= 5150) to(Car.STABILITY_OFF);
+        }
+    }
+
+    static List<String> buttons(Rig r, int from) {
+        return r.device.onBus.subList(from, r.device.onBus.size()).stream().filter(Traction::isOurs).collect(java.util.stream.Collectors.toList());
+    }
+
+    static Rig parked(boolean tool) {
+        Car.moves = false;
+        Car.traction = Car.TC_ON;
+        Rig r = new Rig(tool);
+        // about as slow as the real ones
+        if (tool) {
+            ((Rig.Tool) r.device).stopMs = 10;
+            ((Rig.Tool) r.device).sendMs = 30;
+        } else ((Rig.Box) r.device).takes = 20;
+        r.run(26000, true);
+        return r;
+    }
+
+    /** Both taps, and as much time as it can take. Returns how many presses the car felt. */
+    private static int change(Rig r, BrakeBox b, int mode) {
+        int was = b.presses, at = r.device.onBus.size();
+        Traction.tap(mode, false);
+        if (mode != Car.TC_ON) {
+            r.run(500, true);
+            same("one tap does nothing yet", 0, buttons(r, at).size());
+            Traction.tap(mode, false);
+        }
+        r.run(26000, true);
+        List<String> out = buttons(r, at);
+        check("the button is let go at the end: " + Traction.said, out.size() > 1 && out.get(out.size() - 1).equals(Traction.LET_GO) && !Sender.holding() && b.down < 0);
+        return b.presses - was;
+    }
+
+    private static void traction(boolean tool) {
+        String w = tool ? "traction, cable: " : "traction, box: ";
+        same(w + "the button", "88 2B 60 A0", Traction.PRESS);
+        same(w + "let go", "88 2B 60 20", Traction.LET_GO);
+        for (int i = 0; i < 4; i++) check(w + "no button says Stability off, and each has its line", !Traction.NAME[i].contains("Stability") && Traction.MEANS[i].length() > 5);
+        for (String no : new String[]{"88 2B 60 21", "88 2B 28 87", "88 2B 60", "88 2B 60 A0 00", "", "88 2B 28 A0"}) check(w + "not ours: " + no, !Traction.isOurs(no));
+
+        Rig r = parked(tool);
+        Traction.tap(Car.TC_OFF, false);
+        check(w + "not before the car has said its mode: " + Traction.said, Traction.said.contains("hasn't said") && Traction.armed() < 0);
+        r.run(3000, true);
+        same(w + "and nothing went out", 0, buttons(r, 0).size());
+
+        BrakeBox b = new BrakeBox(r);
+        r.run(1000, true);
+        Traction.tap(Car.TC_ON, false);
+        check(w + "it is on already: " + Traction.said, Traction.said.contains("already"));
+
+        // the second tap comes too late
+        Traction.tap(Car.TC_OFF, false);
+        same(w + "waits for the second tap", Car.TC_OFF, Traction.armed());
+        r.run(Traction.SURE_MS / 2, true);
+        check(w + "half of the time is left: " + Traction.sureLeft(), Traction.sureLeft() > 0.45f && Traction.sureLeft() < 0.55f);
+        r.run(Traction.SURE_MS / 2 + 100, true);
+        same(w + "and then none", 0f, Traction.sureLeft());
+        Traction.tap(Car.TC_OFF, false);
+        same(w + "too late counts as the first one", Car.TC_OFF, Traction.armed());
+        Traction.tap(Car.COMPETITIVE, false);
+        same(w + "another button is a first tap too", Car.COMPETITIVE, Traction.armed());
+        r.run(Traction.SURE_MS + 100, true);
+        same(w + "nothing went out for all of that", 0, buttons(r, 0).size());
+
+        same(w + "off, one press", 1, change(r, b, Car.TC_OFF));
+        same(w + "it is off", Car.TC_OFF, b.mode);
+        same(w + "and the launcher knows", Car.TC_OFF, Car.traction);
+        same(w + "no complaint", "", Traction.said);
+        same(w + "competitive from an old off: on, off, competitive", 3, change(r, b, Car.COMPETITIVE));
+        same(w + "it is competitive", Car.COMPETITIVE, b.mode);
+        same(w + "everything on, one press", 1, change(r, b, Car.TC_ON));
+        same(w + "it is on", Car.TC_ON, b.mode);
+        same(w + "competitive from on, two presses", 2, change(r, b, Car.COMPETITIVE));
+        same(w + "back to off, two presses", 2, change(r, b, Car.TC_OFF));
+        int at = r.device.onBus.size();
+        same(w + "stability off from off: on, then held", 2, change(r, b, Car.STABILITY_OFF));
+        same(w + "stability is off", Car.STABILITY_OFF, b.mode);
+        int held = count(buttons(r, at), Traction.PRESS);
+        check(w + "the held button was said about every 0.8 s: " + held, held >= 7 && held <= 9);
+        same(w + "everything on again", 1, change(r, b, Car.TC_ON));
+
+        // off by accident, and back at once: that goes through competitive, like on the wheel
+        Traction.tap(Car.TC_OFF, false);
+        Traction.tap(Car.TC_OFF, false);
+        r.run(2500, true);
+        same(w + "off", Car.TC_OFF, b.mode);
+        Traction.tap(Car.TC_ON, false);
+        r.run(6000, true);
+        same(w + "right back on", Car.TC_ON, b.mode);
+
+        // the car has a reason of its own against competitive
+        b.noCompetitive = true;
+        int was = b.presses;
+        change(r, b, Car.COMPETITIVE);
+        check(w + "it gives up after a few presses: " + (b.presses - was) + ", " + Traction.said, b.presses - was <= 5 && Traction.said.contains("stayed in"));
+        b.noCompetitive = false;
+        if (b.mode != Car.TC_ON) change(r, b, Car.TC_ON);
+
+        // nobody answers
+        r.run(6000, true);
+        b.mute = true;
+        at = r.device.onBus.size();
+        Traction.tap(Car.TC_OFF, false);
+        Traction.tap(Car.TC_OFF, false);
+        r.run(60000, true);
+        check(w + "no answer is said: " + Traction.said, Traction.said.equals(Same.NO_ANSWER));
+        List<String> out = buttons(r, at);
+        same(w + "one press is let go, and no second try", Arrays.asList(Traction.PRESS, Traction.LET_GO), out.stream().distinct().collect(java.util.stream.Collectors.toList()));
+        check(w + "not again and again: " + out, count(out, Traction.PRESS) <= 3 && out.get(out.size() - 1).equals(Traction.LET_GO));
+        b.mute = false;
+        // it may have missed the answer: from here on nobody knows the mode, and nothing is pressed on a guess
+        at = r.device.onBus.size();
+        for (int mode : new int[]{Car.TC_ON, Car.TC_OFF, Car.STABILITY_OFF}) {
+            Traction.tap(mode, false);
+            r.run(300, true);
+            Traction.tap(mode, false);
+            r.run(1000, true);
+            same(w + "not known: " + Traction.NAME[mode], Traction.UNKNOWN, Traction.said);
+        }
+        same(w + "and nothing goes out", 0, buttons(r, at).size());
+        // the driver presses the button on the wheel once, and the car says what it did
+        hears(r);
+        b.to(Car.TC_ON);
+        r.run(100, true);
+
+        // stability only while standing
+        Car.moves = true;
+        Traction.tap(Car.STABILITY_OFF, false);
+        check(w + "not while it moves: " + Traction.said, Traction.said.contains("stands still") && Traction.armed() < 0);
+        same(w + "traction off is allowed while it moves", 1, change(r, b, Car.TC_OFF));
+        change(r, b, Car.TC_ON);
+        Car.moves = false;
+        Traction.tap(Car.STABILITY_OFF, false);
+        Traction.tap(Car.STABILITY_OFF, false);
+        r.run(3000, true);
+        at = r.device.onBus.size();
+        Car.moves = true;
+        r.run(2000, true);
+        out = buttons(r, at);
+        same(w + "it begins to move: let go", Arrays.asList(Traction.LET_GO), out);
+        check(w + "and it says why: " + Traction.said, Traction.said.contains("the car moves") && Traction.want() < 0);
+        check(w + "stability stayed on", b.mode != Car.STABILITY_OFF);
+        Car.moves = false;
+        change(r, b, Car.TC_ON);
+
+        // the page is left in the middle
+        for (int ms : new int[]{0, 10, 60, 200, 900, 3000}) {
+            r.run(6000, true);
+            if (b.mode != Car.TC_ON) change(r, b, Car.TC_ON);
+            at = r.device.onBus.size();
+            Traction.tap(Car.STABILITY_OFF, false);
+            Traction.tap(Car.STABILITY_OFF, false);
+            r.run(ms, true);
+            Traction.stop("the page was left");
+            r.run(1500, true);
+            out = buttons(r, at);
+            check(w + "left after " + ms + " ms: let go", !Sender.holding() && (out.isEmpty() || out.get(out.size() - 1).equals(Traction.LET_GO)) && b.down < 0);
+            at = r.device.onBus.size();
+            r.run(5000, true);
+            same(w + "left after " + ms + " ms: quiet after that", 0, buttons(r, at).size());
+        }
+
+        // the driver uses the real button meanwhile
+        if (b.mode != Car.TC_ON) change(r, b, Car.TC_ON);
+        r.run(6000, true);
+        Traction.tap(Car.STABILITY_OFF, false);
+        Traction.tap(Car.STABILITY_OFF, false);
+        r.run(2000, true);
+        for (int i = 0; i < 8 && Traction.want() >= 0; i++) {
+            if (i % 2 == 0 && SystemClock.now - Sender.heldAt() < 350) r.run(350, true);
+            r.device.hear(Traction.LET_GO);
+            r.run(800, true);
+        }
+        check(w + "the driver's own button comes first: " + Traction.said, Traction.said.contains("on the wheel"));
+        r.run(1500, true);
+        check(w + "and ours is let go", !Sender.holding());
+        hears(r);
+        b.to(Car.TC_ON);
+
+        // the network is busy when it has to be let go
+        r.run(6000, true);
+        Traction.tap(Car.STABILITY_OFF, false);
+        Traction.tap(Car.STABILITY_OFF, false);
+        r.run(2050, true);
+        for (int i = 0; i < 2; i++) {
+            if (tool) ((Rig.Tool) r.device).luck.add("BUS BUSY");
+            else ((Rig.Box) r.device).luck.add("busy");
+        }
+        at = r.device.onBus.size();
+        Traction.stop("the page was left");
+        r.run(3000, true);
+        check(w + "said until it is out", buttons(r, at).contains(Traction.LET_GO) && !Sender.holding());
+
+        // the key is turned off
+        if (b.mode != Car.TC_ON) change(r, b, Car.TC_ON);
+        r.run(6000, true);
+        Traction.tap(Car.STABILITY_OFF, false);
+        Traction.tap(Car.STABILITY_OFF, false);
+        r.run(2000, true);
+        at = r.device.onBus.size();
+        Sender.letGo("the key is off");
+        r.parked = true;
+        r.run(700, true);
+        check(w + "let go before the box loses its power", buttons(r, at).contains(Traction.LET_GO));
+        r.parked = false;
+        r.run(3000, true);
+
+        // the plug is pulled in the middle: the first thing after the next connection
+        if (b.mode != Car.TC_ON) change(r, b, Car.TC_ON);
+        r.run(6000, true);
+        Traction.tap(Car.STABILITY_OFF, false);
+        Traction.tap(Car.STABILITY_OFF, false);
+        r.run(2000, true);
+        final String[] note = {""};
+        Sender.onHeld = keeps(note);
+        Sender.disconnected();
+        r.run(100, true);
+        check(w + "said so: " + Traction.said, Traction.want() < 0 && Traction.said.equals(Same.NO_CAR));
+        check(w + "a new one can't begin", Sender.hold(Traction.PRESS, Traction.LET_GO, 0, 500, false) == null);
+        Rig n = new Rig(tool);
+        n.run(12000, true);
+        List<String> first = n.device.onBus;
+        check(w + "let go after the plug is back: " + first, first.indexOf(Traction.LET_GO) == 1 && !first.contains(Traction.PRESS));
+        Sender.holding();
+        check(w + "and the note is gone", note[0] == null);
+
+        // the launcher was killed in the middle
+        Rig k = new Rig(tool);
+        Sender.heldOwed(Traction.LET_GO);
+        k.run(12000, true);
+        check(w + "let go after a crash", count(k.device.onBus, Traction.LET_GO) >= 1 && k.device.onBus.indexOf(Traction.LET_GO) == 1);
+        Rig j = new Rig(tool);
+        Sender.heldOwed("6C 40 F1 14");
+        j.run(12000, true);
+        check(w + "but only what is on the list", !j.device.onBus.contains("6C 40 F1 14"));
+
+        // a fault of the adapter while it is held
+        Rig f = parked(tool);
+        BrakeBox fb = new BrakeBox(f);
+        f.run(1000, true);
+        Traction.tap(Car.STABILITY_OFF, false);
+        Traction.tap(Car.STABILITY_OFF, false);
+        f.run(1500, true);
+        if (tool) ((Rig.Tool) f.device).luck.add("BUS ERROR");
+        else ((Rig.Box) f.device).luck.add("changed");
+        // from here on: what is owed does not wait ten seconds for the next check
+        at = f.device.onBus.size();
+        f.run(1200, true);
+        check(w + "a fault ends it: " + Traction.said, Traction.want() < 0);
+        f.run(30000, true);
+        List<String> later = buttons(f, at);
+        check(w + "and it is let go after the next check: " + later, later.contains(Traction.LET_GO) && !later.contains(Traction.PRESS));
+        Sender.onHeld = null;
+        Car.traction = Car.TC_ON;
+    }
+
+    /** What a module says to one of the test's messages. */
+    private static String answer(CarTest.Item i) {
+        String[] b = i.on.split(" ");
+        if (b[0].equals("6C")) return "6C F1 " + b[1] + " EE " + b[4] + " E1";
+        if (b[1].equals("CB")) return "CB CA " + new String[]{"A0", "A1", "A2", "A3"}[(Integer.parseInt(b[4], 16) - 0x22) / 4] + " 48 " + b[4];
+        if (i.on.startsWith("8A C5 A4 A0")) return "6A C4 42 8A 00";
+        if (i.on.startsWith("8A C5 A4 A1")) return "6A C4 42 8B 00";
+        return i.on.startsWith("AA C7") ? "AA C7 42 A1 34" : null;
+    }
+
+    private static void carTest(boolean tool) {
+        String w = tool ? "car test, cable: " : "car test, box: ";
+        CarTest.on = true;
+        java.util.Set<String> seen = new java.util.HashSet<String>();
+        java.util.Set<String> modules = new java.util.HashSet<String>(Arrays.asList("40", "42", "60", "A6", "99", "A0", "A1", "A2", "A3", "81"));
+        for (CarTest.Item i : CarTest.ITEMS) {
+            check(w + "twice in the list: " + i.name + " " + i.on, seen.add(i.on) || i.group == CarTest.TRACTION);
+            check(w + "allowed: " + i.name, CarTest.isOurs(i.on) && (i.off == null || CarTest.isOff(i.off)));
+            check(w + "five seconds at most: " + i.name, i.most <= 5000 || i.group == CarTest.TRACTION);
+            if (i.on.startsWith("6C")) {
+                check(w + "an output test of a module we know: " + i.on, i.on.matches("6C .. F1 AE 0[123]( [0-9A-F]{2}){6}") && modules.contains(i.on.substring(3, 5)));
+                check(w + "taken back with nothing but zeros: " + i.off, i.off.matches("6C " + i.on.substring(3, 5) + " F1 AE 0[0123]( 00){6}"));
+            }
+            boolean window = i.name.contains("indow");
+            if (window) check(w + "a window has a let go, and less than a second: " + i.name, i.off != null && i.most < 1000);
+        }
+        for (String no : new String[]{"6C 40 F1 AE 01 00 00 40 40 00 00", "6C 40 F1 AE 01 20 20 00 00 00 00", "6C 40 F1 AE 01 04 04 00 00 00 00", "6C 42 F1 AE 01 40 40 00 00 00 00",
+                "6C 42 F1 AE 01 00 00 02 02 00 00", "6C 28 F1 AE 01 01 01 00 00 00 00", "6C 58 F1 AE 01 01 01 00 00 00 00", "6C C0 F1 AE 01 01 01 00 00 00 00",
+                "6C B0 F1 AE 01 01 01 00 00 00 00", "6C 10 F1 AE 01 01 01 00 00 00 00", "6C 40 F1 3B 80 00 00 00 00 00 00", "6C FE F1 14", "8A CB A4 08 22 04", "6C 40 F1 AE 01 FF FF 00 00 00 00"})
+            check(w + "never: " + no, !CarTest.isOurs(no) && Sender.hold(no, null, 0, 500, true) == null);
+
+        Rig r = parked(tool);
+        for (CarTest.Item i : CarTest.ITEMS) if (answer(i) != null) r.device.answers.put(i.on, answer(i));
+        new BrakeBox(r);
+        // not in this build
+        CarTest.on = false;
+        CarTest.tap(CarTest.ITEMS.get(20));
+        r.run(2000, true);
+        CarTest.on = true;
+        check(w + "a build without the page sends nothing", !r.device.onBus.contains(CarTest.ITEMS.get(20).on) && !CarTest.isOurs(CarTest.ITEMS.get(20).on.replace("6C", "6D")));
+
+        for (CarTest.Item i : CarTest.ITEMS) {
+            int at = r.device.onBus.size();
+            long t0 = -1, t1 = -1;
+            CarTest.tap(i);
+            for (int t = 0; t < 9000; t += 10) {
+                r.run(10, t % 100 == 0);
+                List<String> now = r.device.onBus.subList(at, r.device.onBus.size());
+                if (t0 < 0 && now.contains(i.on)) t0 = t;
+                if (t1 < 0 && i.off != null && now.contains(i.off)) t1 = t;
+            }
+            String what = w + CarTest.GROUP[i.group][0] + ", " + i.name;
+            same(what + ": the car answered", CarTest.ANSWERED, i.state);
+            check(what + ": over", CarTest.now() == null && !Sender.holding());
+            List<String> now = r.device.onBus.subList(at, r.device.onBus.size());
+            if (i.every == 0) same(what + ": said once", 1, count(now, i.on));
+            for (String f : now) if (CarTest.isOurs(f)) check(what + ": nothing else of the list: " + f, f.equals(i.on) || f.equals(i.off));
+            if (i.off == null) continue;
+            check(what + ": taken back after " + (t1 - t0) + " ms", t1 > t0 && t1 - t0 <= (i.name.contains("indow") ? 1000 : i.most + 700));
+            check(what + ": as the last thing", now.lastIndexOf(i.off) > now.lastIndexOf(i.on));
+        }
+
+        CarTest.Item fog = null, beam = null, trunk = null;
+        for (CarTest.Item i : CarTest.ITEMS) {
+            if (i.name.equals("Front Fog Lamps")) fog = i;
+            if (i.name.startsWith("High Beam")) beam = i;
+            if (i.name.equals("Trunk")) trunk = i;
+        }
+        // from one to the next: the first goes back before the second comes
+        int at = r.device.onBus.size();
+        CarTest.tap(fog);
+        r.run(1000, true);
+        same(w + "it shows what is on", fog, CarTest.now());
+        check(w + "no light show meanwhile", !Sender.showStart());
+        check(w + "no second thing at the same time", Sender.hold(beam.on, beam.off, 0, 500, true) == null);
+        Sender.question(Sender.VOLTAGE);
+        r.run(500, true);
+        check(w + "nothing else goes out while something is on", !r.device.onBus.subList(at, r.device.onBus.size()).contains(Sender.VOLTAGE));
+        CarTest.tap(beam);
+        r.run(1500, true);
+        List<String> now = r.device.onBus.subList(at, r.device.onBus.size());
+        check(w + "one after the other", now.indexOf(fog.on) < now.indexOf(fog.off) && now.indexOf(fog.off) < now.indexOf(beam.on));
+        // Stop, and the same button once more
+        CarTest.stop("");
+        r.run(900, true);
+        check(w + "Stop takes it back at once", !Sender.holding() && r.device.onBus.lastIndexOf(beam.off) > r.device.onBus.lastIndexOf(beam.on));
+        CarTest.tap(fog);
+        r.run(800, true);
+        CarTest.tap(fog);
+        r.run(900, true);
+        check(w + "a second tap takes it back", CarTest.now() == null && r.device.onBus.lastIndexOf(fog.off) > r.device.onBus.lastIndexOf(fog.on));
+
+        // the car begins to move
+        CarTest.tap(fog);
+        r.run(1000, true);
+        Car.moves = true;
+        r.run(1000, true);
+        check(w + "it moves: taken back, " + CarTest.said, CarTest.now() == null && CarTest.said.contains("the car moves") && r.device.onBus.lastIndexOf(fog.off) > r.device.onBus.lastIndexOf(fog.on));
+        at = r.device.onBus.size();
+        CarTest.tap(beam);
+        r.run(2000, true);
+        check(w + "not while it moves: " + CarTest.said, beam.state == CarTest.NOT_SENT && !r.device.onBus.subList(at, r.device.onBus.size()).contains(beam.on) && CarTest.said.contains("parked"));
+        Car.moves = false;
+
+        // no answer, and a no
+        r.device.answers.remove(beam.on);
+        CarTest.tap(beam);
+        r.run(1000, true);
+        same(w + "sent", CarTest.SENT, beam.state);
+        r.run(6000, true);
+        same(w + "no answer", CarTest.SILENT, beam.state);
+        r.device.answers.put(beam.on, "6C F1 40 7F AE 01 13 21");
+        CarTest.tap(beam);
+        r.run(6000, true);
+        same(w + "the car said no", CarTest.REFUSED, beam.state);
+        r.device.answers.remove(trunk.on);
+        CarTest.tap(trunk);
+        r.run(3000, true);
+        same(w + "no answer to what is not held", CarTest.SILENT, trunk.state);
+
+        // the page is left at any moment
+        for (int ms : new int[]{0, 10, 50, 300, 700}) {
+            CarTest.tap(fog);
+            r.run(ms, true);
+            CarTest.stop("the page was left");
+            r.run(1500, true);
+            check(w + "left after " + ms + " ms", !Sender.holding() && CarTest.now() == null && r.device.onBus.lastIndexOf(fog.off) >= r.device.onBus.lastIndexOf(fog.on));
+        }
+
+        // the car goes to sleep in the middle, and wakes up
+        CarTest.tap(fog);
+        r.run(1000, true);
+        r.device.deaf = true;
+        r.run(5000, false);
+        if (!tool) ((Rig.Box) r.device).say("# bus quiet");
+        r.run(500, false);
+        r.device.deaf = false;
+        check(w + "a sleeping car ends it", CarTest.now() == null);
+        r.run(15000, true);
+        check(w + "taken back at the next key-on", r.device.onBus.lastIndexOf(fog.off) > r.device.onBus.lastIndexOf(fog.on) && !Sender.holding());
+
+        // a light show runs
+        check(w + "light show", Sender.showStart());
+        CarTest.tap(fog);
+        r.run(500, true);
+        same(w + "not during a light show", CarTest.NOT_SENT, fog.state);
+        Sender.showEnd("");
+        r.device.answers.put(LightShow.DASH_END, "6C F1 40 EE 01 E1");
+        r.device.answers.put(LightShow.REAR_END, "6C F1 42 EE 01 E1");
+        r.run(3000, true);
+        CarTest.on = false;
+        Car.traction = Car.TC_ON;
+    }
+
+    /** What this start has had, as the launcher keeps it on the radio. */
+    static final class Kept implements AtStart.Store {
+        int bits;
+
+        @Override
+        public int done() {
+            return bits;
+        }
+
+        @Override
+        public void done(int b) {
+            bits = b;
+        }
+    }
+
+    private static boolean free;
+
+    /** For a CarState alone: nobody listens. */
+    static CarState.Events quietEvents() {
+        return (CarState.Events) java.lang.reflect.Proxy.newProxyInstance(Tests.class.getClassLoader(), new Class<?>[]{CarState.Events.class}, (p, m, a) -> null);
+    }
+
+    /** A cable is deaf while it sends: wait for a moment when it listens. */
+    static void hears(Rig r) {
+        for (int i = 0; i < 100 && r.device instanceof Rig.Tool && !((Rig.Tool) r.device).listening; i++) r.run(10, false);
+    }
+
+    static void key(Rig r, String position) {
+        hears(r);
+        r.device.hear("28 FF 40 06 " + position + " 0A 0A");
+        r.run(100, true);
+    }
+
+    /** The key is turned, and the engine starts: the brake computer says a second later that everything is on. */
+    static void start(Rig r, BrakeBox b) {
+        r.talk = Rig.STANDS;
+        key(r, "07");
+        r.run(1000, true);
+        if (b != null) b.to(Car.TC_ON);
+        r.run(3000, true);
+        key(r, "08");
+        key(r, "07");
+        r.talk = Rig.RUNS;
+        r.run(1000, true);
+        if (b != null) b.awake();
+    }
+
+    private static void atStart(boolean tool) {
+        String w = tool ? "at start, cable: " : "at start, box: ";
+        same(w + "the owner picks", "[Leave it alone, Traction off, Competitive, Everything off]", Arrays.toString(AtStart.CHOICE));
+        Kept kept = new Kept();
+        AtStart.store = kept;
+        free = true;
+        AtStart.host = () -> free;
+
+        // off until the owner switches it on
+        AtStart.traction = AtStart.LEAVE;
+        AtStart.sweep = false;
+        Rig r = parked(tool);
+        BrakeBox b = new BrakeBox(r);
+        key(r, "03");
+        start(r, b);
+        r.run(60000, true);
+        same(w + "nothing by itself", 0, buttons(r, 0).size() + count(r.device.onBus, AtStart.SWEEP));
+
+        // competitive
+        key(r, "03");
+        AtStart.traction = AtStart.COMPETITIVE;
+        r.talk = Rig.STANDS;
+        key(r, "07");
+        b.to(Car.TC_ON);
+        r.run(20000, true);
+        same(w + "not before the engine runs", 0, buttons(r, 0).size());
+        key(r, "08");
+        key(r, "07");
+        r.talk = Rig.RUNS;
+        r.run(1000, true);
+        b.awake();
+        int was = b.presses;
+        r.run(10000, true);
+        same(w + "competitive", Car.COMPETITIVE, b.mode);
+        same(w + "the screen has it", Car.COMPETITIVE, Car.traction);
+        same(w + "two presses", 2, b.presses - was);
+        same(w + "nothing to complain about", "", AtStart.said);
+        r.run(60000, true);
+        change(r, b, Car.TC_ON);
+        r.run(60000, true);
+        same(w + "once per start: the driver has the last word", Car.TC_ON, b.mode);
+
+        // the launcher is started again in the middle of the drive
+        Rig again = new Rig(tool);
+        BrakeBox ab = new BrakeBox(again);
+        again.run(60000, true);
+        same(w + "not again after a new start of the launcher", 0, ab.presses);
+
+        // the next start
+        r = parked(tool);
+        b = new BrakeBox(r);
+        key(r, "03");
+        AtStart.traction = AtStart.TRACTION_OFF;
+        start(r, b);
+        r.run(10000, true);
+        same(w + "traction off", Car.TC_OFF, b.mode);
+        same(w + "one press", 1, b.presses);
+        // the engine stalls, and the car is back in its own mode
+        r.talk = Rig.STANDS;
+        r.run(1000, true);
+        b.to(Car.TC_ON);
+        r.talk = Rig.RUNS;
+        r.run(1000, true);
+        b.awake();
+        r.run(10000, true);
+        same(w + "a new start of the engine is a new start", Car.TC_OFF, b.mode);
+
+        // the driver was quicker
+        key(r, "03");
+        AtStart.traction = AtStart.COMPETITIVE;
+        free = false;
+        start(r, b);
+        was = b.presses;
+        r.run(5000, true);
+        same(w + "not while the screen shows something else", was, b.presses);
+        r.device.hear(Traction.PRESS);
+        r.device.module.accept(Traction.PRESS);
+        r.device.module.accept(Traction.LET_GO);
+        // the cluster says it again for a while: a cable may miss the first ones
+        for (int i = 0; i < 4; i++) {
+            r.device.hear(Traction.LET_GO);
+            r.run(800, true);
+        }
+        free = true;
+        r.run(10000, true);
+        same(w + "his own choice stays", Car.TC_OFF, b.mode);
+        check(w + "and it says so: " + AtStart.said, AtStart.said.contains("himself"));
+        r.run(6000, true);
+        hears(r);
+        b.to(Car.TC_ON);
+
+        // the button on the wheel, and what the car said to it was missed
+        CarState s = new CarState(quietEvents());
+        long at0 = 100000;
+        s.frame(f("88 2B 28 07"), at0);
+        check(w + "it has said its mode", s.tractionKnown());
+        s.frame(f("88 2B 60 A0"), at0 + 5000);
+        s.frame(f("88 2B 28 87"), at0 + 5040);
+        s.frame(f("8A EA 28 A0 9B 00"), at0 + 5043);
+        s.frame(f("88 2B 60 20"), at0 + 5300);
+        s.frame(f("08 FF 40 03"), at0 + 7000);
+        check(w + "heard: known", s.tractionKnown());
+        for (int i = 0; i < 4; i++) s.frame(f("88 2B 60 20"), at0 + 20000 + i * 800);
+        s.frame(f("08 FF 40 03"), at0 + 24000);
+        check(w + "missed: not known any more", !s.tractionKnown());
+        s.frame(f("88 2B 28 07"), at0 + 30000);
+        check(w + "half of what it says is not enough", !s.tractionKnown());
+        s.frame(f("8A EA 28 20 9B 00"), at0 + 30014);
+        check(w + "until it says it again", s.tractionKnown());
+
+        // the screen never gets free
+        key(r, "03");
+        free = false;
+        start(r, b);
+        was = b.presses;
+        r.run(50000, true);
+        free = true;
+        r.run(20000, true);
+        same(w + "too late is too late: " + AtStart.said, was, b.presses);
+
+        // the car does not say its mode
+        Rig m = parked(tool);
+        key(m, "03");
+        start(m, null);
+        m.run(60000, true);
+        same(w + "nothing is taken for granted", 0, buttons(m, 0).size());
+        check(w + "and it says so: " + AtStart.said, AtStart.said.contains("did not say"));
+
+        // everything off: the button is held for five seconds
+        AtStart.traction = AtStart.EVERYTHING_OFF;
+        r = parked(tool);
+        b = new BrakeBox(r);
+        key(r, "03");
+        start(r, b);
+        r.run(20000, true);
+        same(w + "everything off", Car.STABILITY_OFF, b.mode);
+        same(w + "and the screen has it", Car.STABILITY_OFF, Car.traction);
+        same(w + "one press, held", 1, b.presses);
+        same(w + "nothing to complain about", "", AtStart.said);
+        List<String> pressed = buttons(r, 0);
+        same(w + "and let go", Traction.LET_GO, pressed.get(pressed.size() - 1));
+        r.run(30000, true);
+        change(r, b, Car.TC_ON);
+        r.run(60000, true);
+        same(w + "everything off once per start: the driver has the last word", Car.TC_ON, b.mode);
+        // he drives off in the middle of it
+        key(r, "03");
+        start(r, b);
+        was = b.presses;
+        for (int i = 0; i < 200 && b.presses == was; i++) r.run(50, true);
+        r.run(2000, true);
+        same(w + "in the middle of it", Car.TC_OFF, b.mode);
+        Car.moves = true;
+        r.run(3000, true);
+        pressed = buttons(r, 0);
+        same(w + "he drives off: let go", Traction.LET_GO, pressed.get(pressed.size() - 1));
+        same(w + "stability is still on", Car.TC_OFF, b.mode);
+        same(w + "and it says so", "You drove off first, so it stopped at \"Traction off\". Stability is still on.", AtStart.said);
+        was = b.presses;
+        Car.moves = false;
+        r.run(40000, true);
+        same(w + "not again at the first traffic light", was, b.presses);
+        // he is gone before it could begin
+        key(r, "03");
+        free = false;
+        start(r, b);
+        was = b.presses;
+        r.run(3000, true);
+        Car.moves = true;
+        r.run(1000, true);
+        free = true;
+        Car.moves = false;
+        r.run(30000, true);
+        same(w + "gone before it began", was, b.presses);
+        same(w + "and it says so too", "You drove off first, so nothing was changed.", AtStart.said);
+        // the car does not say its mode
+        m = parked(tool);
+        key(m, "03");
+        start(m, null);
+        m.run(60000, true);
+        same(w + "everything off is not taken for granted either", 0, buttons(m, 0).size());
+        AtStart.traction = AtStart.COMPETITIVE;
+
+        // the needles
+        r = parked(tool);
+        b = new BrakeBox(r);
+        key(r, "03");
+        AtStart.sweep = true;
+        r.device.answers.put(AtStart.SWEEP, "6C F1 60 EE 01 E1");
+        r.device.answers.put(AtStart.SWEEP_END, "6C F1 60 EE 01 E1");
+        int at = r.device.onBus.size();
+        r.talk = Rig.STANDS;
+        key(r, "07");
+        r.run(12000, true);
+        List<String> out = r.device.onBus.subList(at, r.device.onBus.size());
+        same(w + "the needles sweep once", 1, count(out, AtStart.SWEEP));
+        start(r, b);
+        r.run(15000, true);
+        out = r.device.onBus.subList(at, r.device.onBus.size());
+        same(w + "not again when the engine starts", 1, count(out, AtStart.SWEEP));
+        check(w + "and are given back", out.lastIndexOf(AtStart.SWEEP_END) > out.indexOf(AtStart.SWEEP));
+        same(w + "and the traction mode comes after that", Car.COMPETITIVE, b.mode);
+        r.run(60000, true);
+        same(w + "once per start", 1, count(r.device.onBus.subList(at, r.device.onBus.size()), AtStart.SWEEP));
+        // the engine starts right away: cut short, and once more in full when it runs
+        key(r, "03");
+        at = r.device.onBus.size();
+        start(r, b);
+        r.run(20000, true);
+        out = r.device.onBus.subList(at, r.device.onBus.size());
+        check(w + "started at once: " + count(out, AtStart.SWEEP), count(out, AtStart.SWEEP) >= 1 && count(out, AtStart.SWEEP) <= 2 && out.lastIndexOf(AtStart.SWEEP_END) > out.lastIndexOf(AtStart.SWEEP));
+        // it stands with the key on, and he drives off in the middle of it
+        AtStart.traction = AtStart.LEAVE;
+        key(r, "03");
+        at = r.device.onBus.size();
+        r.talk = Rig.STANDS;
+        key(r, "07");
+        for (int i = 0; i < 100 && !r.device.onBus.subList(at, r.device.onBus.size()).contains(AtStart.SWEEP); i++) r.run(100, true);
+        r.run(500, true);
+        Car.moves = true;
+        r.run(700, true);
+        check(w + "he drives off: the gauges are his again, " + r.device.onBus.subList(at, r.device.onBus.size()), r.device.onBus.subList(at, r.device.onBus.size()).contains(AtStart.SWEEP_END) && !Sender.holding());
+        key(r, "03");
+        at = r.device.onBus.size();
+        start(r, b);
+        r.run(30000, true);
+        same(w + "never while the car moves", 0, count(r.device.onBus.subList(at, r.device.onBus.size()), AtStart.SWEEP));
+        Car.moves = false;
+        // a stop warning in the middle of the sweep, and in the middle of the traction mode
+        key(r, "03");
+        r.talk = Rig.STANDS;
+        key(r, "07");
+        at = r.device.onBus.size();
+        for (int i = 0; i < 100 && !r.device.onBus.subList(at, r.device.onBus.size()).contains(AtStart.SWEEP); i++) r.run(100, true);
+        AtStart.yield("the car has a warning");
+        r.run(800, true);
+        check(w + "a stop warning: the gauges are back at once", r.device.onBus.subList(at, r.device.onBus.size()).contains(AtStart.SWEEP_END) && !Sender.holding());
+        AtStart.sweep = false;
+        AtStart.traction = AtStart.COMPETITIVE;
+        key(r, "03");
+        start(r, b);
+        for (int i = 0; i < 1000 && Traction.want() < 0; i++) r.run(10, i % 10 == 0);
+        AtStart.yield("the car has a warning");
+        check(w + "a stop warning: no more pressing, " + Traction.said, Traction.want() < 0 && Traction.said.contains("warning"));
+        was = b.presses;
+        r.run(30000, true);
+        check(w + "and not again in this start", b.presses <= was + 1 && !Sender.holding());
+        AtStart.traction = AtStart.LEAVE;
+        AtStart.sweep = false;
+        AtStart.store = null;
+        AtStart.host = null;
+        AtStart.over();
+        Car.traction = Car.TC_ON;
+    }
+
+    /** The radio's storage, one that takes everything at once. */
+    static Sender.Note keeps(String[] note) {
+        return (what, kept) -> {
+            note[0] = what;
+            if (kept != null) kept.run();
+        };
+    }
+
+    static final String[] WINDOWS_OFF = {CarDo.window("A0", ""), CarDo.window("A1", ""), CarDo.window("A2", ""), CarDo.window("A3", "")};
+
+    static void windowsOver(String when, Rig r, int from) {
+        List<String> out = r.device.onBus.subList(from, r.device.onBus.size());
+        for (int i = 0; i < 4; i++) {
+            int on = Math.max(out.lastIndexOf(CarDo.window(CarDo.DOOR[i], CarDo.UP)), out.lastIndexOf(CarDo.window(CarDo.DOOR[i], CarDo.DOWN)));
+            check(when + ": window " + CarDo.DOOR[i] + " is let go", on < 0 || out.lastIndexOf(WINDOWS_OFF[i]) > on);
+        }
+        check(when + ": the launcher knows", !Sender.holding() && CarDo.now() < 0);
+    }
+
+    private static void carControls(boolean tool) {
+        String w = tool ? "car controls, cable: " : "car controls, box: ";
+        check(w + "up is the other way than down", !CarDo.UP.equals(CarDo.DOWN));
+        check(w + "only the windows take a while", CarDo.moves(CarDo.WINDOWS_UP) && CarDo.moves(CarDo.WINDOWS_DOWN) && !CarDo.moves(CarDo.LOCK));
+        same(w + "as the Tech 2 sent it", "6C A2 F1 AE 02 10 10 00 00 00 00", CarDo.window("A2", CarDo.DOWN));
+        check(w + "and took it back", CarDo.isOff("6C A2 F1 AE 02 00 00 00 00 00 00") && !CarDo.isOff(CarDo.window("A2", CarDo.UP)));
+        for (String no : new String[]{"6C A0 F1 AE 02 40 40 00 00 00 00", "6C A0 F1 AE 02 10 20 00 00 00 00", "6C A4 F1 AE 02 10 10 00 00 00 00", "6C A0 F1 AE 01 10 10 00 00 00 00", "8A C5 A4 A2 22", "AA C7 A4 81 35", "AA C7 42 A1 34", "6C 40 F1 14"}) check(w + "never: " + no, !CarDo.isOurs(no));
+
+        CarDo.start(CarDo.LOCK);
+        CarDo.untried = true;
+        Rig r = parked(tool);
+        for (String door : CarDo.DOOR) for (String way : new String[]{"10", "20", ""}) r.device.answers.put(CarDo.window(door, way), "6C F1 " + door + " EE 02 E1");
+        r.device.answers.put("8A C5 A4 A0 22", "6A C4 42 8A 00");
+        r.device.answers.put("8A C5 A4 A1 22", "6A C4 42 8B 00");
+
+        for (int what : new int[]{CarDo.WINDOWS_DOWN, CarDo.WINDOWS_UP}) {
+            String way = what == CarDo.WINDOWS_UP ? CarDo.UP : CarDo.DOWN, n = w + CarDo.NAME[what];
+            int at = r.device.onBus.size();
+            CarDo.start(what);
+            r.run(3000, true);
+            List<String> out = r.device.onBus.subList(at, r.device.onBus.size());
+            for (String x : CarDo.DOOR) same(n + ": each window hears it once", 1, count(out, CarDo.window(x, way)));
+            for (String f : out) if (f.startsWith("6C A")) check(n + ": only this way: " + f, f.contains(" 02 " + way + " " + way + " "));
+            same(n + ": one tap, and it goes on", what, CarDo.now());
+            CarDo.halt();
+            int took = 0;
+            for (; took < 3000 && !r.device.onBus.subList(at, r.device.onBus.size()).containsAll(Arrays.asList(WINDOWS_OFF)); took += 10) r.run(10, took % 100 == 0);
+            check(n + ": all four stop within a second after the second tap, " + took + " ms", took <= 1000);
+            System.out.println(n + ": all four stop " + took + " ms after the second tap");
+            r.run(1500, true);
+            windowsOver(n, r, at);
+            same(n + ": no complaint", "", CarDo.said);
+            // nobody stops it: all the way, and then it lets go by itself
+            at = r.device.onBus.size();
+            CarDo.start(what);
+            r.run(4500, true);
+            check(n + ": long enough for all the way", CarDo.now() == what && !r.device.onBus.subList(at, r.device.onBus.size()).contains(WINDOWS_OFF[0]));
+            r.run(3000, true);
+            windowsOver(n + ", by itself", r, at);
+            same(n + ": and that is all right", "", CarDo.said);
+        }
+
+        // left at any moment, also between two of the messages
+        for (int ms : new int[]{0, 10, 30, 60, 100, 150, 250, 400, 900}) {
+            int at = r.device.onBus.size();
+            CarDo.start(CarDo.WINDOWS_UP);
+            r.run(ms, true);
+            CarDo.stop("the page was left");
+            r.run(1500, true);
+            windowsOver(w + "left after " + ms + " ms", r, at);
+            check(w + "it says why", CarDo.said.contains("the page was left"));
+        }
+
+        // stopped by the second tap at any moment, also before the first window was told: that is no silence of the car
+        for (int ms : new int[]{0, 10, 30, 60, 100, 150, 250, 400, 900}) {
+            int at = r.device.onBus.size(), took = 0;
+            CarDo.start(CarDo.WINDOWS_UP);
+            r.run(ms, true);
+            CarDo.halt();
+            for (; took < 3000 && CarDo.now() >= 0; took += 10) r.run(10, took % 100 == 0);
+            check(w + "stopped after " + ms + " ms: over at once, " + took, took <= 1000);
+            same(w + "stopped after " + ms + " ms: nobody is blamed", "", CarDo.said);
+            windowsOver(w + "stopped after " + ms + " ms", r, at);
+        }
+
+        // the car begins to move
+        int at = r.device.onBus.size();
+        CarDo.start(CarDo.WINDOWS_DOWN);
+        r.run(1000, true);
+        Car.moves = true;
+        r.run(1500, true);
+        windowsOver(w + "it moves", r, at);
+        check(w + "it says so: " + CarDo.said, CarDo.said.contains("the car moves"));
+        at = r.device.onBus.size();
+        for (int i = 0; i < CarDo.NAME.length; i++) {
+            CarDo.start(i);
+            check(w + CarDo.NAME[i] + " not while it moves: " + CarDo.said, CarDo.now() < 0 && CarDo.said.contains("parked"));
+        }
+        r.run(1000, true);
+        for (String f : r.device.onBus.subList(at, r.device.onBus.size())) check(w + "nothing went out: " + f, !CarDo.isOurs(f));
+        Car.moves = false;
+
+        // the locks and the trunk
+        CarDo.start(CarDo.LOCK);
+        r.run(2000, true);
+        same(w + "locked", "Locked.", CarDo.said);
+        check(w + "the lock switch is let go", r.device.onBus.lastIndexOf("8A C5 A4 20 22") > r.device.onBus.lastIndexOf("8A C5 A4 A0 22"));
+        CarDo.start(CarDo.UNLOCK);
+        r.run(2000, true);
+        same(w + "unlocked", "Unlocked.", CarDo.said);
+        CarDo.start(CarDo.TRUNK);
+        r.run(3000, true);
+        check(w + "a trunk that stays shut: " + CarDo.said, CarDo.said.contains("parking brake"));
+        r.device.answers.put("AA C7 A4 81 34", "AA C7 42 A1 34");
+        CarDo.start(CarDo.TRUNK);
+        r.run(3000, true);
+        same(w + "the trunk", "The trunk is open.", CarDo.said);
+        r.device.answers.remove("8A C5 A4 A0 22");
+        CarDo.start(CarDo.LOCK);
+        r.run(3000, true);
+        same(w + "no answer", Same.NO_ANSWER, CarDo.said);
+
+        // one door says nothing
+        r.device.answers.remove(CarDo.window("A2", CarDo.DOWN));
+        r.device.answers.remove(CarDo.window("A2", ""));
+        CarDo.start(CarDo.WINDOWS_DOWN);
+        r.run(1000, true);
+        CarDo.halt();
+        r.run(3000, true);
+        same(w + "which one it was", "No answer from the left rear window.", CarDo.said);
+        // one says no
+        r.device.answers.put(CarDo.window("A2", CarDo.DOWN), "6C F1 A2 7F AE 02 10 10 00 00 22");
+        CarDo.start(CarDo.WINDOWS_DOWN);
+        r.run(1000, true);
+        CarDo.halt();
+        r.run(3000, true);
+        same(w + "and which one says no", "The car said no for the left rear window.", CarDo.said);
+
+        // the plug is pulled while the windows move
+        CarDo.start(CarDo.WINDOWS_UP);
+        r.run(1000, true);
+        final String[] note = {null};
+        Sender.onHeld = keeps(note);
+        Sender.disconnected();
+        r.run(100, true);
+        check(w + "it says so: " + CarDo.said, CarDo.now() < 0 && CarDo.said.equals(Same.NO_CAR));
+        Rig n = new Rig(tool);
+        n.run(12000, true);
+        for (String off : WINDOWS_OFF) check(w + "let go after the plug is back: " + off, n.device.onBus.contains(off) && n.device.onBus.indexOf(off) <= 4);
+        // the launcher was killed: what it had noted
+        Sender.onHeld = null;
+        Rig k = new Rig(tool);
+        Sender.heldOwed(WINDOWS_OFF[0] + "|" + WINDOWS_OFF[1] + "|6C 40 F1 14");
+        k.run(12000, true);
+        check(w + "let go after a crash", k.device.onBus.contains(WINDOWS_OFF[0]) && k.device.onBus.contains(WINDOWS_OFF[1]) && !k.device.onBus.contains("6C 40 F1 14"));
+
+        CarDo.said = "";
+        Sender.disconnected();
+        CarDo.start(CarDo.LOCK);
+        same(w + "no car", Same.NO_CAR, CarDo.said);
+    }
+
+    private static Rig keyOff(boolean tool, int minutes) {
+        StayOn.minutes = minutes;
+        Rig r = parked(tool);
+        r.device.answers.put(StayOn.ON, "6C F1 42 EE 01 E1");
+        r.device.answers.put(StayOn.END, "6C F1 42 EE 01 E1");
+        key(r, "07");
+        r.talk = Rig.STANDS;
+        r.run(1000, true);
+        key(r, "06");
+        hears(r);
+        r.device.hear("28 FF 40 06 03 0A 0A");
+        return r;
+    }
+
+    private static void stayOn(boolean tool) {
+        String w = tool ? "stay on, cable: " : "stay on, box: ";
+        // not in a build for others
+        CarTest.on = false;
+        Rig r = keyOff(tool, 10);
+        r.run(5000, true);
+        check(w + "not there before it was seen on a car", !StayOn.on() && !r.device.onBus.contains(StayOn.ON) && Sender.hold(StayOn.ON, StayOn.END, 0, 500, true) == null);
+        CarTest.on = true;
+        r = keyOff(tool, 0);
+        r.run(5000, true);
+        check(w + "off until it is switched on", !StayOn.on() && !r.device.onBus.contains(StayOn.ON));
+
+        r = keyOff(tool, 10);
+        int at = r.device.onBus.size();
+        // from here on only the answers keep the car awake
+        r.run(300000, false);
+        check(w + "still on after five minutes", StayOn.on() && StayOn.left() > 290000 && StayOn.left() < 301000);
+        List<String> out = r.device.onBus.subList(at, r.device.onBus.size());
+        int said = count(out, StayOn.ON), volts = count(out, Sender.VOLTAGE);
+        check(w + "said again about every two seconds: " + said, said > 120 && said < 152);
+        check(w + "the battery is looked at every 15 seconds: " + volts, volts >= 18 && volts <= 22);
+        CarDo.start(CarDo.LOCK);
+        check(w + "a reason in words: " + CarDo.said, CarDo.said.contains("kept on"));
+        same(w + "and it stands there before the tap", CarDo.said, CarDo.not());
+        r.run(299000, false);
+        check(w + "not a second less", StayOn.on());
+        r.run(6000, false);
+        check(w + "the time is over: " + StayOn.said, !StayOn.on() && StayOn.said.contains("time is over"));
+        check(w + "and the relay is given back", r.device.onBus.lastIndexOf(StayOn.END) > r.device.onBus.lastIndexOf(StayOn.ON) && !Sender.holding());
+
+        // the battery
+        r = keyOff(tool, 30);
+        r.run(20000, false);
+        check(w + "on", StayOn.on());
+        r.device.answers.put(Sender.VOLTAGE, "C8 73 40 08 04 AF");
+        r.run(17000, false);
+        check(w + "11.99 V ends it: " + StayOn.said, !StayOn.on() && StayOn.said.contains("12.0 V") && r.device.onBus.lastIndexOf(StayOn.END) > r.device.onBus.lastIndexOf(StayOn.ON));
+        r = keyOff(tool, 30);
+        r.device.answers.remove(Sender.VOLTAGE);
+        r.run(50000, false);
+        check(w + "a battery nobody can read ends it: " + StayOn.said, !StayOn.on() && StayOn.said.contains("read"));
+        Rig low = parked(tool);
+        low.device.answers.put(StayOn.ON, "6C F1 42 EE 01 E1");
+        key(low, "07");
+        low.device.hear("C8 73 40 08 04 A0");
+        low.run(500, true);
+        key(low, "03");
+        low.run(2000, true);
+        check(w + "a weak one does not even begin: " + StayOn.said, !StayOn.on() && !low.device.onBus.contains(StayOn.ON));
+
+        // the driver ends it, the key comes back, the car moves, the radio goes dark all the same
+        for (int how = 0; how < 4; how++) {
+            r = keyOff(tool, 20);
+            r.run(10000, false);
+            check(w + "on, " + how, StayOn.on());
+            at = r.device.onBus.size();
+            if (how == 0) StayOn.end("you ended it");
+            else if (how == 1) key(r, "07");
+            else if (how == 2) Car.moves = true;
+            else {
+                StayOn.radioOff();
+                r.parked = true;
+            }
+            r.run(700, false);
+            out = r.device.onBus.subList(at, r.device.onBus.size());
+            check(w + "ended " + how + ": " + StayOn.said, !StayOn.on() && out.contains(StayOn.END) && out.lastIndexOf(StayOn.END) > out.lastIndexOf(StayOn.ON));
+            Car.moves = false;
+            r.parked = false;
+        }
+
+        // only accessory: that is not off
+        StayOn.minutes = 10;
+        r = parked(tool);
+        key(r, "07");
+        key(r, "06");
+        r.run(5000, true);
+        check(w + "accessory is not off", !StayOn.on());
+        StayOn.minutes = 0;
+        CarTest.on = false;
+    }
+
+    private static void mapButton() {
+        String maps = "com.google.android.apps.maps", waze = "com.waze";
+        for (int pick : new int[]{0, 7, -1}) same("the map button as it always was, " + pick, Arrays.asList(maps, waze), Arrays.asList(MapButton.order(pick)));
+        same("Waze picked", Arrays.asList(waze, maps), Arrays.asList(MapButton.order(1)));
+        for (int pick = 0; pick < 2; pick++) same("nothing to say when it is there", "", MapButton.note(pick, true, true));
+        same("no Waze here", "Waze is not on this radio, so Google Maps opens", MapButton.note(1, true, false));
+        same("no Google Maps here", "Google Maps is not on this radio, so Waze opens", MapButton.note(0, false, true));
+        same("neither of them", "Waze is not on this radio", MapButton.note(1, false, false));
+    }
+
+    private static void helper() {
+        same("a complaint in words", "Error: Unknown package: ...", HelperSays.plain("Error: Unknown package: ctsv.dash2\nmore\n"));
+        same("what a shell says", "sh: ... pm: inaccessible or not found", HelperSays.plain("sh: 14: pm: inaccessible or not found"));
+        same("no path", "mount: ... Permission denied", HelperSays.plain("mount: /data/user_de/0/x/setup.sh: Permission denied"));
+        for (String s : new String[]{"put name=John Doe", "put name = secret", "can't find 'National Corvette Museum'", "bad value \"ABCD2345EFGH", "37.0046,-86.3744", "+1 270 555 0100",
+                "https://example.com/x", "a@example.com"}) {
+            String p = HelperSays.plain(s);
+            for (String no : new String[]{"John", "secret", "Corvette", "ABCD", "37.0", "270", "example"}) check("nobody's own words: " + p, !p.contains(no));
+        }
+        check("not a page of it", HelperSays.plain(new String(new char[400]).replace("\0", "word ")).length() < 120);
+        same("nothing", "", HelperSays.plain(" \n"));
+        same("the answer to this question", "0", HelperSays.echo("81-0", 81));
+        same("another user", "2000", HelperSays.echo("81-2000\n", 81));
+        for (String s : new String[]{"", "0", "80-0", "8-0", "181-0", "-0"}) same("an answer of before is none: " + s, "", HelperSays.echo(s, 81));
+
+        // what a settings file from somewhere may bring back for the start of the car
+        same("settings: what is harmless comes back", Arrays.asList(0, 1, 2), Arrays.asList(Restored.start(0), Restored.start(1), Restored.start(2)));
+        same("settings: Everything off does not", AtStart.LEAVE, Restored.start(AtStart.EVERYTHING_OFF));
+        check("settings: it is offered again", Restored.asks(AtStart.EVERYTHING_OFF) && !Restored.asks(AtStart.COMPETITIVE) && !Restored.asks(AtStart.LEAVE));
+        same("settings: what is not a choice", Arrays.asList(0, 0), Arrays.asList(Restored.start(-1), Restored.start(99)));
+    }
+
+    private static void appOrder() {
+        List<String> here = AppOrder.list("a/M", "b/M", "c/M", "d/M", "e/M");
+        same("nothing moved yet: A to Z", here, AppOrder.sort(here, ""));
+        same("no list at all", here, AppOrder.sort(here, null));
+        // d goes to the front
+        String l = AppOrder.dropped(here, "", AppOrder.list("d/M", "a/M", "b/M", "c/M", "e/M"), "d/M");
+        same("d in front", AppOrder.list("d/M", "a/M", "b/M", "c/M", "e/M"), AppOrder.sort(here, l));
+        l = AppOrder.dropped(here, l, AppOrder.list("d/M", "b/M", "c/M", "e/M", "a/M"), "a/M");
+        same("and a at the end", AppOrder.list("d/M", "b/M", "c/M", "e/M", "a/M"), AppOrder.sort(here, l));
+        // a new app
+        List<String> more = AppOrder.list("a/M", "aa/M", "b/M", "c/M", "d/M", "e/M");
+        same("a new one goes to the end", AppOrder.list("d/M", "b/M", "c/M", "e/M", "a/M", "aa/M"), AppOrder.sort(more, l));
+        // c is taken off, something else is moved, c comes back
+        List<String> less = AppOrder.list("a/M", "b/M", "d/M", "e/M");
+        same("one is gone", AppOrder.list("d/M", "b/M", "e/M", "a/M"), AppOrder.sort(less, l));
+        String m = AppOrder.dropped(less, l, AppOrder.list("a/M", "d/M", "b/M", "e/M"), "a/M");
+        same("back where it was", AppOrder.list("a/M", "d/M", "b/M", "c/M", "e/M"), AppOrder.sort(here, m));
+        // an update gave c's start screen another name
+        same("known by its package", AppOrder.list("d/M", "b/M", "c/New", "e/M", "a/M"), AppOrder.sort(AppOrder.list("a/M", "b/M", "c/New", "d/M", "e/M"), l));
+        // two start screens of one package stay two
+        List<String> twins = AppOrder.list("x/One", "x/Two", "y/M");
+        String t = AppOrder.dropped(twins, "", AppOrder.list("x/Two", "x/One", "y/M"), "x/Two");
+        same("two of one package", AppOrder.list("x/Two", "x/One", "y/M"), AppOrder.sort(twins, t));
+        // b is hidden: it is not on the page, but it keeps its neighbor
+        String h = AppOrder.dropped(here, "", AppOrder.list("e/M", "a/M", "c/M", "d/M"), "e/M");
+        same("a hidden one stays with its neighbors", AppOrder.list("e/M", "a/M", "b/M", "c/M", "d/M"), AppOrder.sort(here, h));
+        same("only one app", "a/M\n", AppOrder.dropped(AppOrder.list("a/M"), "", AppOrder.list("a/M"), "a/M"));
+        same("not on the page: nothing changes", here, AppOrder.sort(here, AppOrder.dropped(here, "", here, "z/M")));
+        // whatever is dragged where, the page looks afterwards as he left it, and no app gets lost or doubled
+        Random r = new Random(5);
+        List<String> page = new ArrayList<String>(here);
+        String keep = "";
+        boolean ok = true;
+        for (int i = 0; i < 300; i++) {
+            String app = page.remove(r.nextInt(page.size()));
+            page.add(r.nextInt(page.size() + 1), app);
+            keep = AppOrder.dropped(here, keep, page, app);
+            ok &= AppOrder.sort(here, keep).equals(page);
+        }
+        check("300 times dragged", ok);
+        StringBuilder junk = new StringBuilder();
+        for (int i = 0; i < 3000; i++) junk.append("gone").append(i).append("/M\n");
+        String cut = AppOrder.dropped(here, junk.toString(), here, "a/M");
+        check("the list does not grow forever", cut.length() <= 18000 && cut.length() > 17000 && AppOrder.sort(here, cut).size() == 5);
+
+        // a file from somewhere else: as long as it likes, and 300 apps on the radio
+        List<String> lots = new ArrayList<String>();
+        for (int i = 0; i < 300; i++) lots.add(String.format("app%03d/M", i));
+        StringBuilder huge = new StringBuilder("app299/M\n");
+        for (int i = 0; i < 400000; i++) huge.append("g").append(i % 200000).append("/M\n");
+        huge.append("app298/M\n");
+        long from = worked();
+        List<String> sorted = AppOrder.sort(lots, huge.toString());
+        long ms = (worked() - from) / 1000000L;
+        check("an endless list is read in a moment, and only its beginning: " + ms + " ms", ms < 500 && sorted.size() == 300 && sorted.get(0).equals("app299/M") && sorted.get(1).equals("app000/M"));
+        same("a list without an end of line", lots, AppOrder.sort(lots, new String(new char[30000]).replace('\0', 'x')));
+    }
+
+    private static void myGauges() {
+        same("as it comes", "oil,cool,intake,batt,side,fuel", MyGauges.save(MyGauges.picks(null)));
+        same("his own", "rpm,speed,oil,fuel,range,life", MyGauges.save(MyGauges.picks("rpm,speed,oil,fuel,range,life")));
+        for (String junk : new String[]{"", ",,,", "oil", "oil,oil,oil,oil,oil,oil", "nonsense,rpm", "a,b,c,d,e,f,g,h", "outside,side,batt,intake,cool,oil,rpm"}) {
+            MyGauges.What[] p = MyGauges.picks(junk);
+            check("six places, none twice: " + junk, p.length == 6 && new java.util.HashSet<MyGauges.What>(Arrays.asList(p)).size() == 6 && !Arrays.asList(p).contains(null));
+        }
+        same("what is good in a damaged setting stays where it was", MyGauges.What.RPM, MyGauges.picks("nonsense,rpm")[1]);
+        MyGauges.What[] p = MyGauges.picks(null);
+        MyGauges.put(p, 0, MyGauges.What.RPM);
+        same("a new value takes the place", "rpm,cool,intake,batt,side,fuel", MyGauges.save(p));
+        MyGauges.put(p, 0, MyGauges.What.SIDE);
+        same("one that is on the page changes places", "side,cool,intake,batt,rpm,fuel", MyGauges.save(p));
+        MyGauges.put(p, 2, MyGauges.What.INTAKE);
+        same("onto itself", "side,cool,intake,batt,rpm,fuel", MyGauges.save(p));
+        same("4 or 6", Arrays.asList(4, 6, 6, 6), Arrays.asList(MyGauges.count(4), MyGauges.count(6), MyGauges.count(0), MyGauges.count(99)));
+        Units.metric = false;
+        same("nothing said yet", "--", MyGauges.What.OIL.face(Float.NaN));
+        same("rpm in thousands", "2.2 X 1000", MyGauges.What.RPM.face(2150.4f) + " " + MyGauges.What.RPM.faceUnit());
+        same("battery", "14.1 V", MyGauges.What.BATTERY.face(14.08f) + " " + MyGauges.What.BATTERY.faceUnit());
+        same("side g is the same to both sides", "0.42", MyGauges.What.SIDE.face(-0.42f));
+        same("no minus zero", "0", MyGauges.What.OUTSIDE.face(-0.3f));
+        same("below zero", "-4 °F", MyGauges.What.OUTSIDE.face(-4f) + " " + MyGauges.What.OUTSIDE.faceUnit());
+        // six gauges stand close together: no number may be longer than four signs
+        for (MyGauges.What w : MyGauges.What.values()) for (boolean m : new boolean[]{false, true}) {
+            Units.metric = m;
+            for (float v : new float[]{w.lo, (w.lo + w.hi) / 2, w.hi, w.hi * 1.15f}) check(w.label + " " + w.face(v) + " fits", w.face(v).replace(".", "").length() <= 3);
+        }
+        same("Celsius", "91 °C", MyGauges.What.COOLANT.face(196f) + " " + MyGauges.What.COOLANT.faceUnit());
+        same("kilometers", "341 KM", MyGauges.What.RANGE.face(212f) + " " + MyGauges.What.RANGE.faceUnit());
+        Units.metric = false;
+    }
+
+    /** volts, then for how many seconds the car says it, once a second */
+    static void volts(Rig r, double v, int seconds, int rpm) {
+        for (int i = 0; i < seconds; i++) {
+            SystemClock.now += 1000;
+            if (rpm >= 0) Rig.car.frame(f("88 1B 10 10 " + Signals.hex(rpm * 4 >> 8) + " " + Signals.hex(rpm * 4 & 255)), SystemClock.now);
+            int w = (int) Math.round(v * 100);
+            Rig.car.frame(f("C8 73 40 08 " + Signals.hex(w >> 8) + " " + Signals.hex(w & 255)), SystemClock.now);
+        }
+    }
+
+    static int said(Rig r, boolean on) {
+        return count(r.events, "warning BATTERY LOW " + on);
+    }
+
+    private static void battery() {
+        Rig r = new Rig(false);
+        volts(r, 12.4, 5, -1);
+        volts(r, 11.0, 60, -1);
+        same("11.0 is not under 11", 0, said(r, true));
+        volts(r, 10.9, 8, -1);
+        same("not yet", 0, said(r, true));
+        volts(r, 11.2, 3, -1);
+        volts(r, 10.9, 9, -1);
+        same("it has to stay low", 0, said(r, true));
+        volts(r, 10.8, 5, -1);
+        same("low for ten seconds", 1, said(r, true));
+        volts(r, 10.5, 60, -1);
+        same("said once", 1, said(r, true));
+        volts(r, 11.2, 30, -1);
+        same("it does not flicker around the limit", 0, said(r, false));
+        volts(r, 12.0, 1, -1);
+        same("good again", 1, said(r, false));
+        // a long, tired start: the starter turns for eight seconds
+        r = new Rig(false);
+        volts(r, 12.1, 5, 0);
+        volts(r, 9.6, 8, 180);
+        volts(r, 14.4, 20, 900);
+        same("no alarm while cranking", 0, said(r, true));
+        same("lowest while starting", 9.6, Rig.car.startVolts);
+        // the driver sees a start that was heard from its beginning, and only that
+        volts(r, 9.0, 5, 900);
+        same("what comes long after it does not count", 9.6, Rig.car.startVolts);
+        r = new Rig(false);
+        volts(r, 14.2, 20, 800);
+        check("the engine ran already: that is no start", Double.isNaN(Rig.car.startVolts));
+        // it turns but does not catch, and the battery stays down
+        r = new Rig(false);
+        volts(r, 11.9, 5, 0);
+        volts(r, 9.2, 9, 150);
+        volts(r, 10.2, 5, 0);
+        same("not in the first seconds after it turned", 0, said(r, true));
+        volts(r, 10.2, 15, 0);
+        same("but then", 1, said(r, true));
+        Rig.car.quiet();
+        same("the key is off: taken down, not good again", 0, said(r, false));
+        check("dropped", r.events.contains("dropped BATTERY LOW"));
+        volts(r, 12.3, 30, 0);
+        same("the low value from before the key-off is forgotten", 1, said(r, true));
+        // engine runs, the alternator is gone
+        r = new Rig(false);
+        volts(r, 14.2, 20, 800);
+        volts(r, 10.7, 30, 800);
+        same("with the engine running too", 1, said(r, true));
+        // one damaged reading
+        r = new Rig(false);
+        volts(r, 2.0, 1, 800);
+        for (int i = 0; i < 40; i++) {
+            SystemClock.now += 1000;
+            Rig.car.frame(f("08 FF 60 03"), SystemClock.now);
+        }
+        same("one reading is not enough", 0, said(r, true));
+    }
+
+    private static void reportLines() {
+        String at = "2026-12-24 10:%02d:%02d.000  ";
+        ReportLines r = new ReportLines();
+        r.add(String.format(at, 0, 0) + "launcher: started, version 2.1.0");
+        r.add(String.format(at, 0, 1) + "PROBLEM setup: not confirmed after 1 try (first start)");
+        r.add(String.format(at, 0, 2) + "setup: Permissions: not done, the radio's helper did not answer");
+        // half an hour at the brightness slider, then a long drive
+        for (int i = 0; i < 1500; i++) r.add(String.format(at, 1 + i / 60 % 50, i % 60) + "dim: screen " + i % 255 + " (Night brightness)");
+        for (int i = 0; i < 400; i++) r.add(String.format(at, 51, i % 60) + "car: message " + i);
+        List<String> l = r.pick();
+        same("as many as before", ReportLines.MOST, l.size());
+        check("the start and the setup lines are still there", l.get(0).contains("launcher: started") && l.get(1).contains("not confirmed after 1 try") && l.get(2).contains("Permissions: not done"));
+        int dim = 0;
+        for (String s : l) if (s.contains("  dim:")) dim++;
+        same("a few brightness lines, not all of them", ReportLines.CHATTY, dim);
+        check("the latest line is the last", l.get(l.size() - 1).endsWith("car: message 399"));
+        List<String> sorted = new ArrayList<String>();
+        for (String s : l) if (s.contains("car: message")) sorted.add(s);
+        check("the others are the latest ones, in their order", sorted.get(0).endsWith("message " + (400 - sorted.size())));
+        // many tries at the set up
+        r = new ReportLines();
+        for (int i = 0; i < 300; i++) r.add(String.format(at, 0, i % 60) + "setup: try " + i);
+        for (int i = 0; i < 300; i++) r.add(String.format(at, 1, i % 60) + "box: " + i);
+        l = r.pick();
+        check("setup does not push out the rest either", l.size() == ReportLines.MOST && l.get(0).endsWith("try 240") && l.get(l.size() - 1).endsWith("box: 299"));
+        r = new ReportLines();
+        r.add("nothing with a time");
+        same("a short log goes out whole", 1, r.pick().size());
+        check("only lines that may be sent", Scrub.may(String.format(at, 0, 0) + "helper: answers") && !Scrub.may(String.format(at, 0, 0) + "phone: Mom called")
+                && !Scrub.may("no time: car: x") && Scrub.may(String.format(at, 0, 0) + "PROBLEM allow: no"));
+    }
+
+    /** GM, 2006 CTS-V, engine oil pressure, minimum, hot: 6 psi at 1,000 rpm, 18 at 2,000, 24 at 4,000. */
+    private static void oilMinimum() {
+        float[][] gm = {{1000, 6}, {2000, 18}, {4000, 24}, {1500, 12}, {3000, 21}, {700, 6}, {6500, 24}};
+        for (float[] p : gm) check("GM minimum at " + p[0], Math.abs(OilWatch.shown(p[0]) - p[1]) < 0.001f && OilWatch.shown(p[0]) == OilWatch.least(p[0]));
+        check("no mark with the engine off", Float.isNaN(OilWatch.shown(Float.NaN)) && Float.isNaN(OilWatch.shown(0f)) && Float.isNaN(OilWatch.shown(399f)));
+        // the alarm itself: five seconds after the start, a second long, once a minute
+        Rig r = new Rig(false);
+        r.run(8000, true);
+        int before = count(r.device.onBus, Sender.CHIME);
+        for (int i = 0; i < 1200; i++) {
+            OilWatch.look(10, 2000);
+            r.run(100, true);
+        }
+        same("the chime as it always was", 2, count(r.device.onBus, Sender.CHIME) - before);
+        OilWatch.reset();
+        for (int i = 0; i < 300; i++) {
+            OilWatch.look(18, 2000);
+            r.run(100, true);
+        }
+        same("no chime at the minimum itself", 2, count(r.device.onBus, Sender.CHIME) - before);
+        OilWatch.reset();
+    }
+
+    private static String order(String s) {
+        return Brakes.save(Brakes.order(Brakes.read(s)));
+    }
+
+    private static String[][] codeFile(String name) throws Exception {
+        List<String[]> l = new ArrayList<String[]>();
+        for (String s : new String(java.nio.file.Files.readAllBytes(new File(System.getProperty("assets"), name).toPath()), "UTF-8").split("\r?\n"))
+            if (!s.isEmpty() && s.charAt(0) != '#') l.add(s.split("\t", -1));
+        return l.toArray(new String[0][]);
+    }
+
+    /** The two lists of codes, and that GM's words always win. */
+    private static void codeBook() throws Exception {
+        String[][] gm = codeFile(CodeBook.GM), general = codeFile(CodeBook.GENERAL);
+        java.util.HashSet<String> all = new java.util.HashSet<String>();
+        String before = "";
+        for (String[] p : gm) {
+            check(p[0] + " is complete", p.length == 4 && p[0].matches("[PCBU][0-3][0-9A-F]{3}") && p[1].length() > 5 && p[2].length() > 3 && p[3].length() > 10);
+            check(p[0] + " once, and in order", all.add(p[0]) && p[0].compareTo(before) > 0);
+            // the letters of the row and of the lines under it
+            check(p[0] + " fits: " + p[2] + ", " + p[3], p[2].length() <= 52 && p[3].length() <= 170 && p[1].length() <= 130);
+            String words = p[1] + p[2] + p[3];
+            check(p[0] + " can be read: " + words, words.matches("[ -~\u00b0]+") && !words.contains("  ") && p[3].endsWith(".") && !p[2].endsWith("."));
+            before = p[0];
+        }
+        check("GM's list: " + gm.length, gm.length >= 700);
+        for (String[] p : general) {
+            check(p[0] + " of the general list", p.length == 2 && p[0].matches("P0[0-9A-F]{3}") && p[1].matches("[ -~]{4,150}"));
+            check(p[0] + " is not one of GM's, and there once", all.add(p[0]));
+        }
+        check("the general list: " + general.length, general.length > 1000);
+        long size = 0;
+        for (String n : new String[]{CodeBook.GM, CodeBook.GENERAL}) size += new File(System.getProperty("assets"), n).length();
+        check("small: " + size, size < 220000);
+        same("both are read", gm.length + general.length, CodeBook.codes().size());
+        // every line of both files, word for word, whatever stands before and after it
+        for (String[][] list : new String[][][]{gm, general}) for (String[] p : list) {
+            CodeBook.Entry e = CodeBook.of(p[0]);
+            check(p[0] + " as it stands in the file", e != null && e.general == (list == general) && e.name.equals(p[1]) && e.part.equals(p.length > 2 ? p[2] : "") && e.means.equals(p.length > 3 ? p[3] : ""));
+        }
+        for (String no : new String[]{null, "", "P01", "P01000", "p0100", "P0 00", "\u0420" + "0100", "ZZZZZ", "00000"}) check("no code: " + no, CodeBook.of(no) == null);
+        // the free list has the left front wheel on the right
+        same("C0035 is the left front wheel", "Left front wheel speed sensor", CodeBook.title("C0035"));
+        same("GM's name", "Left Front Wheel Speed Sensor Circuit", CodeBook.name("C0035"));
+        same("the yaw rate sensor", "Yaw rate sensor / Yaw Rate Circuit", CodeBook.title("C0196") + " / " + CodeBook.name("C0196"));
+        for (String c : new String[]{"C0196", "C0121", "P0833", "P0327", "P0332", "C0461", "C0750", "U1000", "B1000", "P0301"}) check(c + " comes from GM", CodeBook.known(c) && !CodeBook.of(c).general);
+        // a book where both have the same code
+        CodeBook.Shelf real = CodeBook.shelf;
+        CodeBook.shelve(n -> new java.io.ByteArrayInputStream((n.equals(CodeBook.GM) ? "# GM\nP0100\tGM's name\tThe part\tWhat it means.\n" : "P0100\tother words\nP0110\tonly here\nnonsense\n\n").getBytes()));
+        same("GM beats the general list", "The part, What it means., GM's name", CodeBook.title("P0100") + ", " + CodeBook.means("P0100") + ", " + CodeBook.name("P0100"));
+        same("only the general list has it: it says so", "only here / General description, not from GM.", CodeBook.title("P0110") + " / " + CodeBook.means("P0110"));
+        // without GM's list the general one does not pretend to be it, and a file may end in the middle of a line
+        CodeBook.shelve(n -> {
+            if (n.equals(CodeBook.GM)) throw new java.io.IOException("gone");
+            return new java.io.ByteArrayInputStream("P0100\tother words\r\nP0110\tonly here".getBytes());
+        });
+        same("the general list alone", "other words, General description, not from GM., only here", CodeBook.name("P0100") + ", " + CodeBook.means("P0100") + ", " + CodeBook.name("P0110"));
+        CodeBook.shelve(n -> { throw new java.io.IOException("gone"); });
+        same("no list at all: no words, and nothing breaks", CodeBook.NO_WORDS, CodeBook.title("P0100"));
+        CodeBook.shelve(real);
+        same("a code nobody describes says so", CodeBook.NO_WORDS + "//" + CodeBook.NO_WORDS, CodeBook.title("C0999") + "/" + CodeBook.means("C0999") + "/" + Codes.describe("C0999"));
+        // GM has a page for these, but no words for what they mean
+        for (String c : new String[]{"C0039", "C0222"}) check(c + ": nothing is made up", !CodeBook.known(c));
+    }
+
+    private static Map<String, List<Brakes.Code>> said(String... modules) {
+        Map<String, List<Brakes.Code>> m = new java.util.LinkedHashMap<String, List<Brakes.Code>>();
+        for (String s : modules) m.put(s.substring(0, 2), Brakes.order(Brakes.read(s.length() < 4 ? "none" : s.substring(3))));
+        return m;
+    }
+
+    /** What the page says in each state. */
+    private static void troublePage() {
+        Map<String, List<Brakes.Code>> none = said(), clean = said("10", "28"), one = said("10", "28 C0196+"), many = said("10 P0300+ P0420-", "28 C0281+ C0045+ C0121-", "40 B1009+", "A6");
+        same("not connected", Same.NO_CAR, TroubleWords.sub("", false, false, false, false, none, ""));
+        same("not connected, but it was read before", "Not connected now. Last read Dec 25, 9:00 AM.", TroubleWords.sub("", false, false, false, false, none, "Dec 25, 9:00 AM"));
+        same("connected, the key is off", "The car can't be asked right now. Turn the key on and tap Read again.", TroubleWords.sub("", false, false, false, true, none, ""));
+        same("asked, nobody answered", "No answer now. Last read Dec 25, 9:00 AM.", TroubleWords.sub("", false, false, true, true, none, "Dec 25, 9:00 AM"));
+        same("asking", "Asking every computer...", TroubleWords.sub("", true, false, true, true, one, ""));
+        same("no codes", "2 computers answered, none has a code.", TroubleWords.sub("", false, false, true, true, clean, ""));
+        same("one", "2 computers answered, 1 has codes.", TroubleWords.sub("", false, false, true, true, one, ""));
+        same("many", "4 computers answered, 3 have codes.", TroubleWords.sub("", false, false, true, true, many, ""));
+        same("demo data says so", "Demo data. 2 computers answered, 1 has codes.", TroubleWords.sub("", false, true, false, false, one, ""));
+        same("a note comes first", Same.PARKED, TroubleWords.sub(Same.PARKED, true, false, true, true, one, ""));
+        same("the brakes: never read", "Not read yet", TroubleWords.brakes(null, false, false, "")[0]);
+        same("the brakes: asking", "Asking.../", String.join("/", TroubleWords.brakes(null, true, true, "")));
+        same("the brakes: no answer", "The brake computer has not answered. Turn the key on and tap Read again.", TroubleWords.brakes(null, false, true, "")[1]);
+        same("the brakes: no code", "No brake codes/The brake computer answered and has no code.", String.join("/", TroubleWords.brakes(clean.get("28"), false, true, "")));
+        same("the brakes: no code then, and now the others answer but not this one", "No fault then/That was Dec 23, 9:00 AM. The brake computer isn't answering right now.",
+                String.join("/", TroubleWords.brakes(clean.get("28"), false, true, "Dec 23, 9:00 AM")));
+        same("the brakes: no code then, and nobody is there now", "That was Dec 23, 9:00 AM. The car isn't connected now.", TroubleWords.brakes(clean.get("28"), false, false, "Dec 23, 9:00 AM")[1]);
+        same("the brakes: the part", "Yaw rate sensor/" + CodeBook.means("C0196"), String.join("/", TroubleWords.brakes(one.get("28"), false, true, "")));
+        same("the brakes: the one that names a part, not the one that points at others", "Left rear wheel speed sensor", TroubleWords.brakes(many.get("28"), false, true, "")[0]);
+        same("an old answer does not say now", "Now, There when it was read, From before, From before",
+                TroubleWords.status(true, false) + ", " + TroubleWords.status(true, true) + ", " + TroubleWords.status(false, false) + ", " + TroubleWords.status(false, true));
+        same("without a code; the brakes have their own place", Arrays.asList("Seats"), TroubleWords.names(many, true, TroubleWords.ABS));
+        List<String> silent = TroubleWords.names(many, false, TroubleWords.ABS);
+        check("the others did not answer: " + silent, silent.size() == Codes.MODULES.length - 4 && silent.contains("OnStar") && !silent.contains("Engine"));
+    }
+
+    private static void brakes() {
+        same("what is there now comes first", "C0121+ C0045-", order("C0045- C0121+"));
+        same("a code that only points at another one comes after it", "C0121+ C0281+ C0045- C0561-", order("C0281+ C0561- C0045- C0121+"));
+        same("kept and read again", "C0196+ C0035-", Brakes.save(Brakes.read("C0196+ C0035-")));
+        same("nothing stored is an answer too", 0, Brakes.read(Brakes.save(new ArrayList<Brakes.Code>())).size());
+        check("never asked", Brakes.read(null) == null && Brakes.read("") == null);
+        for (String no : new String[]{"C01 C0035+ nonsense C0040", "C0035", "C0035+ ", " ", "C0035+ C00", "nonsense", "None", "none ", "C0035+  C0045-", "C4035+"})
+            check("a damaged setting is no answer, and above all not \"no codes\": " + no, Brakes.read(no) == null);
+        // what the brake computer answers: the code's two bytes, then 02 for "there now", 10 for "from before"
+        Rig q = new Rig(false);
+        q.run(8000, true);
+        check("asked like a Tech 2 does", Codes.readAll() && Codes.reading);
+        q.run(300, true);
+        same("once on the bus", 1, count(q.device.onBus, Codes.READ_ALL));
+        for (String s : new String[]{"6C F1 28 59 41 96 02", "6C F1 28 59 40 35 10", "6C F1 28 59 00 00 1A", "6C F1 10 59 03 27 10", "6C F1 10 59 00 00 1A"}) Codes.heard(s);
+        q.run(3500, true);
+        same("the brake computer's own codes", Arrays.asList("C0196", "C0035"), Codes.found.get(Brakes.MODULE));
+        check("one now, one from before", Codes.current(Brakes.MODULE, "C0196") && !Codes.current(Brakes.MODULE, "C0035"));
+        same("the engine's are described too", "Knock Sensor (KS) Circuit Low Voltage Bank 1", Codes.describe("P0327"));
+        check("no words, no guess", !Codes.known("C0999"));
+        // the ABS lamp: 28 = the brake computer, A0 on, 20 off
+        Rig r = new Rig(false);
+        Rig.car.frame(f("28 FF 40 06 07 0A 0A"), SystemClock.now);
+        Rig.car.frame(f("8A EA 28 A0 95 00"), SystemClock.now);
+        SystemClock.now += 1600;
+        Rig.car.frame(f("8A EA 28 20 95 00"), SystemClock.now);
+        SystemClock.now += 20000;
+        Rig.car.frame(f("08 FF 60 03"), SystemClock.now);
+        check("a second at the key-on is not a fault", !r.events.toString().contains("SERVICE ABS"));
+        Rig.car.frame(f("8A EA 28 A0 95 00"), SystemClock.now);
+        for (int i = 0; i < 6; i++) {
+            SystemClock.now += 1000;
+            Rig.car.frame(f("08 FF 60 03"), SystemClock.now);
+        }
+        same("it stays on", 1, count(r.events, "warning SERVICE ABS true"));
+        Rig.car.frame(f("8A EA 28 20 95 00"), SystemClock.now);
+        same("and out", 1, count(r.events, "warning SERVICE ABS false"));
+        Rig.car.frame(f("8A EA 28 A0 95 00"), SystemClock.now);
+        Rig.car.frame(f("28 FF 40 06 06 08 0A"), SystemClock.now);
+        SystemClock.now += 20000;
+        Rig.car.frame(f("08 FF 60 03"), SystemClock.now);
+        same("not with the key off", 1, count(r.events, "warning SERVICE ABS true"));
+    }
+
+    /** The lights as messages, the drum machine, and everything that must never happen on the car's network. */
+    private static void lightShow() {
+        same("one message for all of them", "6C 40 F1 AE 01 1A 1A A0 A0 00 00", LightShow.dash(LightShow.ALL));
+        same("none", "6C 40 F1 AE 01 1A 00 A0 00 00 00", LightShow.dash(0));
+        for (int l = 0; l < 64; l++) check("on the list " + l, LightShow.isShow(LightShow.dash(l)) && LightShow.isShow(LightShow.rear(l)));
+        for (String no : new String[]{"6C 40 F1 AE 01 01 01 00 00 00 00", "6C 40 F1 AE 01 00 00 40 40 00 00", "6C 40 F1 AE 01 1A 00 E0 40 00 00", "6C 42 F1 AE 01 04 04 00 00 00 00",
+                "6C 28 F1 AE 01 01 01 00 00 00 00", "6C 40 F1 3B 80 FF FF 01 0E 93 00", null})
+            check("never in a show: " + no, !LightShow.isShow(no));
+        int used = LightShow.GLOW;
+        for (LightShow.Row r : LightShow.TABLE) used |= r.first | r.second;
+        same("the table names only our lights", 0, used & ~LightShow.ALL);
+        drumMachine();
+        LightShow.Beat quiet = new LightShow.Beat();
+        int on = 0;
+        for (double t = 0; t < 5; t += 0.02) on = quiet.hear(t, 0, 0, 0);
+        same("no music, no lights", 0, on);
+        ear();
+        showOnTheCar(false);
+        showOnTheCar(true);
+        showRates();
+    }
+
+    /** a kick on every beat, a snare on every second, a hat on every half; and the lights that come of it */
+    private static void drumMachine() {
+        for (int bpm : new int[]{70, 100, 128, 150}) {
+            for (double loud : new double[]{0.02, 1, 40}) {
+                for (double step : new double[]{0.02, 0.05}) {
+                    LightShow.Beat b = new LightShow.Beat();
+                    java.util.Random r = new java.util.Random(4);
+                    double beat = 60.0 / bpm, end = 30, shortest = 9;
+                    double[] since = {-1, -1, -1, -1, -1, -1};
+                    int caught = 0, kicks = 0, extra = 0, was = 0, hits = 0;
+                    java.util.HashSet<Long> done = new java.util.HashSet<Long>();
+                    for (double t = 0; t < end; t += step) {
+                        double k = t % beat, s = (t + beat) % (2 * beat), h = t % (beat / 2);
+                        double low = loud * (0.25 + 0.05 * r.nextDouble() + Math.exp(-k / 0.08)), mid = loud * (0.3 + 0.08 * r.nextDouble() + 0.9 * Math.exp(-s / 0.06)),
+                                high = loud * (0.2 + 0.05 * r.nextDouble() + 0.6 * Math.exp(-h / 0.03));
+                        int on = b.hear(t, low, mid, high);
+                        if (b.hits > hits && t > 3) {
+                            if (k < 0.11) done.add(Math.round((t - k) / beat));
+                            else extra++;
+                        }
+                        hits = b.hits;
+                        for (int i = 0; i < 6; i++) {
+                            if (((on ^ was) >> i & 1) == 0) continue;
+                            if (since[i] >= 0) shortest = Math.min(shortest, t - since[i]);
+                            since[i] = t;
+                        }
+                        was = on;
+                    }
+                    for (double t = 0; t < end; t += beat) if (t > 3) kicks++;
+                    caught = done.size();
+                    String what = bpm + " a minute, loudness " + loud + ", every " + step + " s: ";
+                    check(what + caught + " of " + kicks + " kicks, " + extra + " wrong", caught >= kicks * 0.93 && extra <= kicks * 0.05);
+                    check(what + "every light at least a tenth of a second on or off, " + shortest, shortest > 0.099);
+                }
+            }
+        }
+    }
+
+    /** a deep, a middle and a high tone, and silence, as Android hands them out */
+    private static void ear() {
+        LightShow.Ear e = new LightShow.Ear(1024, 44100);
+        double[] tone = {80, 800, 6000};
+        for (int i = 0; i < 3; i++) {
+            byte[] w = new byte[1024];
+            for (int k = 0; k < 1024; k++) w[k] = (byte) (128 + (int) Math.round(60 * Math.sin(2 * Math.PI * tone[i] * k / 44100)));
+            double[] p = e.hear(w);
+            check("a tone of " + tone[i] + " is heard where it belongs", p[i] > 5 * p[(i + 1) % 3] && p[i] > 5 * p[(i + 2) % 3]);
+        }
+        byte[] still = new byte[1024];
+        java.util.Arrays.fill(still, (byte) 128);
+        same("silence", 0.0, e.hear(still)[0]);
+        still[5] = (byte) 129;
+        same("the last bit is not music", 0.0, e.hear(still)[0]);
+    }
+
+    static void ends(String when, Rig r, int from) {
+        java.util.List<String> after = r.device.onBus.subList(from, r.device.onBus.size());
+        int d = after.lastIndexOf(LightShow.DASH_END), b = after.lastIndexOf(LightShow.REAR_END);
+        check(when + ": both modules get their lights back", d >= 0 && b >= 0);
+        for (int i = 0; i < after.size(); i++) if (LightShow.isShow(after.get(i)) && !LightShow.isEnd(after.get(i))) check(when + ": nothing of the show after the end", i < d && i < b);
+        check(when + ": the launcher knows that it is over", !Sender.showUnfinished());
+    }
+
+    static Rig ready(boolean tool) {
+        Car.moves = false;
+        Rig r = new Rig(tool);
+        r.device.answers.put(LightShow.DASH_END, "6C F1 40 EE 01 E1");
+        r.device.answers.put(LightShow.REAR_END, "6C F1 42 EE 01 E1");
+        for (int l = 0; l < 64; l++) {
+            r.device.answers.put(LightShow.dash(l), "6C F1 40 EE 01 E1");
+            r.device.answers.put(LightShow.rear(l), "6C F1 42 EE 01 E1");
+        }
+        r.run(26000, true);
+        return r;
+    }
+
+    private static void showOnTheCar(boolean tool) {
+        String w = tool ? "light show, cable: " : "light show, box: ";
+        Rig r = ready(tool);
+        check(w + "it may begin, " + Sender.showNot(), Sender.showNot() == null);
+        int before = r.device.onBus.size();
+        Sender.show(LightShow.ALL);
+        r.run(500, true);
+        same(w + "no light before somebody taps Start", 0L, r.device.onBus.subList(before, r.device.onBus.size()).stream().filter(LightShow::isShow).count());
+        check(w + "start", Sender.showStart());
+        java.util.Random rnd = new java.util.Random(1);
+        for (int i = 0; i < 100; i++) {
+            Sender.show(rnd.nextInt(64));
+            r.run(100, true);
+        }
+        Sender.show(LightShow.PARK | LightShow.HIGH);
+        r.run(800, true);
+        java.util.List<String> bus = r.device.onBus;
+        String lastDash = null;
+        for (String f : bus) if (f.startsWith("6C 40 F1 AE")) lastDash = f;
+        same(w + "what the car has is the newest wish", LightShow.dash(LightShow.PARK | LightShow.HIGH), lastDash);
+        for (String f : bus) if (f.contains(" F1 AE ")) check(w + "only what is on the list: " + f, LightShow.isShow(f));
+        int at = bus.size();
+        Sender.showEnd("");
+        r.run(1500, true);
+        ends(w + "Stop", r, at);
+        Sender.show(LightShow.ALL);
+        at = bus.size();
+        r.run(2000, true);
+        same(w + "nothing goes out after Stop", 0L, bus.subList(at, bus.size()).stream().filter(LightShow::isShow).count());
+
+        // the car begins to move
+        check(w + "again", Sender.showStart());
+        r.run(500, true);
+        at = bus.size();
+        Car.moves = true;
+        r.run(1500, true);
+        ends(w + "the car moves", r, at);
+        same(w + "and it says why", "the car moves", Sender.showOver);
+        check(w + "not while it moves", !Sender.showStart());
+        same(w + "in words", Same.PARKED, Sender.showNot());
+        Car.moves = false;
+
+        // one of the last messages does not get through
+        check(w + "a third time", Sender.showStart());
+        r.run(500, true);
+        at = bus.size();
+        if (tool) ((Rig.Tool) r.device).luck.add("BUS BUSY");
+        else ((Rig.Box) r.device).luck.add("busy");
+        Sender.showEnd("");
+        r.run(3000, true);
+        ends(w + "the end is said until it is heard", r, at);
+
+        // the car goes to sleep in the middle: told once more at the next key-on
+        check(w + "a fourth time", Sender.showStart());
+        r.run(500, true);
+        r.device.deaf = true;
+        r.run(5000, false);
+        if (!tool) ((Rig.Box) r.device).say("# bus quiet");
+        r.run(500, false);
+        r.device.deaf = false;
+        check(w + "a sleeping car ends it", !Sender.showing());
+        at = bus.size();
+        r.run(12000, true);
+        ends(w + "the next key-on", r, at);
+
+        // a fault of the adapter
+        check(w + "a fifth time", Sender.showStart());
+        r.run(500, true);
+        if (tool) ((Rig.Tool) r.device).luck.add("BUS ERROR");
+        else ((Rig.Box) r.device).luck.add("changed");
+        Sender.show(LightShow.ALL);
+        r.run(600, true);
+        check(w + "a fault ends it", !Sender.showing());
+        at = bus.size();
+        r.run(30000, true);
+        ends(w + "after a fault", r, at);
+
+        // Sending to the car is switched off
+        Sender.allow(false);
+        check(w + "not with sending switched off", !Sender.showStart());
+        Sender.allow(true);
+
+        // the launcher was killed in the middle of one: the next one gives the car its lights back
+        Rig n = ready(tool);
+        same(w + "a fresh start owes nothing", 0L, n.device.onBus.stream().filter(LightShow::isShow).count());
+        Car.moves = false;
+        Rig k = new Rig(tool);
+        k.device.answers.putAll(n.device.answers);
+        Sender.showOwed();
+        k.run(12000, true);
+        ends(w + "after a crash", k, 0);
+    }
+
+    /** How many messages a second get through, with the times each adapter needs, and how old the newest one is by then. */
+    private static void showRates() {
+        for (int kind = 0; kind < 3; kind++) {
+            Rig r = ready(kind > 0);
+            if (kind == 0) ((Rig.Box) r.device).takes = 30;
+            else {
+                ((Rig.Tool) r.device).stopMs = kind == 1 ? 10 : 30;
+                ((Rig.Tool) r.device).sendMs = kind == 1 ? 35 : 60;
+            }
+            Sender.showStart();
+            r.run(1000, true);
+            int from = r.device.onBus.size();
+            long worst = 0, sum = 0;
+            int n = 0;
+            for (int i = 0; i < 40; i++) {
+                int l = LightShow.PARK | (i % 2 == 0 ? LightShow.HIGH : 0);
+                Sender.show(l);
+                int at = r.device.onBus.size();
+                long t = 0;
+                for (; t < 400 && !r.device.onBus.subList(at, r.device.onBus.size()).contains(LightShow.dash(l)); t += 10) r.run(10, t % 100 == 0);
+                worst = Math.max(worst, t);
+                sum += t;
+                n++;
+                r.run(Math.max(10, 250 - t), true);
+            }
+            String who = kind == 0 ? "box" : kind == 1 ? "cable" : "slow cable";
+            System.out.println("light show, " + who + ": a change is on the wire after " + sum / n + " ms, at worst " + worst + " ms");
+            check(who + ": a change is on the wire within 200 ms, at worst " + worst, worst <= 200);
+            // the busiest music there can be: a light changes ten times a second
+            int there = 0;
+            sum = 0;
+            for (int i = 0; i < 50; i++) {
+                int l = i % 2 == 0 ? LightShow.HIGH : LightShow.FOG, at = r.device.onBus.size();
+                Sender.show(l);
+                boolean out = false;
+                for (long t = 0; t < 100; t += 10) {
+                    r.run(10, t == 0);
+                    if (out || !r.device.onBus.subList(at, r.device.onBus.size()).contains(LightShow.dash(l))) continue;
+                    out = true;
+                    there++;
+                    sum += t + 10;
+                }
+            }
+            System.out.println("light show, " + who + ": of 50 changes a tenth of a second apart " + there + " got through, after " + sum / Math.max(1, there) + " ms");
+            Sender.showEnd("");
+            r.run(1500, true);
+        }
     }
 
     private static void frames() {
@@ -449,6 +2379,7 @@ public final class Tests {
     private static void scrub() {
         String t = "2026-12-23 07:50:02.298  ";
         same("a line about the box goes out", t + "box: connected, Class 2 box", Scrub.line(t + "box: connected, Class 2 box"));
+        same("how the light show went", t + "light show: off, the car moves", Scrub.line(t + "light show: off, the car moves"));
         same("a problem too", t + "PROBLEM update: too slow", Scrub.line(t + "PROBLEM update: too slow"));
         for (String l : new String[]{"phone: connected", "now playing: Some Song", "gps: fix", "some voice ready", "map: on the glass", "audio: sessions: com.sirius playing",
                 "phone card closed", "somebody wrote something", "PROBLEM phone link: x"}) check("never sent: " + l, Scrub.line(t + l) == null);
@@ -460,11 +2391,11 @@ public final class Tests {
         same("not with three digits either", "near ...", Scrub.text("near 12.345,-98.765"));
         same("a small VIN", "it has ... in it", Scrub.text("it has 1g6xx00x000000000 in it"));
         same("the long network address", "at ...", Scrub.text("at fe80:0:0:0:200:f8ff:fe21:67cf"));
-        same("a phone number with words after it", "call ... please", Scrub.text("call 352-555-0123 please"));
-        same("no phone number", "call (...", Scrub.text("call (352) 555-0123 4"));
+        same("a phone number with words after it", "call ... please", Scrub.text("call 202-555-0123 please"));
+        same("no phone number", "call (...", Scrub.text("call (202) 555-0123 4"));
         same("what the car says stays", "send: A8 DA 80 33 70", Scrub.text("send: A8 DA 80 33 70"));
         same("the seat's bytes stay too", "car menu: saved, AA C9 A6 31 22 80", Scrub.text("car menu: saved, AA C9 A6 31 22 80"));
-        same("a number after a number goes", "at ...", Scrub.text("at 12 352-555-0123"));
+        same("a number after a number goes", "at ...", Scrub.text("at 12 202-555-0123"));
         same("numbers stay", "dim: screen 122, night 24 %", Scrub.text("dim: screen 122, night 24 %"));
     }
 
@@ -536,6 +2467,9 @@ public final class Tests {
         Sender.forget("6C 28 F1 14");
         r.run(1500, true);
         check("what the screen gave up on does not go out later", !r.device.onBus.subList(before, r.device.onBus.size()).contains("6C 28 F1 14"));
+        check("he tries once more", Sender.tech("6C 28 F1 14"));
+        r.run(1500, true);
+        check("and that one goes out", r.device.onBus.subList(before, r.device.onBus.size()).contains("6C 28 F1 14"));
     }
 
     private static void amplifier() {
@@ -774,9 +2708,35 @@ public final class Tests {
             CarState c = Rig.car;
             for (String s : r.device.onBus) if (!Sender.isRead(s) && !Sender.isRadio(s) && !Sender.isTech(s)) check(file.getName() + ": sent " + s, false);
             out += r.device.onBus.size();
+            int low = said(r, true);
+            int abs = count(r.events, "warning SERVICE ABS true"), stab = count(r.events, "warning SERVICE STABILITY SYS true");
+            if (abs + stab > 0) System.out.println("  " + file.getName() + ": SERVICE ABS " + abs + ", SERVICE STABILITY SYS " + stab);
+            if (low > 0) System.out.println("  " + file.getName() + ": battery low " + low + " time(s)");
             check(file.getName() + ": battery " + c.volts, Double.isNaN(c.volts) || (c.volts > 8 && c.volts < 16.5));
             check(file.getName() + ": outside " + c.outsideC(), Double.isNaN(c.outsideC()) || (c.outsideC() > -30 && c.outsideC() < 60));
         }
         System.out.println("  " + frames + " recorded frames played, " + out + " frames sent in answer, all of them on the lists");
+        // the same drives with the cable alone, which leaves the body network for the engine ten times a second
+        limits("rpm ten times a second", DriveTests.all(files, DriveTests.RPM, 100));
+        // and once more with a shift light at 6,200, for which it stays there for up to four seconds
+        ClimbTests.drives(java.util.Arrays.asList(files));
+        DriveTests.shift = 6200;
+        DriveTests.Sum s = DriveTests.all(files, new String[]{"10 221470", "10 220005"}, 1000);
+        DriveTests.shift = 0;
+        limits("a shift light", s);
+        System.out.println("  " + s.near());
+        check("rpm near the shift point: " + s.near(), s.fastValues * 1000 >= 30 * s.fast && s.gapMost <= 260 && (s.lanes >= 30 || files.length < 20));
+    }
+
+    private static void limits(String what, DriveTests.Sum s) {
+        System.out.println("  the drives with " + what + ", cable alone: " + s);
+        check("nothing broke: " + s.bad, s.bad.isEmpty());
+        // the longest is a suggestion that ended 1.4 s ago, and is asked for every two seconds
+        check("no warning that the car does not have: " + s.wrong, s.wrong.values().stream().allMatch(ms -> ms <= 2500));
+        check("the key was never off without a word: " + s.keysMissed, s.keysMissed.isEmpty() && s.keys > 0);
+        check("it stands when the car stands: " + s.stuckMost, s.stuckMost <= 5000 && s.stops > 0);
+        // while the cable is with the engine for the shift light nobody hears that it begins to roll
+        check("a car that moves is not taken for one that stands: " + s.falseMost, s.falseMost <= (s.lanes > 0 ? Lane.MOST_MS : 1000));
+        check("doors and trunk: " + s.doorMost, s.doorMost <= 4500 && s.doors > 0);
     }
 }

@@ -95,7 +95,7 @@ final class UpdateCard extends FrameLayout implements Update.Host {
     private void start() {
         if (Update.installing) return;
         if (Car.moving()) {
-            words.setText("Only while the car is parked.");
+            words.setText(Same.PARKED);
             return;
         }
         buttons(false);
@@ -110,7 +110,7 @@ final class UpdateCard extends FrameLayout implements Update.Host {
     @Override
     public void at(String w, int percent) {
         words.setTextColor(Ui.TEXT);
-        words.setText(percent < 0 ? w : w + " " + percent + " %");
+        words.setText(percent < 0 ? w : w + " " + percent + "%");
     }
 
     @Override

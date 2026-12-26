@@ -9,7 +9,10 @@ import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
 
-/** The car's speed when the Class 2 box does not give it. The position itself is never kept, logged or sent anywhere. */
+/**
+ * The car's speed when the Class 2 box does not give it. The position itself is never kept or logged, and it goes to nobody but Weather:
+ * that one rounds it, and only looks at it while the driver has the weather on.
+ */
 final class Gps {
     private Gps() {
     }
@@ -38,6 +41,7 @@ final class Gps {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, new LocationListener() {
                 @Override
                 public void onLocationChanged(Location l) {
+                    Weather.at(l.getLatitude(), l.getLongitude());
                     if (!l.hasSpeed()) return;
                     speed = l.getSpeed() * 2.23694f;
                     speedAt = SystemClock.elapsedRealtime();

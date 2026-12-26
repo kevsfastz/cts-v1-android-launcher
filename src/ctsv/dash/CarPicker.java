@@ -22,6 +22,8 @@ final class CarPicker extends FrameLayout {
 
     private final Host host;
     private final Controls.Form form;
+    /** what the car says itself: a year that was picked wrong is seen here */
+    private final android.widget.TextView why;
     private final Tile[] tiles = new Tile[CarLook.NAME.length];
 
     /** full: with the line under the name, which needs the keyboard */
@@ -30,8 +32,9 @@ final class CarPicker extends FrameLayout {
         host = h;
         form = new Controls.Form(c);
         form.group("Your car");
-        String[] years = new String[CarLook.LAST_YEAR - CarLook.FIRST_YEAR + 1];
-        for (int i = 0; i < years.length; i++) years[i] = String.valueOf(CarLook.FIRST_YEAR + i);
+        String[] years = new String[CarLook.LAST_YEAR - CarLook.FIRST_YEAR + 2];
+        years[0] = "Automatic";
+        for (int i = 1; i < years.length; i++) years[i] = String.valueOf(CarLook.FIRST_YEAR + i - 1);
         form.seg("year", "Year", years);
         if (full) form.value("line", "Under the name", "Edit");
         form.change = new Controls.Form.Change() {
@@ -39,13 +42,17 @@ final class CarPicker extends FrameLayout {
             public void on(Controls.Form.Item it, int button) {
                 if (it.id.equals("line")) host.editLine();
                 else {
-                    CarLook.setYear(getContext(), CarLook.FIRST_YEAR + it.value);
+                    if (it.value == 0) CarLook.automatic(getContext());
+                    else CarLook.setYear(getContext(), CarLook.FIRST_YEAR + it.value - 1);
                     fill();
                     host.carChanged(false);
                 }
             }
         };
-        addView(form, Ui.at(0f, 0f, W, 92f));
+        addView(form, Ui.in(0f, 0f, W, 92f));
+        why = Ui.text(c, "", 14f, 300, 104, Ui.DIM);
+        why.setGravity(android.view.Gravity.END);
+        addView(why, Ui.in(120f, 0f, W - 120f, 22f));
         for (int i = 0; i < tiles.length; i++) {
             final int n = i;
             tiles[i] = new Tile(c, i);
@@ -62,7 +69,7 @@ final class CarPicker extends FrameLayout {
                     });
                 }
             });
-            addView(tiles[i], Ui.at(i * STEP, TILE_Y, TILE, TILE_H));
+            addView(tiles[i], Ui.in(i * STEP, TILE_Y, TILE, TILE_H));
         }
         fill();
     }
@@ -73,7 +80,9 @@ final class CarPicker extends FrameLayout {
     }
 
     void fill() {
-        form.set("year", CarLook.year == 0 ? -1 : CarLook.year - CarLook.FIRST_YEAR);
+        form.set("year", ThisCar.automatic() ? 0 : CarLook.year - CarLook.FIRST_YEAR + 1);
+        why.setText(ThisCar.why());
+        why.setTextColor(ThisCar.disagrees() ? 0xffffa800 : Ui.DIM);
         form.text("line", CarLook.line);
         form.invalidate();
         for (Tile t : tiles) t.invalidate();
@@ -139,7 +148,7 @@ final class CarPicker extends FrameLayout {
             c.drawText(CarLook.NAME[color], TILE / 2f, TILE_H - (st == CarPack.THERE ? 14f : 21f), name);
             if (st == CarPack.THERE) return;
             small.setColor(st == CarPack.FAILED ? 0xffffa800 : Ui.DIM);
-            c.drawText(st == CarPack.LOADING ? CarPack.percent + " %" : st == CarPack.FAILED ? "Failed, tap again" : "Download, " + CarPack.megabytes(color) + " MB",
+            c.drawText(st == CarPack.LOADING ? CarPack.percent + "%" : st == CarPack.FAILED ? "Failed, tap again" : "Download, " + CarPack.megabytes(color) + " MB",
                     TILE / 2f, TILE_H - 7f, small);
             if (st == CarPack.LOADING) {
                 fill.setColor(Theme.cur.acc);

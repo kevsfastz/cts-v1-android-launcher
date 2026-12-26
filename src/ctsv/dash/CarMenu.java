@@ -68,16 +68,16 @@ final class CarMenu {
     static void read() {
         if (saving()) return;
         if (Car.moving()) {
-            forget("Only while the car is parked.");
+            forget(Same.PARKED);
             return;
         }
         // each one can be changed as soon as the car has said what it is now
         Arrays.fill(has, -1);
         boolean asked = true;
         for (String q : ASK) asked &= Sender.menu(q);
-        if (!asked) status = "Car not connected, or Sending to the car is off.";
+        if (!asked) status = Sender.why();
         else {
-            status = "Reading from the car ...";
+            status = "Reading from the car...";
             H.removeCallbacks(quiet);
             H.postDelayed(quiet, ANSWER_MS + 2000L);
         }
@@ -88,7 +88,7 @@ final class CarMenu {
         @Override
         public void run() {
             if (!any()) {
-                status = "The car did not answer. Turn the key on and open this page again.";
+                status = "No answer. Turn the key on and open this page again.";
                 tell();
             }
         }
@@ -121,15 +121,15 @@ final class CarMenu {
 
     static void set(int which, int v) {
         if (saving() || has[which] < 0) return;
-        if (Car.moving()) status = "Only while the car is parked.";
+        if (Car.moving()) status = Same.PARKED;
         else if (v == has[which]) return;
         else {
             sent = frame(which, v);
-            if (!Sender.menu(sent)) status = "Not sent: the car is not connected, or Sending to the car is off.";
+            if (!Sender.menu(sent)) status = Sender.why();
             else {
                 item = which;
                 want = v;
-                status = "Saving ...";
+                status = "Saving...";
                 Journal.note("car menu: " + sent + ", it had " + String.format(Locale.US, "%02X", has[which]));
                 H.removeCallbacks(noAnswer);
                 H.postDelayed(noAnswer, ANSWER_MS);
@@ -151,7 +151,7 @@ final class CarMenu {
             has[item] = -1;
             Sender.menu(ASK[item]);
             item = -1;
-            status = "No answer from the car. Reading it again.";
+            status = "No answer. Reading it again.";
             Journal.note("car menu: no answer");
             tell();
         }

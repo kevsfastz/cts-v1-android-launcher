@@ -1,0 +1,1352 @@
+# What the car can be asked, tested and set. Made by tools/book.py, the words are in tools/book.
+# G group  S words of a value  C computer and years, then its V values, T tests, O options
+G	temp	Temperatures
+G	press	Pressures
+G	fuel	Fuel
+G	spark	Spark and knock
+G	misfire	Misfires
+G	air	Air and throttle
+G	engine	Engine
+G	o2	Oxygen sensors
+G	elec	Electrical
+G	climate	Cooling and climate
+G	trans	Transmission and clutch
+G	speed	Speed and wheels
+G	brake	Brakes
+G	stab	Traction and steering
+G	cruise	Cruise control
+G	tire	Tires
+G	emis	Emissions
+G	light	Lights
+G	door	Doors, hood, trunk
+G	window	Windows and mirrors
+G	seat	Seats
+G	key	Keys and alarm
+G	airbag	Airbags and belts
+G	sound	Sound
+G	radio	Radio
+G	switch	Switches
+G	wire	Wiring checks
+G	hist	Past brake faults
+G	id	Part numbers
+S	0	0=No	1=Yes*
+S	1	0=Off	1=On*
+S	2	0=In gear*	1=Park or neutral
+S	3	0=OK	1=Low*
+S	4	0=Agree	1=Disagree*
+S	5	0=On*	1=Off
+S	6	0=OK	1=Fault*
+S	7	0=Open loop	1=Closed loop*
+S	8	0=Low	1=Medium
+S	9	0=None	1=A/C pressure	2=RPM	3=Battery voltage	4=Engine about to stall~About to stall	5=RPM not steady	6=Full throttle	7=Hard launch	8=Coolant hot	9=Hybrid drive hot	10=Transmission hot	11=Gas pedal far down	12=Airbag fired	13=Hybrid battery
+S	10	0=Released	1=Pressed*
+S	11	0=Locked*	1=Unlocked
+S	12	0=Not valid	1=Released	2=Not valid	3=Pressed*
+S	13	0=Off	1=On*	2=Not valid	3=Not valid
+S	14	0=Off	1=On*	64=Not valid	65=Not valid
+S	15	0=Off	1=On*	32=Not valid	33=Not valid
+S	16	0=Brake	1=Gas pedal checking itself~Gas pedal check	2=Cancel button	3=Clutch	4=Coast button	5=Coasted too slow	6=Throttle system	7=Sped up too fast	8=Slowed down too fast	9=Car too fast	10=Switch position not valid~Switch position	11=Car too slow	12=None	13=Switched off	14=Over the set speed	15=Set / coast held, car too fast~Too fast to set	16=Engine computer	17=Two buttons at once	18=Traction control	19=Under the set speed	20=Scan tool	21=Memory code	22=Engine just started	23=RPM	24=A code was set	25=RPM limit	26=First gear	27=Gas pedal	28=Low voltage	29=Out of gear	30=Speed limit	31=Switch signal not valid~Switch signal	32=High voltage	33=Rear wheels too slow	34=Rear wheels too fast	35=Cruise switch	36=Cruise switch signal	37=Throttle system too hot~Throttle too hot	38=Stability control	39=Axle range	40=Transmission code	41=Brake pedal signal	42=Brake pedal code	43=Parking brake	44=Adaptive cruise	45=Adaptive cruise, brake code~Adaptive, brake code	46=Adaptive cruise, not set up~Adaptive, not set up	47=Adaptive cruise signal~Adaptive signal	48=Power take-off	49=Engine computer restarted~Computer restarted	50=Memory code	51=Brake pedal not learned~Pedal not learned	52=Sped up too long	53=Four wheel drive, low range~Low range	54=Shifted gears	55=Brake pedal	56=Speed limiter	57=Engine torque
+S	17	0=Closed*	1=Open
+S	18	0=No fault	1=Too much vacuum	2=Purge valve leaks	3=Small leak	4=Too little vacuum	5=Not tested yet
+S	19	0=Yes*	1=No
+S	20	0=Not checked yet	1=Shorted to ground or open*~Ground or open	3=Shorted to ground or open*~Ground or open	13=Not checked yet	15=Shorted to ground or open*~Ground or open	17=Shorted to ground or open*~Ground or open	20=Shorted to power*	21=Not checked yet	23=Not checked yet	31=Not checked yet	51=Shorted to ground or open*~Ground or open	53=Not checked yet	55=Not checked yet	60=Shorted to power*	61=Not checked yet	63=OK
+S	21	0=Fault*	1=Fault*	2=Fault*	3=Fault*	4=Fault*	5=Fault*	6=Fault*	7=Fault*	8=Fault*	9=Fault*	10=Fault*	11=Fault*	12=Fault*	13=Fault*	14=Fault*	15=Fault*	16=Fault*	17=Fault*	18=Fault*	19=Fault*	20=Fault*	21=Not checked yet	22=Not checked yet	23=Not checked yet	24=Fault*	25=Not checked yet	26=Not checked yet	27=Not checked yet	28=Fault*	29=Not checked yet	30=Not checked yet	31=Not checked yet	32=Fault*	33=Fault*	34=Fault*	35=Fault*	36=Fault*	37=Not checked yet	38=Not checked yet	39=Not checked yet	40=Fault*	41=Not checked yet	42=Not checked yet	43=Not checked yet	44=Fault*	45=Not checked yet	46=Not checked yet	47=Not checked yet	48=Fault*	49=Fault*	50=Fault*	51=Fault*	52=Fault*	53=Not checked yet	54=Not checked yet	55=Not checked yet	56=Fault*	57=Not checked yet	58=Not checked yet	59=Not checked yet	60=Fault*	61=Not checked yet	62=Not checked yet	63=OK
+S	22	0=None	1=RPM too high	2=Coolant hot	3=Start given up	4=Oil pressure low	5=Cranked too long	6=Check engine light	7=Time was up	8=Gas pedal pressed	9=Not in park	10=Car moved	11=Theft system
+S	23	0=None	1=Scan tool	2=Fuel	3=Self-test	4=Airflow sensor	5=Shutoff	6=Transmission
+S	24	0=Brake	1=Gas pedal checking itself~Gas pedal check	3=Clutch	4=Set / coast pressed, cruise off~Cruise is off	5=Coasted too slow	6=Throttle system	7=Sped up too fast	8=Slowed down too fast	9=Car too fast	10=Switch position	11=Car too slow	12=None	13=Switched off	14=Over the set speed	15=Set / coast held, car too fast~Too fast to set	16=Engine computer	17=Two buttons at once	18=Engine computer fault~Computer fault	19=Wheels spinning	20=Under the set speed	21=Power take-off
+S	25	0=OK	1=Too hot*
+S	26	0=Not learned	1=Yes*	2=Not valid
+S	27	0=Its own wires	1=The network
+S	28	0=Not buckled	1=Buckled*
+S	29	0=Not installed	1=Installed*
+S	30	0=Not installed	1=Installed*	2=Installed*	3=Installed*
+S	31	2=2002	3=2003	4=2004	5=2005	6=2006	7=2007	8=2008	9=2009
+S	32	3=Off	6=Accessory	7=Run	8=Start	9=Off, accessories still on~Accessories on
+S	33	0=Closed	1=Open*
+S	34	0=OK	1=On*
+S	35	0=Automatic	1=Manual
+S	36	0=Not valid	1=OK
+S	37	0=Standby	1=Key on	2=Key on, door open	3=Key on, locked	4=Unlocked	5=Locked	6=About to arm	7=Armed	8=Warning	9=Alarm	16=Silent alarm
+S	38	0=Off	1=Low*	2=High*
+S	39	0=Not sent	1=Sent*
+S	40	0=Off	1=Armed*	2=Alarm*
+S	41	0=Off	1=Level 1	2=Level 2	3=Level 3
+S	42	0=Truck	1=Truck	2=Passenger car
+S	43	0=Still	1=Going down*	2=Going up*
+S	44	0=Still	1=Unlocking*	2=Locking*	3=Not valid
+S	45	0=Not turned	1=Lock*	128=Unlock*	129=Not valid
+S	46	0=Still	1=Folding out*	2=Folding in*	4=Left*	8=Right*	16=Down*	20=Left and down*	24=Right and down*	32=Up*	36=Left and up*	40=Right and up*
+S	47	0=Passenger or right rear~Passenger / RR	1=Driver or left rear~Driver / LR
+S	48	0=Not pressed	2=Down*	3=All the way down*	4=Up*	5=All the way up*
+S	49	0=Not pressed	1=Unlock*	2=Lock*	3=Not valid
+S	50	0=Not pressed	1=All the way down*	2=Down*	3=All the way down*	4=Up*	5=All the way up*	6=All the way up*
+S	51	0=Not pressed	1=All the way down*	2=Down*	3=All the way down*	4=Up*	5=All the way up*
+S	52	0=Not pressed	2=Down*	3=All the way down*	4=Up*	5=All the way up*	6=All the way up*
+S	53	0=Not pressed	2=Pressed*
+S	54	0=Off	1=Passenger side	2=Driver side
+S	55	0=Not pressed	1=Right and down*	2=Left and down*	3=Right*	4=Right and up*	5=Down*	8=Left and up*	10=Up*	12=Left*
+S	56	0=Not pressed	1=Out*	2=In*
+S	57	0=Not pressed	1=No exit position*	2=Memory 2*	4=Memory 1*	8=Exit*	14=Exit*	16=Set*
+S	58	0=Not known	1=Driver 1	2=Driver 2
+S	59	0=On*	1=Off	2=Off at once
+S	60	0=Recirculating	1=Outside air
+S	61	0=Not pressed	1=Pressed*
+S	62	0=Not known	1=Driver 1	2=Driver 2	3=Not known
+S	63	0=Day	1=Night	2=Sensor fault
+S	64	0=Learning	1=Parked	3=Measuring again	5=Waking up	6=Battery low	7=Driving
+S	65	0=Off	1=On*	3=On*
+S	66	0=0	1=1	2=2	3=3	4=4
+S	67	0=None	1=Key fob 1	2=Key fob 2	3=Key fob 3	4=Key fob 4
+S	68	0=None	1=Unlock driver door	2=Lock	3=Trunk	4=Panic	5=Unlock all doors
+S	69	0=Less than 10	1=More than 10*
+S	70	0=Key off	1=Normal	2=Learning the first key~Learning a key	3=Tampered with	4=Watching the key	5=Engine may run without it~Fault, runs anyway	6=Fault, still checking~Checking a fault	7=Learning more keys	8=About to learn the password~Password soon	9=Learning the password~Learning password	10=About to learn by itself~Learning soon	11=Learning by itself	12=Waking up	13=Learning more keys	14=Key without a code	15=Checking the second key~Checking 2nd key	16=Learned by itself	17=Checking the car	18=Waiting to check the car~Waiting for the car
+S	71	1=Off	2=Rear seat	4=Talk	8=Driver seat	16=Spacious
+S	72	0=Not known	1=OK	2=OK	3=Fault*	4=Fault*
+S	73	0=Not known	1=Off, saving the battery~Off, battery saver	2=Off, asleep	3=Off, awake	4=Off, unlocked	5=Off, accessories on, unlocked~Unlocked, acc. on	6=Accessory	7=Run	8=Start	9=Off, accessories still on~Accessories on
+S	74	1=8.6	2=12.2	3=17.2	4=24.5	5=34.7	6=50.0	7=70.0	8=99.0	9=139.6	10=199.5	11=281.8	12=398.1	13=568.9	14=803.5	15=1135.0
+S	75	1=4.1	2=5.8	3=8.2	4=11.6	5=16.5	6=23.4	7=33.1	8=47.0	9=66.6	10=94.4	11=133.9	12=189.8	13=269.2	14=331.6	15=541
+S	76	0=United States	1=Canada	2=Europe	3=Japan	4=Gulf states	5=United Kingdom	6=Sweden	7=Norway	8=Finland	9=Switzerland	10=Mexico	11=Pacific rim	12=Israel	13=Guam	14=Puerto Rico	20=Caribbean	26=Russia
+S	77	0=North America	1=Asia	2=Australia	3=Europe	4=South America	5=Saudi Arabia
+S	78	1=1	2=2	3=3	4=4	5=5	6=6
+S	79	0=0	1=1	2=2	3=3	4=4	5=5	6=6	7=7	8=8	9=9	10=A	11=B	12=C	13=D	14=E	15=F
+S	80	0=Not known	1=Music CD	2=Data CD	3=Video DVD	4=Data DVD	5=Music DVD	6=Video CD
+S	81	1=Level 1	2=Level 1.5	4=Level 2	8=Level 3	16=Level 4
+S	82	0=Standby	1=On*
+S	83	0=Not known	1=Driver 1	2=Driver 2	3=Not known	4=Not known	5=Not known	6=Not known	7=Not known
+S	84	0=United States	1=Canada	2=Europe	3=Japan	4=Gulf states	5=United Kingdom	6=Sweden	7=Norway	8=Finland	9=Switzerland	10=Mexico	11=Pacific rim	12=Israel	13=Guam	14=Puerto Rico	15=China	16=France	17=Germany	18=Spain	19=Korea	20=Caribbean	21=Central America	22=Chile	23=Ecuador	24=Kuwait	25=Unused	26=Russia	27=Saudi Arabia	28=Bolivia	29=Colombia	30=Peru	31=Taiwan	32=Venezuela	33=Middle East
+S	85	0=Antenna	1=Other input
+S	86	0=None	1=Antenna 1	2=Antenna 2	3=Antenna 3	4=Antenna 4
+S	87	0=50 Hz	1=60 Hz
+C	67	10	Engine	Engine Control Module (ECM)	Fuel, spark, throttle, engine fans and everything the engine measures	
+V		coolant	220005	0	1-40	F	Coolant temperature	ECT	temp	ROUND	mt	f=COOLANT	s=100:260	r=190:221:idle	l=|243||253|GM service manual 2006, coolant messages: A/C off over 243 °F, stop the engine over 253 °F
+V		oil_press	221470	0	4	psi	Oil pressure	Engine Oil Pressure Sensor	press	ROUND	mt	f=OIL PRESSURE	s=0:80	r=20:80:warm	l=20|80|1000=6 2000=18 4000=24||GM owner's manual 2006, page 3-51: 20 to 80 psi. GM service manuals 2004 to 2006: at least 6, 18 and 24 psi at 1,000, 2,000 and 4,000 rpm, engine hot
+V		oil_volts	22115C	0	0.019607843	V	Oil pressure sensor	Engine Oil Pressure Sensor	press	NUMBER	t	s=0:5	d=2
+V		oil_temp	221154	0	1-40	F	Oil temperature	Engine Oil Temperature Calculated	temp	ROUND	mt	f=OIL TEMP	s=100:320	n=Worked out by the engine computer, not measured.
+V		trans_temp	221940	0	1-40	F	Transmission temperature	Trans. Fluid Temp.	temp	ROUND	mt	f=TRANS TEMP	s=50:300	r=:265:warm	l=|265||290|GM owner's manual 2006, page 3-50
+V		intake	22000F	0	1-40	F	Intake air temperature	IAT Sensor	temp	ROUND	mt	f=INTAKE AIR	s=0:200
+V		outside	220046	0	1-40	F	Outside temperature, engine	Ambient Air Temperature	temp	ROUND	t	s=0:120	n=Not right before the engine was started.
+V		coolant_start	22116F	0	1-40	F	Coolant temperature at the start	Start Up ECT	temp	ROUND	t	s=0:260
+V		intake_start	222005	0	1-40	F	Intake air temperature at the start	Start Up IAT	temp	ROUND	t	s=0:200
+V		cat_1	22003C	0ws	0.1-40	F	Catalytic converter temperature, bank 1	Calc. TWC Temp. Bank 1	temp	ROUND	mt	f=CONVERTER 1	s=0:1800	r=900:950:idle	n=Worked out by the engine computer, not measured.
+V		cat_2	22003D	0ws	0.1-40	F	Catalytic converter temperature, bank 2	Calc. TWC Temp. Bank 2	temp	ROUND	t	f=CONVERTER 2	s=0:1800	r=900:950:idle	n=Worked out by the engine computer, not measured.
+V		rpm	22000C	0w	0.25	rpm	RPM	Engine Speed	engine	ROUND	mt	f=RPM	s=0:7000
+V		speed	22000D	0	1	mph	Speed	Vehicle Speed Sensor	speed	ROUND	mt	f=SPEED	s=0:200
+V		rpm_cam	221420	0w	1	rpm	RPM from the cam sensor	CMP Sensor	engine	NUMBER	t	s=0:7000
+V		rpm_crank	221421	0w	1	rpm	RPM from the crank sensor	CKP Sensor	engine	NUMBER	t	s=0:7000
+V		idle_want	2211C9	0	8	rpm	Target idle speed	Desired Idle Speed	engine	NUMBER	t	s=0:2000
+V		run_time	22001F	0w	1	time	Engine run time	Engine Run Time	engine	NUMBER		s=0:3600
+V		engine_off_time	2213B5	0w	1	time	Engine off time	Engine Off Time	engine	NUMBER	tf	s=0:3600
+V		key_off_time	221652	0w	60	time	Key off time	Ignition Off Time	engine	NUMBER	tf	s=0:3600
+V		load	220004	0	0.39215686	%	Engine load	Engine Load	engine	BAR	mt	f=ENGINE LOAD	s=0:100	r=20:25:idle
+V		load_abs	220043	0w	0.39215686	%	Engine load, by airflow	Engine Load	engine	BAR	t	s=0:100
+V		torque	221175	0	0.38823529	%	Engine torque delivered	Torque Delivered Signal	engine	BAR	t	s=0:100
+V		torque_tcs	221158	0	0.39215686	%	Torque allowed by traction control	TCS Torque Request Signal	engine	BAR	t	s=0:100	r=100:100:idle
+V		start_ask	221130	0&80	#0		Key turned to start	Crank Request Signal	engine	SWITCH	t	s=0:255
+V		starter	221130	0&10	#1		Starter relay	Starter Relay Command	engine	SWITCH	t	s=0:255
+V		main_relay	221130	0&20	#1		Main engine relay	EC Ignition Relay Command	elec	SWITCH	t	s=0:255
+V		key_acc	221130	0&40	#1		Key in accessory	Ignition Accessory Signal	switch	SWITCH	t	s=0:255
+V		in_gear	221130	0&2	#2		Transmission in gear	PNP Switch	trans	SWITCH	nt	s=0:255
+V		crank_resync	22115F	0	1		Times the crank signal was lost	CKP Resync Counter	engine	COUNT	t	s=0:255	r=0:0:idle
+V		oil_life	1A6D	0	0.39215686	%	Oil life left	Engine Oil Life Remaining	engine	BAR	mt	f=OIL LIFE	s=0:100
+V		oil_level	221127	0&80	#3		Oil level switch	Engine Oil Level Switch	switch	SWITCH	t	s=0:255	n=The engine computer looks at it only while the engine is being started. After that it means nothing.
+V		oil_switch	221127	0&10	#3		Oil pressure switch	Engine Oil Pressure Switch	switch	SWITCH	t	s=0:255
+V		lamp_oil_change	221127	0&2	#1		Change oil message	Change Engine Oil Indicator Command	light	SWITCH	t	s=0:255
+V		lamp_oil_press	221127	0&4	#1		Low oil pressure message	Low EOP Indicator Command	light	SWITCH	t	s=0:255
+V	7	lamp_oil_level	221127	0&20	#1		Low oil level message	Low Engine Oil Level Indicator Command	light	SWITCH		s=0:255
+V		map	22000B	0	1	inHg	Manifold pressure	MAP Sensor	press	ROUND	mt	f=MANIFOLD	s=0:31	d=1	r=5.9:14.2:idle
+V		map_volts	222000	0	0.019607843	V	Manifold pressure sensor	MAP Sensor	press	NUMBER	t	s=0:5	d=2	r=1:2:idle
+V		vacuum	222001	0s	1	inHg	Intake vacuum	Intake Manifold Pressure	press	ROUND	t	s=0:30	d=1	n=How far the pressure in the intake is under the air outside.
+V		baro	220033	0	1	inHg	Barometric pressure	BARO	press	NUMBER	t	s=18:31	d=1	r=19.2:30.7:always
+V		maf	220010	0w	0.01	g/s	Airflow	MAF Sensor	air	NUMBER	mt	f=AIRFLOW	s=0:400	d=1	r=1:9:idle
+V		maf_calc	2211AC	0w	0.0078125	g/s	Airflow, calculated	Air Flow Calculated	air	NUMBER	t	s=0:400	d=1
+V		maf_hz	2212DA	0w	1	Hz	Airflow sensor signal	MAF Sensor	air	NUMBER	t	s=0:12000
+V		throttle	2212B1	0w	0.01953125	%	Throttle	TP Indicated Angle	air	BAR	mt	f=THROTTLE	s=0:100
+V		throttle_want	22131E	0w	0.01953125	%	Throttle, target	TP Desired Angle	air	BAR	t	s=0:100
+V		throttle_motor	2213C6	0	0.39215686	%	Throttle motor power	TAC Motor Command	air	BAR	t	s=0:100	r=14:26:idle
+V		throttle_1	2212B7	0	1	%	Throttle sensor 1	TP Sensor 1 Indicated Position	air	BAR	t	s=0:100
+V		throttle_2	2212B8	0	1	%	Throttle sensor 2	TP Sensor 2 Indicated Position	air	BAR	t	s=0:100
+V		throttle_1v	2212BA	0	0.019607843	V	Throttle sensor 1, volts	TP Sensor 1	air	NUMBER	t	s=0:5	d=2
+V		throttle_2v	2212B9	0	0.019607843	V	Throttle sensor 2, volts	TP Sensor 2	air	NUMBER	t	s=0:5	d=2
+V		throttle_1min	2213B1	0	0.019607843	V	Throttle sensor 1, learned closed position	TP Sensor 1 Learned Minimum	air	NUMBER	t	s=0:5	d=2
+V		throttle_2min	2213B2	0	0.019607843	V	Throttle sensor 2, learned closed position	TP Sensor 2 Learned Minimum	air	NUMBER	t	s=0:5	d=2
+V		pedal	22131F	0w	0.01953125	%	Gas pedal	APP Indicated Angle	air	BAR	mt	f=GAS PEDAL	s=0:100
+V		pedal_avg	2212B0	0	1	%	Gas pedal, average of its sensors	APP Sensors	air	BAR	t	s=0:100
+V		pedal_1	2212B4	0	1	%	Gas pedal sensor 1	APP Sensor 1 Indicated Position	air	BAR	t	s=0:100
+V		pedal_2	2212B5	0	1	%	Gas pedal sensor 2	APP Sensor 2 Indicated Position	air	BAR	t	s=0:100
+V		pedal_1v	2212BD	0	0.019607843	V	Gas pedal sensor 1, volts	APP Sensor 1	air	NUMBER	t	s=0:5	d=2
+V		pedal_2v	2212BC	0	0.019607843	V	Gas pedal sensor 2, volts	APP Sensor 2	air	NUMBER	t	s=0:5	d=2
+V		limp	221121	0&20	#1		Reduced engine power	Reduced Engine Power	air	SWITCH	t	s=0:255
+V		wot	221121	0&4	#0		Full throttle	Wide Open Throttle	air	SWITCH	t	s=0:255
+V		pedal_agree	221121	0&40	#4		Gas pedal sensors 1 and 2	APP Sensor 1 and 2	air	SWITCH	t	s=0:255
+V		throttle_agree	221121	0&80	#4		Throttle sensors 1 and 2	TP Sensors 1 and 2	air	SWITCH	t	s=0:255
+V		throttle_kill	221121	0&10	#0		Engine shut off by the throttle system	TAC Forced Engine Shutdown	air	SWITCH	t	s=0:255
+V		throttle_motor_on	221121	0&8	#5		Throttle motor	TAC Motor	air	SWITCH	t	s=0:255
+V	7	maf_test	221134	0&80	#6		Airflow sensor check	MAF Performance Test	air	SWITCH		s=0:255
+V	7	map_test_1	221134	0&40	#6		Manifold pressure sensor check 1	MAP Performance Test 1	air	SWITCH		s=0:255
+V	7	map_test_2	221134	0&20	#6		Manifold pressure sensor check 2	MAP Performance Test 2	air	SWITCH		s=0:255
+V	7	throttle_test	221134	0&10	#6		Throttle sensor check	TP Performance Test	air	SWITCH		s=0:255
+V		trim_short_1	220006	0	0.78125-100	%	Fuel trim, short, bank 1	Short Term FT Bank 1	fuel	MIDDLE_BAR	mt	f=SHORT TRIM 1	s=-25:25	d=1	r=0:0:idle
+V		trim_short_2	220008	0	0.78125-100	%	Fuel trim, short, bank 2	Short Term FT Bank 2	fuel	MIDDLE_BAR	mt	f=SHORT TRIM 2	s=-25:25	d=1	r=0:0:idle
+V		trim_long_1	220007	0	0.78125-100	%	Fuel trim, long, bank 1	Long Term FT Bank 1	fuel	MIDDLE_BAR	mt	f=LONG TRIM 1	s=-25:25	d=1	r=0:0:idle
+V		trim_long_2	220009	0	0.78125-100	%	Fuel trim, long, bank 2	Long Term FT Bank 2	fuel	MIDDLE_BAR	mt	f=LONG TRIM 2	s=-25:25	d=1	r=0:0:idle
+V		trim_cell	221190	0	1		Fuel trim cell in use	Fuel Trim Cell	fuel	COUNT	t	s=0:23	d=1
+V		inj_1	2212C3	0ws	0.015024	ms	Injector time, bank 1	Injector PWM Bank 1	fuel	NUMBER	t	f=INJECTOR 1	s=0:25	d=1	r=2:6:idle
+V		inj_2	2212C4	0ws	0.015024	ms	Injector time, bank 2	Injector PWM Bank 2	fuel	NUMBER	t	f=INJECTOR 2	s=0:25	d=1	r=2:6:idle
+V		fuel	22002F	0	0.39215686	%	Fuel level	Fuel Tank Level Remaining	fuel	BAR	mt	f=FUEL	s=0:100	l=14.29||||GM service manual 2006, low fuel message: under 2.5 gallons. Owner's manual, page 5-114: the tank holds 17.5
+V		tank_size	22131D	0w	0.015625	gal	Fuel tank size	Fuel Tank Rated Capacity	fuel	NUMBER	t	s=0:20	d=1
+V		fuel_left_v	221155	0	0.019607843	V	Fuel level sensor, left side of the tank	Fuel Level Sensor Left Tank	fuel	NUMBER	t	s=0:5	d=2	r=0.7:2.5:always
+V		fuel_right_v	221338	0	0.019607843	V	Fuel level sensor, right side of the tank	Fuel Level Sensor Right Tank	fuel	NUMBER	t	s=0:5	d=2	r=0.7:2.5:always
+V		loop	221131	0&40	#7		Open or closed loop	Loop Status	fuel	SWITCH	t	s=0:255
+V		power_mix	221131	0&20	#1		Power enrichment	Power Enrichment	fuel	SWITCH	t	s=0:255
+V		trim_learn	221131	0&80	#1		Fuel trim learning	Fuel Trim Learn	fuel	SWITCH	t	s=0:255
+V		fuel_pump	221131	0&4	#1		Fuel pump relay	Fuel Pump Relay Command	fuel	SWITCH	t	s=0:255
+V		coast_cut	221131	0&8	#1		Fuel cut while coasting	Decel. Fuel Cutoff	fuel	SWITCH	t	s=0:255
+V		hot_loop	221131	0&10	#1		Open loop because of heat	Hot Open Loop	fuel	SWITCH	t	s=0:255
+V		cat_cool	221131	0&1	#0		Extra fuel to cool the catalytic converters	Catalytic Converter Protection Active	fuel	SWITCH	t	s=0:255
+V		cold_start	221128	0&4	#0		Cold start	Cold Startup	fuel	SWITCH	t	s=0:255
+V		fuel_kind	221128	0&3	#8		Fuel volatility	Fuel Volatility	fuel	WORD	ut	s=0:255
+V		tank_press	220032	0ws	0.00023998032	inH2O	Fuel tank pressure	Fuel Tank Pressure Sensor	press	MIDDLE_BAR	t	s=-18:8	d=1
+V		tank_volts	22114E	0	0.019607843	V	Fuel tank pressure sensor	Fuel Tank Pressure Sensor	press	NUMBER	t	s=0:5	d=2
+V		o2_1f	221145	0	4.3372549	mV	Oxygen sensor, bank 1, front	HO2S Bank 1 Sensor 1	o2	GRAPH	mt	f=O2 BANK 1	s=0:1100	r=10:1000:idle
+V		o2_2f	221148	0	4.3372549	mV	Oxygen sensor, bank 2, front	HO2S Bank 2 Sensor 1	o2	GRAPH	mt	f=O2 BANK 2	s=0:1100	r=10:1000:idle
+V		o2_1r	221146	0	4.3372549	mV	Oxygen sensor, bank 1, rear	HO2S Bank 1 Sensor 2	o2	GRAPH	t	s=0:1100	r=10:1000:idle
+V		o2_2r	221149	0	4.3372549	mV	Oxygen sensor, bank 2, rear	HO2S Bank 2 Sensor 2	o2	GRAPH	t	s=0:1100	r=10:1000:idle
+V		o2h_1f	221126	0&80	#1		Oxygen sensor heater, bank 1, front	HO2S Bank 1 Sensor 1 Heater Command	o2	SWITCH	t	s=0:255
+V		o2h_2f	221126	0&40	#1		Oxygen sensor heater, bank 2, front	HO2S Bank 2 Sensor 1 Heater Command	o2	SWITCH	t	s=0:255
+V		o2h_1r	221126	0&20	#1		Oxygen sensor heater, bank 1, rear	HO2S Bank 1 Sensor 2 Heater Command	o2	SWITCH	t	s=0:255
+V		o2h_2r	221126	0&10	#1		Oxygen sensor heater, bank 2, rear	HO2S Bank 2 Sensor 2 Heater Command	o2	SWITCH	t	s=0:255
+V		o2p_1f	22147F	0	0.39215686	%	Oxygen sensor heater power, bank 1, front	HO2S Bank 1 Sensor 1 Heater Command	o2	BAR	t	s=0:100
+V		o2p_2f	221480	0	0.39215686	%	Oxygen sensor heater power, bank 2, front	HO2S Bank 2 Sensor 1 Heater Command	o2	BAR	t	s=0:100
+V		o2p_1r	221677	0	0.39215686	%	Oxygen sensor heater power, bank 1, rear	HO2S Bank 1 Sensor 2 Heater Command	o2	BAR	t	s=0:100
+V		o2p_2r	221676	0	0.39215686	%	Oxygen sensor heater power, bank 2, rear	HO2S Bank 2 Sensor 2 Heater Command	o2	BAR	t	s=0:100
+V		o2a_1f	221481	0w	0.02	A	Oxygen sensor heater current, bank 1, front	HO2S Bank 1 Sensor 1 Heater	o2	NUMBER	t	s=0:2	d=2	r=0.70:0.78:idle
+V		o2a_2f	221484	0w	0.02	A	Oxygen sensor heater current, bank 2, front	HO2S Bank 2 Sensor 1 Heater	o2	NUMBER	t	s=0:2	d=2	r=0.70:0.78:idle
+V		o2a_1r	221482	0w	0.02	A	Oxygen sensor heater current, bank 1, rear	HO2S Bank 1 Sensor 2 Heater	o2	NUMBER	t	s=0:2	d=2	r=0.44:0.48:idle
+V		o2a_2r	221485	0w	0.02	A	Oxygen sensor heater current, bank 2, rear	HO2S Bank 2 Sensor 2 Heater	o2	NUMBER	t	s=0:2	d=2	r=0.42:0.48:idle
+V		spark	22000E	0	0.5-64	°	Spark timing	Spark	spark	NUMBER	mt	f=TIMING	s=0:50	d=1	r=15:20:idle
+V		knock	2211A6	0	0.08627451	°	Knock retard	Knock Retard	spark	GRAPH	mt	f=KNOCK	s=0:16	d=1	r=0:0:idle
+V		knock_total	2212D9	0	0.17254902	°	Knock retard, total	Total Knock Retard	spark	GRAPH	t	s=0:16	d=1	r=0:0:idle
+V		torque_retard	22119C	0	0.3515	°	Timing pulled by torque management	Torque Management Spark Retard	spark	GRAPH	t	s=0:50	d=1	r=0:0:idle
+V		knock_c1	22157A	0&80	#0		Knock heard, cylinder 1	Knock Detected Cyl. 1	spark	SWITCH	t	s=0:255
+V		knock_c2	22157A	0&40	#0		Knock heard, cylinder 2	Knock Detected Cyl. 2	spark	SWITCH	t	s=0:255
+V		knock_c3	22157A	0&20	#0		Knock heard, cylinder 3	Knock Detected Cyl. 3	spark	SWITCH	t	s=0:255
+V		knock_c4	22157A	0&10	#0		Knock heard, cylinder 4	Knock Detected Cyl. 4	spark	SWITCH	t	s=0:255
+V		knock_c5	22157A	0&8	#0		Knock heard, cylinder 5	Knock Detected Cyl. 5	spark	SWITCH	t	s=0:255
+V		knock_c6	22157A	0&4	#0		Knock heard, cylinder 6	Knock Detected Cyl. 6	spark	SWITCH	t	s=0:255
+V		knock_c7	22157A	0&2	#0		Knock heard, cylinder 7	Knock Detected Cyl. 7	spark	SWITCH	t	s=0:255
+V		knock_c8	22157A	0&1	#0		Knock heard, cylinder 8	Knock Detected Cyl. 8	spark	SWITCH	t	s=0:255
+V		misfire	221200	0	1		Misfires, all cylinders	Total Misfire	misfire	COUNT	mt	f=MISFIRES	s=0:200	r=0:0:always
+V		miss_1	221206	0	1		Misfires now, cylinder 1	Misfire Current Cyl. 1	misfire	COUNT	t	s=0:200	r=0:0:always
+V		miss_2	221205	0	1		Misfires now, cylinder 2	Misfire Current Cyl. 2	misfire	COUNT	t	s=0:200	r=0:0:always
+V		miss_3	221207	0	1		Misfires now, cylinder 3	Misfire Current Cyl. 3	misfire	COUNT	t	s=0:200	r=0:0:always
+V		miss_4	221208	0	1		Misfires now, cylinder 4	Misfire Current Cyl. 4	misfire	COUNT	t	s=0:200	r=0:0:always
+V		miss_5	2211EA	0	1		Misfires now, cylinder 5	Misfire Current Cyl. 5	misfire	COUNT	t	s=0:200	r=0:0:always
+V		miss_6	2211EB	0	1		Misfires now, cylinder 6	Misfire Current Cyl. 6	misfire	COUNT	t	s=0:200	r=0:0:always
+V		miss_7	2211EC	0	1		Misfires now, cylinder 7	Misfire Current Cyl. 7	misfire	COUNT	t	s=0:200	r=0:0:always
+V		miss_8	2211ED	0	1		Misfires now, cylinder 8	Misfire Current Cyl. 8	misfire	COUNT	t	s=0:200	r=0:0:always
+V		miss_old_1	221201	0w	1		Misfire history, cylinder 1	Misfire History Cyl. 1	misfire	COUNT	t	s=0:1000	r=0:0:always
+V		miss_old_2	221202	0w	1		Misfire history, cylinder 2	Misfire History Cyl. 2	misfire	COUNT	t	s=0:1000	r=0:0:always
+V		miss_old_3	221203	0w	1		Misfire history, cylinder 3	Misfire History Cyl. 3	misfire	COUNT	t	s=0:1000	r=0:0:always
+V		miss_old_4	221204	0w	1		Misfire history, cylinder 4	Misfire History Cyl. 4	misfire	COUNT	t	s=0:1000	r=0:0:always
+V		miss_old_5	2211F8	0w	1		Misfire history, cylinder 5	Misfire History Cyl. 5	misfire	COUNT	t	s=0:1000	r=0:0:always
+V		miss_old_6	2211F9	0w	1		Misfire history, cylinder 6	Misfire History Cyl. 6	misfire	COUNT	t	s=0:1000	r=0:0:always
+V		miss_old_7	2211FA	0w	1		Misfire history, cylinder 7	Misfire History Cyl. 7	misfire	COUNT	t	s=0:1000	r=0:0:always
+V		miss_old_8	2211FB	0w	1		Misfire history, cylinder 8	Misfire History Cyl. 8	misfire	COUNT	t	s=0:1000	r=0:0:always
+V		miss_off_1	221582	0&80	#0		Injector 1 shut off because of misfires	Inj. 1 Disabled Due to Misfire	misfire	SWITCH	t	s=0:255
+V		miss_off_2	221582	0&40	#0		Injector 2 shut off because of misfires	Inj. 2 Disabled Due to Misfire	misfire	SWITCH	t	s=0:255
+V		miss_off_3	221582	0&20	#0		Injector 3 shut off because of misfires	Inj. 3 Disabled Due to Misfire	misfire	SWITCH	t	s=0:255
+V		miss_off_4	221582	0&10	#0		Injector 4 shut off because of misfires	Inj. 4 Disabled Due to Misfire	misfire	SWITCH	t	s=0:255
+V		miss_off_5	221582	0&8	#0		Injector 5 shut off because of misfires	Inj. 5 Disabled Due to Misfire	misfire	SWITCH	t	s=0:255
+V		miss_off_6	221582	0&4	#0		Injector 6 shut off because of misfires	Inj. 6 Disabled Due to Misfire	misfire	SWITCH	t	s=0:255
+V		miss_off_7	221582	0&2	#0		Injector 7 shut off because of misfires	Inj. 7 Disabled Due to Misfire	misfire	SWITCH	t	s=0:255
+V		miss_off_8	221582	0&1	#0		Injector 8 shut off because of misfires	Inj. 8 Disabled Due to Misfire	misfire	SWITCH	t	s=0:255
+V		fan_1	221122	0&80	#1		Fan relay 1	FC Relay 1 Command	climate	SWITCH	t	s=0:255
+V		fan_23	221122	0&40	#1		Fan relays 2 and 3	FC Relay 2 and 3 Command	climate	SWITCH	t	s=0:255
+V		fan_ask	221641	0	0.38823529	%	Engine fan speed, commanded	Cooling Fan Command	climate	BAR	t	s=0:100
+V		ac_relay	221123	0&80	#1		A/C compressor relay	A/C Relay Command	climate	SWITCH	t	s=0:255
+V		ac_ask	221123	0&10	#0		A/C requested	A/C Request Signal	climate	SWITCH	t	s=0:255
+V		ac_wot	221123	0&40	#0		A/C off for full throttle	A/C Off for WOT	climate	SWITCH	t	s=0:255
+V		ac_press_off	221123	0&20	#0		A/C off because of pressure	A/C Pressure Disable	climate	SWITCH	t	s=0:255
+V		ac_press	221564	0	14	psi	A/C pressure	A/C High Side Pressure Sensor	press	ROUND	t	f=A/C PRESSURE	s=0:500
+V		ac_volts	221144	0	0.019607843	V	A/C pressure sensor	A/C High Side Pressure Sensor	press	NUMBER	t	s=0:5	d=2
+V		ac_why_1	22150E	0&FF	#9		Why the A/C went off, 1 of 8	A/C Disengage 1 History	climate	WORD	t	s=0:255
+V		ac_why_2	22150F	0&FF	#9		Why the A/C went off, 2 of 8	A/C Disengage 2 History	climate	WORD	t	s=0:255
+V		ac_why_3	221510	0&FF	#9		Why the A/C went off, 3 of 8	A/C Disengage 3 History	climate	WORD	t	s=0:255
+V		ac_why_4	221511	0&FF	#9		Why the A/C went off, 4 of 8	A/C Disengage 4 History	climate	WORD	t	s=0:255
+V		ac_why_5	22151F	0&FF	#9		Why the A/C went off, 5 of 8	A/C Disengage 5 History	climate	WORD	t	s=0:255
+V		ac_why_6	221520	0&FF	#9		Why the A/C went off, 6 of 8	A/C Disengage 6 History	climate	WORD	t	s=0:255
+V		ac_why_7	221521	0&FF	#9		Why the A/C went off, 7 of 8	A/C Disengage 7 History	climate	WORD	t	s=0:255
+V		ac_why_8	221522	0&FF	#9		Why the A/C went off, 8 of 8	A/C Disengage 8 History	climate	WORD	t	s=0:255
+V		clutch	221125	0&4	#10		Clutch pedal	CPP Switch	trans	SWITCH	t	s=0:255
+V		clutch_start	221125	0&2	#10		Clutch switch for starting	Clutch Start Switch	trans	SWITCH	t	s=0:255
+V		skip_shift	221125	0&8	#1		Skip shift solenoid	Skip Shift Solenoid Command	trans	SWITCH	t	s=0:255
+V		skip_light	221125	0&10	#1		Skip shift light	Skip Shift Lamp Command	trans	SWITCH	t	s=0:255
+V		rev_lock	221125	0&80	#11		Reverse lockout	Reverse Inhibit Solenoid Command	trans	SWITCH	t	s=0:255
+V		shaft	221942	0w	0.125	rpm	Transmission output speed	Output Shaft Speed Sensor	trans	NUMBER	t	s=0:7000
+V		brake_pedal	221124	0&C0	#12		Brake pedal, engine	BPP Signal	brake	WORD	t	s=0:255
+V		brake_pedal_far	221124	0&30	#12		Brake pedal, second switch	Ext. Travel BPP Signal	brake	WORD	t	s=0:255
+V		brake_wire	221124	0&8	#10		Brake pedal, wire signal	BPP Circuit Signal	brake	SWITCH	t	s=0:255
+V		cruise	22150C	0&C0	#13		Cruise control working now	Cruise Control Active	cruise	WORD	t	s=0:255
+V		cruise_sw	22150C	0&1	#1		Cruise control switch	Cruise On/Off Switch	cruise	SWITCH	t	s=0:255
+V		cruise_set	22150C	0&82	#14		Cruise button, set / coast	Cruise Set/Coast Switch	cruise	WORD	t	s=0:255
+V		cruise_res	22150C	0&84	#15		Cruise button, resume / accelerate	Cruise Resume/Accel. Switch	cruise	WORD	t	s=0:255
+V	7	cruise_cancel	22150C	0&20	#1		Cruise button, cancel	Cruise Cancel Switch	cruise	SWITCH		s=0:255
+V		cruise_why_1	221315	0&FF	#16		Why cruise control went off, 1 of 8	Cruise Disengage 1 History	cruise	WORD	t	s=0:255
+V		cruise_why_2	221316	0&FF	#16		Why cruise control went off, 2 of 8	Cruise Disengage 2 History	cruise	WORD	t	s=0:255
+V		cruise_why_3	221317	0&FF	#16		Why cruise control went off, 3 of 8	Cruise Disengage 3 History	cruise	WORD	t	s=0:255
+V		cruise_why_4	221318	0&FF	#16		Why cruise control went off, 4 of 8	Cruise Disengage 4 History	cruise	WORD	t	s=0:255
+V		cruise_why_5	221319	0&FF	#16		Why cruise control went off, 5 of 8	Cruise Disengage 5 History	cruise	WORD	t	s=0:255
+V		cruise_why_6	22131A	0&FF	#16		Why cruise control went off, 6 of 8	Cruise Disengage 6 History	cruise	WORD	t	s=0:255
+V		cruise_why_7	22131B	0&FF	#16		Why cruise control went off, 7 of 8	Cruise Disengage 7 History	cruise	WORD	t	s=0:255
+V		cruise_why_8	22131C	0&FF	#16		Why cruise control went off, 8 of 8	Cruise Disengage 8 History	cruise	WORD	t	s=0:255
+V		battery	221141	0	0.1	V	Battery voltage	Ignition 1 Signal	elec	ROUND	mt	f=BATTERY	s=10:16	d=1	r=11.5:14.5:run	l=11.5||11|16|GM service manual 2006: 11.5 to 14.5 volts, battery messages under 11 and over 16 volts
+V		main_volts	22148D	0	0.1	V	Voltage after the main engine relay	EC Ignition Relay Feedback Signal	elec	NUMBER	t	s=0:16	d=1	r=11.5:14.5:run
+V		alt_load	22114D	0	0.38823529	%	Alternator load	GEN F-Terminal Signal	elec	BAR	t	s=0:100
+V		alt_on	221503	0&80	#1		Alternator switched on	GEN L-Terminal Signal Command	elec	SWITCH	t	s=0:255
+V	7	alt_ask	2213C8	0	0.39215686	%	Alternator output, commanded	GEN L-Terminal Command	elec	BAR		s=0:100
+V		ref_1	221478	0	0.021739	V	5 volt supply 1	5 Volt Reference 1	elec	NUMBER	t	s=0:5	d=2
+V		ref_2	221479	0	0.021739	V	5 volt supply 2	5 Volt Reference 2	elec	NUMBER	t	s=0:5	d=2
+V		ref_1_ok	222024	0&80	#6		5 volt supply 1, check	5 Volt Reference 1 Circuit Status	elec	SWITCH	t	s=0:255
+V		ref_2_ok	222024	0&40	#6		5 volt supply 2, check	5 Volt Reference 2 Circuit Status	elec	SWITCH	t	s=0:255
+V		mil	222020	0&80	#1		Check engine light	MIL Command	emis	SWITCH	t	s=0:255
+V		mil_code	222020	0&40	#0		Check engine light on because of a code	MIL Requested by DTC	emis	SWITCH	t	s=0:255
+V		purge	22002E	0	0.39215686	%	EVAP purge valve	EVAP Purge Solenoid Command	emis	BAR	t	s=0:100	r=10:25:idle
+V		vent	221128	0&8	#17		EVAP vent valve	EVAP Vent Solenoid Command	emis	SWITCH	t	s=0:255
+V		vapor_fault	2212AB	0&7	#18		EVAP system, last result	EVAP Fault History	emis	WORD	t	s=0:255
+V		warmups	220030	0	1		Warm-ups since the codes were cleared	Warm-ups Since DTC Cleared	emis	COUNT	t	s=0:255
+V		warmups_em	221232	0	1		Warm-ups without an emissions fault	Warm-ups w/o Emission Faults	emis	COUNT	t	s=0:255
+V		warmups_other	221233	0	1		Warm-ups without any other fault	Warm-ups w/o Non-Emission Faults	emis	COUNT	t	s=0:255
+V		miles_clear	221234	0w	5	mi	Distance since the codes were cleared	Distance Since DTC Cleared	emis	NUMBER	t	s=0:1000
+V		ready_heat	220041	2&40	#0		Oxygen sensor heater self-test ready	HO2S Heater Monitor Enabled This Ignition	emis	SWITCH		s=0:255
+V		ready_o2	220041	2&20	#0		Oxygen sensor self-test ready	HO2S/O2S Monitor Enabled This Ignition	emis	SWITCH		s=0:255
+V		ready_evap	220041	2&4	#0		EVAP self-test ready	EVAP Monitor Enabled This Ignition	emis	SWITCH		s=0:255
+V		ready_cat	220041	2&1	#0		Catalytic converter self-test ready	Catalyst Monitor Enabled This Ignition	emis	SWITCH		s=0:255
+V		done_heat	220041	3&40	#19		Oxygen sensor heater self-test done	HO2S Heater Monitor Complete This Ignition	emis	SWITCH		s=0:255
+V		done_o2	220041	3&20	#19		Oxygen sensor self-test done	HO2S/O2S Monitor Complete This Ignition	emis	SWITCH		s=0:255
+V		done_evap	220041	3&4	#19		EVAP self-test done	EVAP Monitor Complete This Ignition	emis	SWITCH		s=0:255
+V		done_cat	220041	3&1	#19		Catalytic converter self-test done	Catalyst Monitor Complete This Ignition	emis	SWITCH		s=0:255
+V		theft_ok	2212EE	0&1	#0		Theft system allows fuel	VTD Fuel Enabled	key	SWITCH	t	s=0:255
+V		theft_cut	2212EE	0&2	#1		Fuel cut by the theft system	VTD Fuel Disable	key	SWITCH	t	s=0:255
+V		theft_key	2212EE	0&4	#0		Fuel stays off until the key is turned off	VTD Fuel Disable Until Ign. Off	key	SWITCH	t	s=0:255
+V		theft_learn	2212EE	0&8	#1		Theft password can be learned now	VTD Auto. Learn Timer	key	SWITCH	t	s=0:255
+V		theft_alone	2212EE	0&10	#0		Lost touch with the theft system	PCM / VCM in VTD Fail Enable	key	SWITCH	ut	s=0:255
+V		theft_known	2212EE	0&20	#0		Theft password learned	VTD Password Learned	key	SWITCH	t	s=0:255
+V		wire_coil_1	221400	0&3F	#20		Wiring, coil on cylinder 1	Cylinder 1 IC Circuit Status	wire	WORD	t	s=0:255
+V		wire_coil_2	221401	0&3F	#20		Wiring, coil on cylinder 2	Cylinder 2 IC Circuit Status	wire	WORD	t	s=0:255
+V		wire_coil_3	221402	0&3F	#20		Wiring, coil on cylinder 3	Cylinder 3 IC Circuit Status	wire	WORD	t	s=0:255
+V		wire_coil_4	221403	0&3F	#20		Wiring, coil on cylinder 4	Cylinder 4 IC Circuit Status	wire	WORD	t	s=0:255
+V		wire_coil_5	221404	0&3F	#20		Wiring, coil on cylinder 5	Cylinder 5 IC Circuit Status	wire	WORD	t	s=0:255
+V		wire_coil_6	221405	0&3F	#20		Wiring, coil on cylinder 6	Cylinder 6 IC Circuit Status	wire	WORD	t	s=0:255
+V		wire_coil_7	221406	0&3F	#20		Wiring, coil on cylinder 7	Cylinder 7 IC Circuit Status	wire	WORD	t	s=0:255
+V		wire_coil_8	221407	0&3F	#20		Wiring, coil on cylinder 8	Cylinder 8 IC Circuit Status	wire	WORD	t	s=0:255
+V		wire_inj_1	221408	0&3F	#20		Wiring, injector 1	Cylinder 1 Injector Circuit Status	wire	WORD	t	s=0:255
+V		wire_inj_2	221409	0&3F	#20		Wiring, injector 2	Cylinder 2 Injector Circuit Status	wire	WORD	t	s=0:255
+V		wire_inj_3	22140A	0&3F	#20		Wiring, injector 3	Cylinder 3 Injector Circuit Status	wire	WORD	t	s=0:255
+V		wire_inj_4	22140B	0&3F	#20		Wiring, injector 4	Cylinder 4 Injector Circuit Status	wire	WORD	t	s=0:255
+V		wire_inj_5	22140C	0&3F	#20		Wiring, injector 5	Cylinder 5 Injector Circuit Status	wire	WORD	t	s=0:255
+V		wire_inj_6	22140D	0&3F	#20		Wiring, injector 6	Cylinder 6 Injector Circuit Status	wire	WORD	t	s=0:255
+V		wire_inj_7	22140E	0&3F	#20		Wiring, injector 7	Cylinder 7 Injector Circuit Status	wire	WORD	t	s=0:255
+V		wire_inj_8	22140F	0&3F	#20		Wiring, injector 8	Cylinder 8 Injector Circuit Status	wire	WORD	t	s=0:255
+V		wire_mil	22135F	0&3F	#20		Wiring, check engine light	MIL Circuit Status	wire	WORD	t	s=0:255
+V		wire_rpm	221360	0&3F	#20		Wiring, RPM signal	Engine Speed Circuit Status	wire	WORD	t	s=0:255
+V		wire_speed	221367	0&3F	#20		Wiring, speed signal	Vehicle Speed Circuit Status	wire	WORD	t	s=0:255
+V		wire_tcs	221369	0&3F	#20		Wiring, traction control signal	TCS Circuit Status	wire	WORD	t	s=0:255
+V		wire_starter	22136B	0&3F	#20		Wiring, starter relay	Starter Relay Circuit Status	wire	WORD	t	s=0:255
+V		wire_pump	22136C	0&3F	#20		Wiring, fuel pump relay	Fuel Pump Relay Circuit Status	wire	WORD	t	s=0:255
+V		wire_ac	22136D	0&3F	#20		Wiring, A/C compressor relay	A/C Relay Circuit Status	wire	WORD	t	s=0:255
+V		wire_purge	221410	0&3F	#20		Wiring, EVAP purge valve	EVAP Purge Solenoid Circuit Status	wire	WORD	t	s=0:255
+V		wire_vent	221412	0&3F	#20		Wiring, EVAP vent valve	EVAP Vent Solenoid Circuit Status	wire	WORD	t	s=0:255
+V		wire_rev	221413	0&3F	#20		Wiring, reverse lockout	Reverse Inhibit Solenoid Circuit Status	wire	WORD	t	s=0:255
+V		wire_skip	221414	0&3F	#21		Wiring, skip shift	Skip Shift Solenoid Circuit Status	wire	WORD	t	s=0:255
+V		wire_fan_1	22141D	0&3F	#21		Wiring, fan relay 1	FC Relay 1 Circuit Status	wire	WORD	t	s=0:255
+V		wire_fan_23	22141E	0&3F	#20		Wiring, fan relays 2 and 3	FC Relay 2 and 3 Circuit Status	wire	WORD	t	s=0:255
+V		wire_main	22148C	0&3F	#20		Wiring, main engine relay	EC Ignition Relay Circuit Status	wire	WORD	t	s=0:255
+V		wire_alt	221503	0&3F	#21		Wiring, alternator	GEN L-Terminal Circuit Status	wire	WORD	t	s=0:255
+V	7	low_range	221129	0&80	#1		Transfer case in low range	4WD Low Signal	trans	SWITCH	n	s=0:255
+V	7	remote_start	221130	0&8	#1		Remote start requested	RVS Request Signal	engine	SWITCH	n	s=0:255
+V	7	remote_why_1	221551	0&FF	#22		Why remote start went off, 1 of 8	RVS Disable 1 History	engine	WORD	n	s=0:255
+V	7	remote_why_2	221552	0&FF	#22		Why remote start went off, 2 of 8	RVS Disable 2 History	engine	WORD	n	s=0:255
+V	7	remote_why_3	221553	0&FF	#22		Why remote start went off, 3 of 8	RVS Disable 3 History	engine	WORD	n	s=0:255
+V	7	remote_why_4	221554	0&FF	#22		Why remote start went off, 4 of 8	RVS Disable 4 History	engine	WORD	n	s=0:255
+V	7	remote_why_5	221555	0&FF	#22		Why remote start went off, 5 of 8	RVS Disable 5 History	engine	WORD	n	s=0:255
+V	7	remote_why_6	221556	0&FF	#22		Why remote start went off, 6 of 8	RVS Disable 6 History	engine	WORD	n	s=0:255
+V	7	remote_why_7	221557	0&FF	#22		Why remote start went off, 7 of 8	RVS Disable 7 History	engine	WORD	n	s=0:255
+V	7	remote_why_8	221558	0&FF	#22		Why remote start went off, 8 of 8	RVS Disable 8 History	engine	WORD	n	s=0:255
+V		crank_pulses	22115D	0	1		Crank sensor pulses	CKP Active Counter	engine	COUNT	tg	s=0:255
+V		cam_pulses	22115E	0	1		Cam sensor pulses	CMP Active Counter	engine	COUNT	tg	s=0:255
+V		miss_cycles	22122A	0	1		Cycles checked for misfires	Cycles of Misfire Data	misfire	COUNT	tg	s=0:100
+V	7	shutoff_why	222023	0&7	#23		Why cylinders were not shut off	EPM Inhibit Reason	engine	WORD	ng	s=0:255
+T		fans_low	Engine fans, low speed	Fan Relay 1	The engine fans run on low.	30	fan_1 fan_23 battery coolant	ct
+T		fans_high	Engine fans, high speed	Fan Relays 1, 2 & 3	All engine fans run at full speed.	30	fan_1 fan_23 battery coolant	ct
+T		fans_23	Engine fans, relays 2 and 3 only	Fan Relays 2 & 3	Fan relays 2 and 3 switch on without relay 1.	30	fan_23 fan_1 battery	c
+T		ac	A/C compressor	A/C Relay	The A/C compressor clutch clicks in.	30	ac_relay ac_press	sct
+T		fuel_pump	Fuel pump	Fuel Pump	The pump runs for 3 seconds. Listen at the tank.	3	fuel_pump	esct
+T		skip	Skip shift light	Skip Shift Solenoid	The 1 to 4 light in the gauge cluster comes on.	30	skip_shift skip_light	st
+T		rev_lock	Reverse lockout	Reverse Inhibit	The lockout for reverse clicks in the transmission.	30	rev_lock	sc
+T		mil	Check engine light	Malfunction Indicator Lamp	The check engine light comes on.	30	mil	
+T		vent	EVAP vent valve	EVAP Vent Solenoid	The vent valve at the fuel tank clicks.	30	vent tank_press	es
+T		purge	EVAP purge valve	EVAP Purge Solenoid	The purge valve at the intake ticks.	30	purge	es
+T		seal	EVAP purge and vent together	EVAP Purge/Seal	The purge valve ticks and the vent at the tank closes.	10	purge vent tank_press	esc
+T	6	heat_1f	Oxygen sensor heater, bank 1, front	HO2S Bank 1 Sensor 1	The heater of this sensor gets full power.	30	o2p_1f o2a_1f	esc
+T	6	heat_2f	Oxygen sensor heater, bank 2, front	HO2S Bank 2 Sensor 1	The heater of this sensor gets full power.	30	o2p_2f o2a_2f	esc
+T	6	heat_1r	Oxygen sensor heater, bank 1, rear	HO2S Bank 1 Sensor 2	The heater of this sensor gets full power.	30	o2p_1r o2a_1r	esc
+T	6	heat_2r	Oxygen sensor heater, bank 2, rear	HO2S Bank 2 Sensor 2	The heater of this sensor gets full power.	30	o2p_2r o2a_2r	esc
+T		throttle	Throttle	Throttle Blade Control	The throttle opens halfway. Keep your fingers out of it.	10	throttle throttle_want	esc
+T		starter	Starter	Starter Relay	The starter turns the engine, and it may start. Out of gear, parking brake on.	2	starter rpm battery	esc
+T		main_relay	Main engine relay off	Engine Controls Ignition Relay	The relay that powers the engine parts clicks off.	10	main_relay main_volts	esc
+T		alt_off	Alternator off	GEN L-Terminal	The alternator stops charging. The battery voltage drops.	30	alt_on battery alt_load	rs
+T		loop_open	Open loop	Loop Status	The engine ignores its oxygen sensors.	30	loop trim_short_1 trim_short_2	rs
+T		trim_stop	Fuel trim learning off	Fuel Trim Enable	The engine stops learning its long fuel trim.	30	trim_learn trim_long_1 trim_long_2	rs
+T		cyl_1	Cylinder 1 off	Cylinder Power Balance	Cylinder 1 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_2	Cylinder 2 off	Cylinder Power Balance	Cylinder 2 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_3	Cylinder 3 off	Cylinder Power Balance	Cylinder 3 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_4	Cylinder 4 off	Cylinder Power Balance	Cylinder 4 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_5	Cylinder 5 off	Cylinder Power Balance	Cylinder 5 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_6	Cylinder 6 off	Cylinder Power Balance	Cylinder 6 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_7	Cylinder 7 off	Cylinder Power Balance	Cylinder 7 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_8	Cylinder 8 off	Cylinder Power Balance	Cylinder 8 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		trim_reset	Reset the fuel trims	Fuel Trim Reset	All learned fuel trims go back to 0.	5	trim_short_1 trim_short_2 trim_long_1 trim_long_2	os
+T		idle_reset	Reset the learned idle	Reset Idle Learn	The engine forgets its learned idle and learns it again.	5	throttle_1min	os
+T		oil_reset	Reset the oil life	Oil Life Reset	The oil life goes back to 100%. For after an oil change.	5	oil_life	oc
+T	7	heat_learn	Learn the oxygen sensor heaters	HO2S Heater Learn	The engine learns the heaters again, after a new oxygen sensor or a new computer.	30	o2p_1f	os
+T		crank_learn	Crank relearn	Crankshaft Pos. Variation Learn	The engine learns its crank sensor again, after a new sensor, crank or computer. You rev it until it cuts out.	60	rpm coolant	orspc
+C	45	10	Engine	Powertrain Control Module (PCM)	Fuel, spark, throttle, engine fans and everything the engine measures	
+V		coolant	220005	0	1-40	F	Coolant temperature	ECT Sensor	temp	ROUND	m	f=COOLANT	s=100:260	l=|243||253|GM service manual 2006, coolant messages: A/C off over 243 °F, stop the engine over 253 °F
+V		oil_press	22115C	0	4.3372549-104	psi	Oil pressure	Engine Oil Pressure Sensor	press	ROUND	m	f=OIL PRESSURE	s=0:80	r=20:80:warm	l=20|80|1000=6 2000=18 4000=24||GM owner's manual 2006, page 3-51: 20 to 80 psi. GM service manuals 2004 to 2006: at least 6, 18 and 24 psi at 1,000, 2,000 and 4,000 rpm, engine hot
+V		oil_volts	22115C	0	0.019607843	V	Oil pressure sensor	Engine Oil Pressure Sensor	press	NUMBER		s=0:5	d=2
+V		trans_temp	221940	0	1-40	F	Transmission temperature	TFT Sensor	temp	ROUND	m	f=TRANS TEMP	s=50:300	r=:265:warm	l=|265||290|GM owner's manual 2006, page 3-50
+V		intake	22000F	0	1-40	F	Intake air temperature	IAT Sensor	temp	ROUND	m	f=INTAKE AIR	s=0:200
+V		coolant_start	22116F	0	1-40	F	Coolant temperature at the start	Start Up ECT	temp	ROUND		s=0:260
+V		rpm	22000C	0w	0.25	rpm	RPM	Engine Speed	engine	ROUND	m	f=RPM	s=0:7000
+V		speed	22000D	0	1	mph	Speed	Vehicle Speed Sensor	speed	ROUND	m	f=SPEED	s=0:200
+V		idle_want	221192	0	12.498039	rpm	Target idle speed	Desired Idle Speed	engine	NUMBER		s=0:2000
+V		run_time	2211A1	0w	1	time	Engine run time	Engine Run Time	engine	NUMBER		s=0:3600
+V		load	220004	0	0.39215686	%	Engine load	Engine Load	engine	BAR	m	f=ENGINE LOAD	s=0:100
+V		torque_ask	221336	0ws	0.0264	lb-ft	Engine torque requested	Torque Request Signal	engine	NUMBER		s=0:400
+V		torque	221337	0ws	0.0264	lb-ft	Engine torque delivered	Torque Delivered Signal	engine	NUMBER		s=0:400
+V		restarted	221100	0&4	#0		Engine computer restarted	PCM Reset	engine	SWITCH		s=0:255
+V		memory	221104	0&80	#6		Engine computer memory	Non Volatile Memory	engine	SWITCH		s=0:255
+V		main_relay	221118	0&40	#1		Main engine relay	EC Ignition Relay Command	elec	SWITCH		s=0:255
+V		oil_life	22119F	0	0.39215686	%	Oil life left	Engine Oil Life Remaining	engine	BAR	m	f=OIL LIFE	s=0:100
+V		oil_level	221103	0&20	#3		Oil level switch	Engine Oil Level Switch	switch	SWITCH		s=0:255
+V		map	22000B	0	1	inHg	Manifold pressure	MAP Sensor	press	ROUND	m	f=MANIFOLD	s=0:31	d=1
+V		map_volts	221142	0	0.019607843	V	Manifold pressure sensor	MAP Sensor	press	NUMBER		s=0:5	d=2
+V		baro	22119D	0	0.36862745+10	inHg	Barometric pressure	BARO	press	NUMBER		s=18:31	d=1
+V		maf	220010	0w	0.01	g/s	Airflow	MAF Sensor	air	NUMBER	m	f=AIRFLOW	s=0:400	d=1
+V		maf_hz	221250	0w	0.48828125	Hz	Airflow sensor signal	MAF Sensor	air	NUMBER		s=0:12000
+V		throttle	2212B1	0w	0.01953125	%	Throttle	TP Indicated Angle	air	BAR	m	f=THROTTLE	s=0:100
+V		throttle_want	22131E	0w	0.01953125	%	Throttle, target	TP Desired Angle	air	BAR		s=0:100
+V		throttle_1	2212B7	0	1	%	Throttle sensor 1	TP Sensor 1	air	BAR		s=0:100
+V		throttle_2	2212B8	0	1	%	Throttle sensor 2	TP Sensor 2	air	BAR		s=0:100
+V		throttle_1v	2212BA	0	0.019607843	V	Throttle sensor 1, volts	TP Sensor 1	air	NUMBER		s=0:5	d=2
+V		throttle_2v	2212B9	0	0.019607843	V	Throttle sensor 2, volts	TP Sensor 2	air	NUMBER		s=0:5	d=2
+V		pedal	22131F	0w	0.01953125	%	Gas pedal	APP Indicated Angle	air	BAR	m	f=GAS PEDAL	s=0:100
+V		pedal_avg	2212B0	0	1	%	Gas pedal, average of its sensors	APP Average	air	BAR		s=0:100
+V		pedal_1	2212B4	0	1	%	Gas pedal sensor 1	APP Sensor 1	air	BAR		s=0:100
+V		pedal_2	2212B5	0	1	%	Gas pedal sensor 2	APP Sensor 2	air	BAR		s=0:100
+V		pedal_3	2212B6	0	1	%	Gas pedal sensor 3	APP Sensor 3	air	BAR		s=0:100
+V		pedal_1v	2212BD	0	0.019607843	V	Gas pedal sensor 1, volts	APP Sensor 1	air	NUMBER		s=0:5	d=2
+V		pedal_2v	2212BC	0	0.019607843	V	Gas pedal sensor 2, volts	APP Sensor 2	air	NUMBER		s=0:5	d=2
+V		pedal_3v	2212BB	0	0.019607843	V	Gas pedal sensor 3, volts	APP Sensor 3	air	NUMBER		s=0:5	d=2
+V		limp	221103	0&80	#1		Reduced engine power	Reduced Engine Power	air	SWITCH		s=0:255
+V		pedal_agree	221116	0&1	#4		Gas pedal sensors 1 and 2	APP Sensor 1 and 2	air	SWITCH		s=0:255
+V		pedal_agree_13	221116	0&2	#4		Gas pedal sensors 1 and 3	APP Sensor 1 and 3	air	SWITCH		s=0:255
+V		pedal_agree_23	221116	0&4	#4		Gas pedal sensors 2 and 3	APP Sensor 2 and 3	air	SWITCH		s=0:255
+V		throttle_agree	221116	0&8	#4		Throttle sensors 1 and 2	TP Sensors 1 and 2	air	SWITCH		s=0:255
+V		throttle_link	221115	0&80	#6		Connection to the throttle computer	TAC/PCM Communication Signal	air	SWITCH		s=0:255
+V		trim_short_1	220006	0	0.78125-100	%	Fuel trim, short, bank 1	Short Term FT Bank 1	fuel	MIDDLE_BAR	m	f=SHORT TRIM 1	s=-25:25	d=1
+V		trim_short_2	220008	0	0.78125-100	%	Fuel trim, short, bank 2	Short Term FT Bank 2	fuel	MIDDLE_BAR	m	f=SHORT TRIM 2	s=-25:25	d=1
+V		trim_long_1	220007	0	0.78125-100	%	Fuel trim, long, bank 1	Long Term FT Bank 1	fuel	MIDDLE_BAR	m	f=LONG TRIM 1	s=-25:25	d=1
+V		trim_long_2	220009	0	0.78125-100	%	Fuel trim, long, bank 2	Long Term FT Bank 2	fuel	MIDDLE_BAR	m	f=LONG TRIM 2	s=-25:25	d=1
+V		trim_short_1a	22120A	0	0.78125-100	%	Fuel trim, short, average, bank 1	Short Term FT Avg. Bn1	fuel	MIDDLE_BAR		s=-25:25	d=1
+V		trim_short_2a	22120C	0	0.78125-100	%	Fuel trim, short, average, bank 2	Short Term FT Avg. Bn2	fuel	MIDDLE_BAR		s=-25:25	d=1
+V		trim_long_1a	22120B	0	0.78125-100	%	Fuel trim, long, average, bank 1	Long Term FT Avg. Bn1	fuel	MIDDLE_BAR		s=-25:25	d=1
+V		trim_long_2a	22123A	0	0.78125-100	%	Fuel trim, long, average, bank 2	Long Term FT Avg. Bn2	fuel	MIDDLE_BAR		s=-25:25	d=1
+V		trim_cell	221190	0	1		Fuel trim cell in use	Fuel Trim Cell	fuel	COUNT		s=0:23	d=1
+V		afr_want	22119E	0	0.1	:1	Air/fuel ratio, target	Air Fuel Ratio	fuel	NUMBER		s=10:20	d=1
+V		inj_1	22125A	0w	0.015259	ms	Injector time, bank 1	Injector PWM Bank 1 Average	fuel	NUMBER		f=INJECTOR 1	s=0:25	d=1
+V		inj_2	22125B	0w	0.015259	ms	Injector time, bank 2	Injector PWM Bank 2 Average	fuel	NUMBER		f=INJECTOR 2	s=0:25	d=1
+V		fuel_left	22132A	0w	0.015625	gal	Fuel left	Fuel Tank Level Remaining	fuel	ROUND	m	f=FUEL	s=0:18	d=1	l=2.5||||GM service manual 2006, low fuel message: under 2.5 gallons
+V		tank_size	22131D	0w	0.015625	gal	Fuel tank size	Fuel Tank Rated Capacity	fuel	NUMBER		s=0:20	d=1
+V		fuel_left_v	221155	0	0.019607843	V	Fuel level sensor, left side of the tank	Fuel Level Sensor Left Tank	fuel	NUMBER		s=0:5	d=2
+V		fuel_right_v	221338	0	0.019607843	V	Fuel level sensor, right side of the tank	Fuel Level Sensor Right Tank	fuel	NUMBER		s=0:5	d=2
+V		loop	221105	0&1	#7		Open or closed loop	Loop Status	fuel	SWITCH		s=0:255
+V		power_mix	221922	0&4	#1		Power enrichment	Power Enrichment	fuel	SWITCH		s=0:255
+V		trim_learn	221105	0&20	#1		Fuel trim learning	Fuel Trim Learn	fuel	SWITCH		s=0:255
+V		coast_cut	221105	0&80	#1		Fuel cut while coasting	Decel. Fuel Cutoff	fuel	SWITCH		s=0:255
+V		cold_start	221105	0&40	#0		Cold start	Cold Startup	fuel	SWITCH		s=0:255
+V		tank_press	2212E3	0	-0.024417998+1.865847	inH2O	Fuel tank pressure	Fuel Tank Pressure Sensor	press	MIDDLE_BAR		s=-18:8	d=1
+V		tank_volts	22114E	0	0.019607843	V	Fuel tank pressure sensor	Fuel Tank Pressure Sensor	press	NUMBER		s=0:5	d=2
+V		o2_1f	221145	0	4.3372549	mV	Oxygen sensor, bank 1, front	HO2S Bank 1 Sensor 1	o2	GRAPH	m	f=O2 BANK 1	s=0:1100
+V		o2_2f	221148	0	4.3372549	mV	Oxygen sensor, bank 2, front	HO2S Bank 2 Sensor 1	o2	GRAPH	m	f=O2 BANK 2	s=0:1100
+V		o2_1r	221146	0	4.3372549	mV	Oxygen sensor, bank 1, rear	HO2S Bank 1 Sensor 2	o2	GRAPH		s=0:1100
+V		o2_2r	221149	0	4.3372549	mV	Oxygen sensor, bank 2, rear	HO2S Bank 2 Sensor 2	o2	GRAPH		s=0:1100
+V		o2a_1f	221481	0w	0.02	A	Oxygen sensor heater current, bank 1, front	HO2S Heater Bn 1 Sen. 1	o2	NUMBER		s=0:2	d=2
+V		o2a_2f	221484	0w	0.02	A	Oxygen sensor heater current, bank 2, front	HO2S Heater Bn 2 Sen. 1	o2	NUMBER		s=0:2	d=2
+V		o2a_1r	221482	0w	0.02	A	Oxygen sensor heater current, bank 1, rear	HO2S Heater Bn 1 Sen. 2	o2	NUMBER		s=0:2	d=2
+V		o2a_2r	221485	0w	0.02	A	Oxygen sensor heater current, bank 2, rear	HO2S Heater Bn 2 Sen. 2	o2	NUMBER		s=0:2	d=2
+V		spark	22000E	0	0.5-64	°	Spark timing	Spark	spark	NUMBER	m	f=TIMING	s=0:50	d=1
+V		knock	2211A6	0	0.08627451	°	Knock retard	Knock Retard	spark	GRAPH	m	f=KNOCK	s=0:16	d=1
+V		miss_1	221206	0	1		Misfires now, cylinder 1	Misfire Current Cyl. 1	misfire	COUNT		s=0:200
+V		miss_2	221205	0	1		Misfires now, cylinder 2	Misfire Current Cyl. 2	misfire	COUNT		s=0:200
+V		miss_3	221207	0	1		Misfires now, cylinder 3	Misfire Current Cyl. 3	misfire	COUNT		s=0:200
+V		miss_4	221208	0	1		Misfires now, cylinder 4	Misfire Current Cyl. 4	misfire	COUNT		s=0:200
+V		miss_5	2211EA	0	1		Misfires now, cylinder 5	Misfire Current Cyl. 5	misfire	COUNT		s=0:200
+V		miss_6	2211EB	0	1		Misfires now, cylinder 6	Misfire Current Cyl. 6	misfire	COUNT		s=0:200
+V		miss_7	2211EC	0	1		Misfires now, cylinder 7	Misfire Current Cyl. 7	misfire	COUNT		s=0:200
+V		miss_8	2211ED	0	1		Misfires now, cylinder 8	Misfire Current Cyl. 8	misfire	COUNT		s=0:200
+V		miss_old_1	221201	0w	1		Misfire history, cylinder 1	Misfire History Cyl. 1	misfire	COUNT		s=0:1000
+V		miss_old_2	221202	0w	1		Misfire history, cylinder 2	Misfire History Cyl. 2	misfire	COUNT		s=0:1000
+V		miss_old_3	221203	0w	1		Misfire history, cylinder 3	Misfire History Cyl. 3	misfire	COUNT		s=0:1000
+V		miss_old_4	221204	0w	1		Misfire history, cylinder 4	Misfire History Cyl. 4	misfire	COUNT		s=0:1000
+V		miss_old_5	2211F8	0w	1		Misfire history, cylinder 5	Misfire History Cyl. 5	misfire	COUNT		s=0:1000
+V		miss_old_6	2211F9	0w	1		Misfire history, cylinder 6	Misfire History Cyl. 6	misfire	COUNT		s=0:1000
+V		miss_old_7	2211FA	0w	1		Misfire history, cylinder 7	Misfire History Cyl. 7	misfire	COUNT		s=0:1000
+V		miss_old_8	2211FB	0w	1		Misfire history, cylinder 8	Misfire History Cyl. 8	misfire	COUNT		s=0:1000
+V		fan_1	221106	0&1	#1		Fan relay 1	FC Relay 1 Command	climate	SWITCH		s=0:255
+V		fan_23	221106	0&2	#1		Fan relays 2 and 3	FC Relay 2 and 3 Command	climate	SWITCH		s=0:255
+V		ac_relay	221100	0&8	#1		A/C compressor relay	A/C Relay Command	climate	SWITCH		s=0:255
+V		ac_back	221100	0&2	#1		A/C compressor relay, feedback	A/C Clutch Feedback Signal	climate	SWITCH		s=0:255
+V		ac_ask	221100	0&1	#0		A/C requested	A/C Request Signal	climate	SWITCH		s=0:255
+V		ac_press	221144	0	12.635294-103	psi	A/C pressure	A/C High Side Pressure Sensor	press	ROUND		f=A/C PRESSURE	s=0:500
+V		ac_volts	221144	0	0.019607843	V	A/C pressure sensor	A/C High Side Pressure Sensor	press	NUMBER		s=0:5	d=2
+V		clutch	221102	0&4	#10		Clutch pedal	Clutch Pedal Switch	trans	SWITCH		s=0:255
+V		skip_shift	221103	0&1	#1		Skip shift solenoid	Skip Shift Solenoid Command	trans	SWITCH		s=0:255
+V		skip_light	221103	0&4	#1		Skip shift light	Skip Shift Lamp Command	trans	SWITCH		s=0:255
+V		rev_lock	221102	0&10	#11		Reverse lockout	Reverse Inhibit Solenoid Command	trans	SWITCH		s=0:255
+V		brake_pedal	221116	0&80	#10		Brake pedal, engine	Stoplamp Pedal Switch	brake	SWITCH		s=0:255
+V		brake_pedal_far	221102	0&40	#10		Brake pedal, second switch	Extended Travel Brake Pedal Switch	brake	SWITCH		s=0:255
+V		brake_cruise	221102	0&8	#10		Brake pedal, cruise control switch	Cruise Release Brake Pedal Switch	brake	SWITCH		s=0:255
+V		tcs_now	221102	0&1	#1		Traction control working, engine	Traction Control Status	stab	SWITCH		s=0:255
+V		pitch	221102	0&20	#1		Pitch signal to the suspension	Powertrain Induced Chassis Pitch Command	stab	SWITCH	n	s=0:255
+V		cruise	221104	0&10	#0		Cruise control working now	Cruise Control Active	cruise	SWITCH		s=0:255
+V		cruise_sw	221116	0&10	#1		Cruise control switch	Cruise On/Off Switch	cruise	SWITCH		s=0:255
+V		cruise_set	221116	0&20	#1		Cruise button, set / coast	Cruise Set/Coast Switch	cruise	SWITCH		s=0:255
+V		cruise_res	221116	0&40	#1		Cruise button, resume / accelerate	Cruise Resume/Accel. Switch	cruise	SWITCH		s=0:255
+V		cruise_why_1	221315	0&FF	#24		Why cruise control went off, 1 of 8	Cruise Disengage 1 History	cruise	WORD		s=0:255
+V		cruise_why_2	221316	0&FF	#24		Why cruise control went off, 2 of 8	Cruise Disengage 2 History	cruise	WORD		s=0:255
+V		cruise_why_3	221317	0&FF	#24		Why cruise control went off, 3 of 8	Cruise Disengage 3 History	cruise	WORD		s=0:255
+V		cruise_why_4	221318	0&FF	#24		Why cruise control went off, 4 of 8	Cruise Disengage 4 History	cruise	WORD		s=0:255
+V		cruise_why_5	221319	0&FF	#24		Why cruise control went off, 5 of 8	Cruise Disengage 5 History	cruise	WORD		s=0:255
+V		cruise_why_6	22131A	0&FF	#24		Why cruise control went off, 6 of 8	Cruise Disengage 6 History	cruise	WORD		s=0:255
+V		cruise_why_7	22131B	0&FF	#24		Why cruise control went off, 7 of 8	Cruise Disengage 7 History	cruise	WORD		s=0:255
+V		cruise_why_8	22131C	0&FF	#24		Why cruise control went off, 8 of 8	Cruise Disengage 8 History	cruise	WORD		s=0:255
+V		battery	221141	0	0.1	V	Battery voltage	Ignition 1 Signal	elec	ROUND	m	f=BATTERY	s=10:16	d=1	l=11.5||11|16|GM service manual 2006: 11.5 to 14.5 volts, battery messages under 11 and over 16 volts
+V		alt_load	22114D	0	0.39215686	%	Alternator load	GEN F-Terminal Signal	elec	BAR		s=0:100
+V		alt_on	221100	0&80	#1		Alternator switched on	GEN L-Terminal Signal	elec	SWITCH		s=0:255
+V		mil	221103	0&2	#1		Check engine light	MIL Command	emis	SWITCH		s=0:255
+V		code_now	221104	0&4	#0		New code since the key was turned on	DTC Set This Ignition	emis	SWITCH		s=0:255
+V		purge	221170	0	0.39215686	%	EVAP purge valve	EVAP Purge Solenoid Command	emis	BAR		s=0:100
+V		vent	221101	0&2	#17		EVAP vent valve	EVAP Vent Solenoid Command	emis	SWITCH		s=0:255
+V		warmups_em	221232	0	1		Warm-ups without an emissions fault	Warm-ups w/o Emission Faults	emis	COUNT		s=0:255
+V		warmups_other	221233	0	1		Warm-ups without any other fault	Warm-ups w/o Non-Emission Faults	emis	COUNT		s=0:255
+V		miles_clear	221234	0w	5	mi	Distance since the codes were cleared	Mileage Since DTC Cleared	emis	NUMBER		s=0:1000
+V		theft_cut	221102	0&2	#1		Fuel cut by the theft system	VTD Fuel Disable	key	SWITCH		s=0:255
+V		theft_key	2212EE	0&4	#0		Fuel stays off until the key is turned off	VTD Fuel Disable Until Ign. Off	key	SWITCH		s=0:255
+V		theft_learn	2212EE	0&8	#1		Theft password can be learned now	VTD Auto. Learn Timer	key	SWITCH		s=0:255
+V		theft_alone	2212EE	0&10	#0		Lost touch with the theft system	PCM / VCM in VTD Fail Enable	key	SWITCH		s=0:255
+V		column_bcm	221106	0&8	#0		Fuel cut by the steering column lock, body code	Column Lock Fuel Disable - BCM DTC	key	SWITCH	n	s=0:255
+V		column_abs	221106	0&10	#0		Fuel cut by the steering column lock, brake code	Column Lock Fuel Disable - ABS DTC	key	SWITCH	n	s=0:255
+V		column_link	221106	0&20	#6		Connection to the steering column lock	Column Lock - PCM BCM Communication	key	SWITCH	n	s=0:255
+V		cam_down	22132B	0w	1		Cam sensor pulses, falling	CMP Sensor - High to Low	engine	COUNT	g	s=0:255
+V		cam_up	22132C	0w	1		Cam sensor pulses, rising	CMP Sensor - Low to High	engine	COUNT	g	s=0:255
+V		miss_cycles	22122A	0	1		Cycles checked for misfires	Cycles of Misfire Data	misfire	COUNT	g	s=0:100
+T		fans_low	Engine fans, low speed	Fan Relay 1	The engine fans run on low.	30	fan_1 fan_23 battery coolant	c
+T		fans_high	Engine fans, high speed	Fan Relays 1, 2 & 3	All engine fans run at full speed.	30	fan_1 fan_23 battery coolant	c
+T		fans_23	Engine fans, relays 2 and 3 only	Fan Relays 2 & 3	Fan relays 2 and 3 switch on without relay 1.	30	fan_23 fan_1 battery	c
+T		ac	A/C compressor	A/C Clutch	The A/C compressor clutch clicks in.	30	ac_relay ac_back ac_press	sc
+T		fuel_pump	Fuel pump	Fuel Pump	The pump runs for 2 seconds. Listen at the tank.	2	battery	esc
+T		skip	Skip shift solenoid	Skip Shift Solenoid	The skip shift solenoid clicks in the transmission.	30	skip_shift skip_light	s
+T		skip_light	Skip shift light	Shift Light	The 1 to 4 light in the gauge cluster comes on.	30	skip_light	
+T		rev_lock	Reverse lockout	Reverse Inhibit	The lockout for reverse clicks in the transmission.	30	rev_lock	sc
+T		mil	Check engine light	MIL	The check engine light comes on.	30	mil	
+T		vent	EVAP vent valve	EVAP Vent Solenoid	The vent valve at the fuel tank clicks.	30	vent tank_press	es
+T		purge	EVAP purge valve	EVAP Purge Solenoid	The purge valve at the intake ticks.	10	purge	es
+T		seal	EVAP purge and vent together	EVAP Purge/Seal	The purge valve ticks and the vent at the tank closes.	10	purge vent tank_press	esc
+T		heat	Oxygen sensor heaters	O2S Heater Control	The heaters of the oxygen sensors switch on.	30	o2a_1f o2a_2f o2a_1r o2a_2r	esc
+T		gauge_fuel	Fuel gauge	Fuel Gauge	The fuel gauge goes to about half.	10	fuel_left	s
+T		loop_open	Open loop	Loop Status	The engine ignores its oxygen sensors.	30	loop trim_short_1 trim_short_2	rs
+T		trim_stop	Fuel trim learning off	Fuel Trim Enable	The engine stops learning its long fuel trim.	30	trim_learn trim_long_1 trim_long_2	rs
+T		cyl_1	Cylinder 1 off	Cylinder Power Balance	Cylinder 1 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_2	Cylinder 2 off	Cylinder Power Balance	Cylinder 2 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_3	Cylinder 3 off	Cylinder Power Balance	Cylinder 3 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_4	Cylinder 4 off	Cylinder Power Balance	Cylinder 4 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_5	Cylinder 5 off	Cylinder Power Balance	Cylinder 5 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_6	Cylinder 6 off	Cylinder Power Balance	Cylinder 6 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_7	Cylinder 7 off	Cylinder Power Balance	Cylinder 7 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		cyl_8	Cylinder 8 off	Cylinder Power Balance	Cylinder 8 gets no fuel and the engine runs rough. If nothing changes, that cylinder was dead already.	10	rpm	rsc
+T		pitch	Pitch signal to the suspension	Chassis Pitch Signal	The engine tells the suspension that the car squats.	10	pitch	ns
+T		trim_reset	Reset the fuel trims	Fuel Trim Reset	All learned fuel trims go back to 0.	5	trim_short_1 trim_short_2 trim_long_1 trim_long_2	os
+T		oil_reset	Reset the oil life	Oil Life Reset	The oil life goes back to 100%. For after an oil change.	5	oil_life	oc
+C	4567	28	Brakes	Electronic Brake Control Module (EBCM)	ABS, traction control, stability control and the power steering valve	
+V		wheel_lf	2A0120	0	1	mph	Wheel speed, left front	LF Wheel Speed	speed	NUMBER	t	s=0:200
+V		wheel_rf	2A0120	1	1	mph	Wheel speed, right front	RF Wheel Speed	speed	NUMBER	t	s=0:200
+V		wheel_lr	2A0120	2	1	mph	Wheel speed, left rear	LR Wheel Speed	speed	NUMBER	t	s=0:200
+V		wheel_rr	2A0120	3	1	mph	Wheel speed, right rear	RR Wheel Speed	speed	NUMBER	t	s=0:200
+V		speed	2A0120	4	1	mph	Speed, brakes	ABS Reference Speed	speed	NUMBER	t	s=0:200
+V		rough	2A0120	5	0.0039	g	Rough road level	Rough Road Parameter	speed	BAR	t	s=0:1	d=2
+V		fluid	2A0121	4&20	#3		Brake fluid	Brake Fluid	brake	SWITCH	ut	s=0:255	n=One car said Low while its reservoir had not been looked at. Check yours before you believe it.
+V		too_hot	2A0121	4&10	#25		Brake temperature	Brake Temp. Status	brake	SWITCH	t	s=0:255
+V		pedal	2A0121	1&1	#10		Brake pedal	Stop Lamp Switch	brake	SWITCH	t	s=0:255
+V		drp_off	2A0121	0&80	#0		Rear brake balance shut off	DRP Disabled	brake	SWITCH	t	s=0:255
+V		assist_bad	2A0121	0&20	#0		Panic brake assist fault	Panic Brake Assist Failed	brake	SWITCH	t	s=0:255
+V		abs_bad	2A0121	0&1	#0		ABS fault	ABS Failed	brake	SWITCH	t	s=0:255
+V		tcs_bad	2A0121	0&2	#0		Traction control fault	TCS Failed	stab	SWITCH	t	s=0:255
+V		vses_bad	2A0121	0&10	#0		Stability control fault	VSES Failed	stab	SWITCH	t	s=0:255
+V		ves_bad	2A0121	0&8	#0		Power steering assist fault	VES Failed	stab	SWITCH	t	s=0:255
+V		drag_bad	2A0121	0&4	#0		Engine drag control fault	Engine Drag Control Failed	stab	SWITCH	t	s=0:255
+V		abs_now	2A0121	1&10	#0		ABS working now	ABS Active	brake	SWITCH	t	s=0:255
+V		drp_now	2A0121	1&80	#0		Rear brake balance working now	DRP Active	brake	SWITCH	t	s=0:255
+V		tcs_now	2A0121	1&20	#0		Traction control working now	TCS Active	stab	SWITCH	t	s=0:255
+V		vses_now	2A0121	1&40	#0		Stability control working now	VSES Active	stab	SWITCH	t	s=0:255
+V		drag_now	2A0121	1&8	#0		Engine drag control working now	Engine Drag Control Active	stab	SWITCH	t	s=0:255
+V		vses_on	2A0121	1&2	#0		Stability control switched on	VSES On/Off Status	stab	SWITCH	ut	s=0:255
+V		lamp_abs	2A0121	2&1	#1		ABS light	ABS Warning Indicator	light	SWITCH	t	s=0:255
+V		lamp_brake	2A0121	2&80	#1		Red brake light on the dash	Red Brake Warning Indicator	light	SWITCH	t	s=0:255
+V		msg_tcs	2A0121	2&10	#1		Traction control message on the dash	TCS Active Indicator\Message	light	SWITCH	t	s=0:255
+V		msg_tcs_bad	2A0121	2&4	#1		Traction control warning on the dash	TCS Warning Indicator\Message	light	SWITCH	t	s=0:255
+V		msg_vses	2A0121	2&40	#1		Stability control message on the dash	VSES Active Indicator\Message	light	SWITCH	t	s=0:255
+V		msg_vses_bad	2A0121	2&20	#1		Stability control warning on the dash	VSES Failed Indicator\Message	light	SWITCH	t	s=0:255
+V		msg_ves	2A0121	2&2	#1		Power steering message on the dash	VES Indicator\Message	light	SWITCH	t	s=0:255
+V		relay_ask	2A0121	3&80	#1		ABS valve relay	Solenoid Relay Commanded State	brake	SWITCH	t	s=0:255
+V		relay_back	2A0121	3&40	#1		ABS valve relay, feedback	Solenoid Relay State	brake	SWITCH	t	s=0:255
+V		pump_ask	2A0121	3&20	#1		ABS pump	Pump Motor Commanded State	brake	SWITCH	t	s=0:255
+V		pump_back	2A0121	3&10	#1		ABS pump, feedback	Pump Motor Feedback State	brake	SWITCH	t	s=0:255
+V		center_sws	2A0121	4&40	#0		Steering straight, by the steering sensor	VSES Steering Angle Is Centered	stab	SWITCH	t	s=0:255
+V		center_yaw	2A0121	4&80	#0		Steering straight, by the yaw sensor	Yaw Rate Steering Is Centered	stab	SWITCH	t	s=0:255
+V		torque_ask	2A0130	0	0.39215686	%	Torque requested by traction control	Requested Torque PWM Duty Cycle	stab	BAR	t	s=0:100
+V		torque	2A0130	1	0.39215686	%	Engine torque delivered, brakes	Delivered Torque PWM Duty Cycle	stab	BAR	t	s=0:100
+V		rotor_lf	2A0130	2	4	F	Brake rotor temperature, left front	LF Rotor Temperature	temp	ROUND	t	s=0:1200
+V		rotor_rf	2A0130	3	4	F	Brake rotor temperature, right front	RF Rotor Temperature	temp	ROUND	t	s=0:1200
+V		rotor_lr	2A0130	4	4	F	Brake rotor temperature, left rear	LR Rotor Temperature	temp	ROUND	t	s=0:1200
+V		rotor_rr	2A0130	5	4	F	Brake rotor temperature, right rear	RR Rotor Temperature	temp	ROUND	t	s=0:1200
+V		key_volts	2A0131	0	0.0669	V	Ignition voltage, brakes	Ignition Voltage	elec	NUMBER	ut	s=0:16	d=1
+V		valve_volts	2A0131	1	0.0669	V	Voltage for the ABS valves	Switched System Battery Voltage	elec	NUMBER	ut	s=0:16	d=1
+V		pump_volts	2A0131	2	0.0669	V	Voltage at the ABS pump	Pump Motor Feedback Voltage	elec	NUMBER	t	s=0:16	d=1
+V		drp_volts	2A0131	3	0.0669	V	Voltage for the rear brake balance	DRP Switched Battery Voltage	elec	NUMBER	ut	s=0:16	d=1
+V		pump_power	2A0131	4	0.39215686	%	ABS pump power	Pump Motor PWM	brake	BAR	t	s=0:100
+V		ves_ask	2A0132	0	0.0039215686	A	Power steering valve current, target	VES Commanded Current	stab	NUMBER	ut	s=0:1	d=1
+V		ves_back	2A0132	1	0.0039215686	A	Power steering valve current, measured	VES Feedback Current	stab	NUMBER	ut	s=0:1	d=1
+V		pedal_way	2A0134	0	0.39215686	%	Brake pedal travel	BPP Sensor Displacement	brake	BAR	t	s=0:100
+V		pedal_volts	2A0134	1	0.019607843	V	Brake pedal sensor	BPP Sensor A/D Conversion	brake	NUMBER	t	s=0:5	d=2
+V		pedal_home	2A0134	2	0.019607843	V	Brake pedal sensor, learned rest position	BPPS Learned Home Position	brake	NUMBER	t	s=0:5	d=2
+V		pedal_learned	2A0134	3&30	#26		Brake pedal sensor learned	Stop Lamp Status	brake	WORD	t	s=0:255
+V		pedal_supply	2A0134	4	0.019607843	V	Brake pedal sensor supply	BPP Sensor Power Supply Output	brake	NUMBER	t	s=0:5	d=2
+V		side_volts	2A0140	0	0.019607843	V	Side g sensor	Lateral Accelerometer Input	stab	NUMBER	t	s=0:5	d=2
+V		side_g	2A0140	1s	0.0094	g	Side g	Lateral Accelerometer - Engineering Units	stab	MIDDLE_BAR	mt	f=SIDE G	s=-1.2:1.2	d=2
+V		yaw_volts	2A0140	2	0.019607843	V	Yaw sensor	Yaw Rate Sensor Input	stab	NUMBER	t	s=0:5	d=2
+V		yaw	2A0140	3s	0.58823529	°/s	Yaw rate	Vehicle Yaw Rate - Engineering Units	stab	MIDDLE_BAR	t	s=-75:75
+V		yaw_error	2A0140	5s	0.5	°/s	Yaw rate error	Yaw Rate Error	stab	MIDDLE_BAR	t	s=-64:64
+V		long_volts	2A0141	0	0.019607843	V	Front to back g sensor	Longitudinal Accelerometer Sensor Signal	stab	NUMBER	nt	s=0:5	d=2
+V		press_volts	2A0141	4	0.019607843	V	Brake pressure sensor	Brake Pressure Sensor Input	brake	NUMBER	t	s=0:5	d=2
+V		press	2A0141	5	81.087748	psi	Brake pressure	Brake Pressure Sensor	press	ROUND	t	f=BRAKE PRESSURE	s=0:3000
+V		wheel_a	2A0142	0	0.019607843	V	Steering wheel sensor A	Dual Analog SWPS Input A	stab	NUMBER	t	s=0:5	d=2
+V		wheel_b	2A0142	1	0.019607843	V	Steering wheel sensor B	Dual Analog SWPS Input B	stab	NUMBER	t	s=0:5	d=2
+V		wheel	2A0142	2ws	0.25	°	Steering wheel angle	Steering Wheel Angle	stab	MIDDLE_BAR	t	f=STEERING	s=-540:540	d=1
+V		wheel_center	2A0142	4&80	#0		Steering wheel sensor is centered	Steering Sensor Is Centered	stab	SWITCH	t	s=0:255
+V		wheel_state	2A0142	4&20	#6		Steering wheel sensor	Validity/Failed Status	stab	SWITCH	ut	s=0:255
+V		wheel_out	2A0142	5	0.39215686	%	Steering signal to the suspension	SWPS PWM Output to CVRSS	stab	BAR	nt	s=0:100
+V		f1_cycles	2A0151	4	1		Last brake fault, ignition cycles since last seen	Ignition Cycles Since Last Fault	hist	COUNT	t	s=0:255
+V		f1_count	2A0151	5	1		Last brake fault, how many times	Last Fault Occurrences	hist	COUNT	t	s=0:255
+V		f1_speed	2A0151	3	1	mph	Last brake fault, speed	ABS Reference Speed	hist	NUMBER	t	s=0:200
+V		f1_side	2A0152	0s	0.01	g	Last brake fault, side g	Lateral Accelerometer at Last Fault	hist	MIDDLE_BAR	t	s=-1.2:1.2	d=2
+V		f1_yaw	2A0152	1s	0.586	°/s	Last brake fault, yaw rate	Yaw Rate Signal at Last Fault	hist	MIDDLE_BAR	t	s=-75:75
+V		f1_wheel	2A0152	2s	8	°	Last brake fault, steering wheel angle	Digital Steering Angle at Last Fault	hist	MIDDLE_BAR	t	s=-540:540	d=1
+V		f1_yaw_off	2A0152	3	0.58823529	°/s	Last brake fault, yaw error	Yaw Error	hist	NUMBER	t	s=0:150
+V		f1_yaw_rate_off	2A0152	4	0.58823529	°/s	Last brake fault, yaw rate error	Yaw Rate Error	hist	NUMBER	t	s=0:150
+V		f1_wheel_zero	2A0152	5s	4	°	Last brake fault, steering sensor offset	SWPS Offset	hist	MIDDLE_BAR	t	s=-540:540	d=1
+V		f1_abs	2A0151	2&10	#0		Last brake fault, ABS was working	ABS Active	hist	SWITCH	t	s=0:255
+V		f2_abs	2A0153	5&10	#0		2nd to last brake fault, ABS was working	ABS Active	hist	SWITCH	t	s=0:255
+V		f3_abs	2A0154	5&10	#0		3rd to last brake fault, ABS was working	ABS Active	hist	SWITCH	t	s=0:255
+V		f1_tcs	2A0151	2&20	#0		Last brake fault, traction control was working	TCS Active	hist	SWITCH	t	s=0:255
+V		f2_tcs	2A0153	5&20	#0		2nd to last brake fault, traction control was working	TCS Active	hist	SWITCH	t	s=0:255
+V		f3_tcs	2A0154	5&20	#0		3rd to last brake fault, traction control was working	TCS Active	hist	SWITCH	t	s=0:255
+V		f1_vses	2A0151	2&40	#0		Last brake fault, stability control was working	VSES Active	hist	SWITCH	t	s=0:255
+V		f2_vses	2A0153	5&40	#0		2nd to last brake fault, stability control was working	VSES Active	hist	SWITCH	t	s=0:255
+V		f3_vses	2A0154	5&40	#0		3rd to last brake fault, stability control was working	VSES Active	hist	SWITCH	t	s=0:255
+V		f1_drp	2A0151	2&80	#0		Last brake fault, rear brake balance was working	DRP Active	hist	SWITCH	t	s=0:255
+V		f2_drp	2A0153	5&80	#0		2nd to last brake fault, rear brake balance was working	DRP Active	hist	SWITCH	t	s=0:255
+V		f3_drp	2A0154	5&80	#0		3rd to last brake fault, rear brake balance was working	DRP Active	hist	SWITCH	t	s=0:255
+V		f1_drag	2A0151	2&8	#0		Last brake fault, engine drag control was working	Engine Drag Control Active	hist	SWITCH	t	s=0:255
+V		f2_drag	2A0153	5&8	#0		2nd to last brake fault, engine drag control was working	Engine Drag Control Active	hist	SWITCH	t	s=0:255
+V		f3_drag	2A0154	5&8	#0		3rd to last brake fault, engine drag control was working	Engine Drag Control Active	hist	SWITCH	t	s=0:255
+V		f1_pedal	2A0151	2&1	#10		Last brake fault, brake pedal	Stop Lamp Switch	hist	SWITCH	t	s=0:255
+V		f2_pedal	2A0153	5&1	#10		2nd to last brake fault, brake pedal	Stop Lamp Switch	hist	SWITCH	t	s=0:255
+V		f3_pedal	2A0154	5&1	#10		3rd to last brake fault, brake pedal	Stop Lamp Switch	hist	SWITCH	t	s=0:255
+V		f1_tcs_on	2A0151	2&4	#0		Last brake fault, traction control was switched on	TCS On/Off Status	hist	SWITCH	t	s=0:255
+V		f2_tcs_on	2A0153	5&4	#0		2nd to last brake fault, traction control was switched on	TCS On/Off Status	hist	SWITCH	t	s=0:255
+V		f3_tcs_on	2A0154	5&4	#0		3rd to last brake fault, traction control was switched on	TCS On/Off Status	hist	SWITCH	t	s=0:255
+V		f1_vses_on	2A0151	2&2	#0		Last brake fault, stability control was switched on	VSES On/Off Status	hist	SWITCH	ut	s=0:255
+V		f2_vses_on	2A0153	5&2	#0		2nd to last brake fault, stability control was switched on	VSES On/Off Status	hist	SWITCH	ut	s=0:255
+V		f3_vses_on	2A0154	5&2	#0		3rd to last brake fault, stability control was switched on	VSES On/Off Status	hist	SWITCH	ut	s=0:255
+V		f2_count	2A0153	2	1		2nd to last brake fault, how many times	Second Last Fault Occurrences	hist	COUNT	t	s=0:255
+V		f3_count	2A0154	2	1		3rd to last brake fault, how many times	Third Last Fault Occurrences	hist	COUNT	t	s=0:255
+V		f2_cycles	2A0153	3	1		2nd to last brake fault, ignition cycles since last seen	Ign. Cycles Since DTC Last Set	hist	COUNT	t	s=0:255
+V		f3_cycles	2A0154	3	1		3rd to last brake fault, ignition cycles since last seen	Ign. Cycles Since DTC Last Set	hist	COUNT	t	s=0:255
+V		f2_first	2A0153	4	1		2nd to last brake fault, ignition cycles since first seen	Ign. Cycles Since DTC First Set	hist	COUNT	t	s=0:255
+V		f3_first	2A0154	4	1		3rd to last brake fault, ignition cycles since first seen	Ign. Cycles Since DTC First Set	hist	COUNT	t	s=0:255
+V		v_lf_in	2A0160	0&1	#1		ABS valve, left front, inlet	LF Inlet Valve Solenoid	brake	SWITCH	t	s=0:255
+V		v_lf_out	2A0160	0&2	#1		ABS valve, left front, outlet	LF Outlet Valve Solenoid	brake	SWITCH	t	s=0:255
+V		v_rf_in	2A0160	0&4	#1		ABS valve, right front, inlet	RF Inlet Valve Solenoid	brake	SWITCH	t	s=0:255
+V		v_rf_out	2A0160	0&8	#1		ABS valve, right front, outlet	RF Outlet Valve Solenoid	brake	SWITCH	t	s=0:255
+V		v_lr_in	2A0160	0&10	#1		ABS valve, left rear, inlet	LR Inlet Valve Solenoid	brake	SWITCH	t	s=0:255
+V		v_lr_out	2A0160	0&20	#1		ABS valve, left rear, outlet	LR Outlet Valve Solenoid	brake	SWITCH	t	s=0:255
+V		v_rr_in	2A0160	0&40	#1		ABS valve, right rear, inlet	RR Inlet Valve Solenoid	brake	SWITCH	t	s=0:255
+V		v_rr_out	2A0160	0&80	#1		ABS valve, right rear, outlet	RR Outlet Valve Solenoid	brake	SWITCH	t	s=0:255
+V		v_prime_f	2A0160	1&80	#1		Traction valve, front prime	Front TCS Prime Solenoid	brake	SWITCH	t	s=0:255
+V		v_prime_r	2A0160	1&40	#1		Traction valve, rear prime	Rear TCS Prime Solenoid	brake	SWITCH	t	s=0:255
+V		v_iso_f	2A0160	1&20	#1		Traction valve, front isolation	Front TCS Isolation Solenoid	brake	SWITCH	t	s=0:255
+V		v_iso_r	2A0160	1&10	#1		Traction valve, rear isolation	Rear TCS Isolation Solenoid	brake	SWITCH	t	s=0:255
+V		wheel_source	2A0142	4&40	#27		Steering angle comes from	Steering Source	stab	WORD	tg	s=0:255
+T		valve_lf_in	ABS valve, left front, inlet	Solenoid Test	This valve clicks in the ABS unit.	5	v_lf_in relay_back	esc
+T		valve_lf_out	ABS valve, left front, outlet	Solenoid Test	This valve clicks in the ABS unit.	5	v_lf_out relay_back	esc
+T		valve_rf_in	ABS valve, right front, inlet	Solenoid Test	This valve clicks in the ABS unit.	5	v_rf_in relay_back	esc
+T		valve_rf_out	ABS valve, right front, outlet	Solenoid Test	This valve clicks in the ABS unit.	5	v_rf_out relay_back	esc
+T		valve_lr_in	ABS valve, left rear, inlet	Solenoid Test	This valve clicks in the ABS unit.	5	v_lr_in relay_back	esc
+T		valve_lr_out	ABS valve, left rear, outlet	Solenoid Test	This valve clicks in the ABS unit.	5	v_lr_out relay_back	esc
+T		valve_rr_in	ABS valve, right rear, inlet	Solenoid Test	This valve clicks in the ABS unit.	5	v_rr_in relay_back	esc
+T		valve_rr_out	ABS valve, right rear, outlet	Solenoid Test	This valve clicks in the ABS unit.	5	v_rr_out relay_back	esc
+T		valve_iso_f	Traction valve, front isolation	Solenoid Test	This valve clicks in the ABS unit.	5	v_iso_f relay_back	esc
+T		valve_iso_r	Traction valve, rear isolation	Solenoid Test	This valve clicks in the ABS unit.	5	v_iso_r relay_back	esc
+T		valve_prime_f	Traction valve, front prime	Solenoid Test	This valve clicks in the ABS unit.	5	v_prime_f relay_back	esc
+T		valve_prime_r	Traction valve, rear prime	Solenoid Test	This valve clicks in the ABS unit.	5	v_prime_r relay_back	esc
+T		pump	ABS pump	Pump Motor Test	The pump in the ABS unit runs. The brake pedal can move.	5	pump_back pump_volts relay_back	esc
+T		ves_firm	Power steering, firm	VES Test	The steering wheel gets harder to turn.	10	ves_back ves_ask	rsc
+T		ves_light	Power steering, light	VES Test	The steering wheel gets easier to turn.	10	ves_back ves_ask	rsc
+C	4567	58	Airbag	Sensing and Diagnostic Module (SDM)	Airbags, crash sensors and seat belts	
+V		belt_l	2A0112	5&1	#28		Driver seat belt	Driver Seat Belt Switch	airbag	SWITCH		s=0:255
+V		belt_r	2A0112	5&10	#28		Passenger seat belt	Passenger Seat Belt Switch	airbag	SWITCH		s=0:255
+V		battery	2A0112	0	0.0783	V	Battery voltage, airbag	Battery Voltage Signal	elec	NUMBER		s=10:16	d=1
+V		switch	2A0114	5&10	#5		Passenger airbag, switched on	Active Switch	airbag	SWITCH	n	s=0:255
+V		bag_l1	2A0118	1&1	#29		Driver airbag, stage 1	Driver Frontal Stage 1 Loop	airbag	SWITCH		s=0:255
+V		bag_l2	2A0118	1&4	#29		Driver airbag, stage 2	Driver Frontal Stage 2 Loop	airbag	SWITCH		s=0:255
+V		bag_r1	2A0118	1&2	#29		Passenger airbag, stage 1	Psgr. Frontal Stage 1 Loop	airbag	SWITCH		s=0:255
+V		bag_r2	2A0118	1&8	#29		Passenger airbag, stage 2	Psgr. Frontal Stage 2 Loop	airbag	SWITCH		s=0:255
+V		bag_ls	2A0118	1&10	#29		Driver side airbag	Driver Side Loop	airbag	SWITCH		s=0:255
+V		bag_rs	2A0118	1&20	#29		Passenger side airbag	Passenger Side Loop	airbag	SWITCH		s=0:255
+V		crash_1	2A0118	2&1	#29		Front crash sensor 1	Front End Sensor 1	airbag	SWITCH		s=0:255
+V		crash_2	2A0118	2&4	#29		Front crash sensor 2	Front End Sensor 2	airbag	SWITCH		s=0:255
+V		crash_l	2A0118	2&10	#29		Side crash sensor, driver side	Driver Side Impact Sensor	airbag	SWITCH		s=0:255
+V		crash_r	2A0118	2&40	#29		Side crash sensor, passenger side	Psgr. Side Impact Sensor	airbag	SWITCH		s=0:255
+V		has_belt_l	2A0118	4&3	#30		Driver seat belt switch	Driver Seat Belt Switch	airbag	SWITCH		s=0:255
+V		has_belt_r	2A0118	4&C	#30		Passenger seat belt switch	Passenger Seat Belt Switch	airbag	SWITCH		s=0:255
+V		has_seat_l	2A0118	4&30	#30		Driver seat position sensor	Driver Seat Position Sensor	airbag	SWITCH		s=0:255
+V		has_seat_r	2A0118	4&C0	#30		Passenger seat position sensor	Psgr. Seat Position Sensor	airbag	SWITCH		s=0:255
+V		has_pps	2A0119	0&1	#29		Passenger seat sensor	Passenger Presence System	airbag	SWITCH		s=0:255
+V		has_switch	2A0119	0&10	#29		Passenger airbag switch	Active Switch	airbag	SWITCH		s=0:255
+V		id_year	2A0103	2&F	#31		Year built, airbag	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, airbag	Julian Date of Build	id	WORD	
+V		id_serial	2A0104	1x4			Serial number, airbag	Component Serial Number	id	WORD	
+V		id_part	2A0106	0d4			GM part number, airbag	8 Digit GM Part Number	id	WORD	
+V		id_crash_l	2A0101	2x1			Side crash sensor number, driver side, airbag	Drvr. Side Impact Sensor ID	id	WORD	ng
+V		id_crash_r	2A0101	3x1			Side crash sensor number, passenger side, airbag	Psgr. Side Impact Sensor ID	id	WORD	ng
+V		id_cal	2A0101	4h2			Calibration number, airbag	Calibration ID	id	WORD	g
+C	4567	60	Gauge cluster	Instrument Panel Cluster (IPC)	The needles, the lights in the cluster and the message center buttons	
+V		battery	2A0110	0	0.1	V	Battery voltage, gauge cluster	Battery Volts	elec	NUMBER	t	s=10:16	d=1
+V		rpm	2A0110	3w	1	rpm	RPM, gauge cluster	Engine Speed	engine	ROUND	t	s=0:7000
+V		fluid_volts	2A0110	5	0.1	V	Brake fluid switch, volts	Brake Fluid Switch	brake	NUMBER	t	s=0:16	d=1
+V		park_brake	2A0111	0&4	#1		Parking brake	Park Brake Switch	brake	SWITCH	t	s=0:255
+V		key_on	2A0111	0&80	#1		Key on, gauge cluster	Ignition 1	switch	SWITCH	t	s=0:255
+V		turn_l	2A0111	0&40	#1		Turn signal, left	Left Turn Signal	light	SWITCH	t	s=0:255
+V		turn_r	2A0111	0&20	#1		Turn signal, right	Right Turn Signal	light	SWITCH	t	s=0:255
+V		abs_in	2A0111	0&10	#5		ABS signal to the gauge cluster	ABS Input	light	SWITCH	t	s=0:255
+V		tap	2A0111	0&8	#0		Tap shift switch	Tap Up/Down Switch	switch	SWITCH	nt	s=0:255
+V		dic_up	2A0111	1&8	#1		Message center button, up	DIC Up Switch	switch	SWITCH	t	s=0:255
+V		dic_down	2A0111	1&4	#1		Message center button, down	DIC Down Switch	switch	SWITCH	t	s=0:255
+V		dic_info	2A0111	1&2	#1		Message center button, info	DIC Information Switch	switch	SWITCH	t	s=0:255
+V		id_part	2A0106	0d4			GM part number, gauge cluster	8 Digit GM Part Number	id	WORD	
+V		key_count	2A0110	1	1		Ignition cycles, gauge cluster	Ignition Counter	switch	COUNT	tg	s=0:255
+V		display	2A0110	2&FF	#1		Display test	Display Segments Cmd.	light	SWITCH	tg	s=0:255
+V		dic_volts	2A0114	0	0.1	V	Message center buttons, volts	DIC Switch Input	switch	NUMBER	tg	s=0:16	d=1
+T		sweep	Gauge sweep	Display(s) Test	The needles go all the way around and every light in the cluster comes on.	5	display	st
+T		dim	Gauge lights, full brightness	Cluster Dimming	The lights of the gauges go to full brightness.	5	battery	
+C	4567	40	Dash	Dash Integration Module (DIM)	Outside lights, horn, key position and most of the settings	
+V		key	2A0110	2&F	#32		Key position	Power Mode	switch	WORD	t	s=0:255
+V		dimmer	2A0110	0	0.019607843	V	Dash dimmer wheel	Dimming Potentiometer	light	NUMBER	t	s=0:5	d=2
+V		battery	2A0110	1	0.1	V	Battery voltage, dash	Battery Voltage	elec	NUMBER	t	s=10:16	d=1	l=11.5||11|16|GM service manual 2006: 11.5 to 14.5 volts, battery messages under 11 and over 16 volts
+V		washer	2A0111	0&8	#3		Washer fluid	Windshield Washer Fluid Switch	switch	SWITCH	t	s=0:255
+V		hood	2A0111	0&2	#1		Hood switch	Hood Jamb Switch	door	SWITCH	t	s=0:255
+V		key_in	2A0111	0&80	#0		Key in the ignition	Key in Ignition	switch	SWITCH	t	s=0:255
+V		key_acc	2A0111	0&40	#1		Key in accessory or run	Ignition Accessory/Run	switch	SWITCH	t	s=0:255
+V		key_run	2A0111	0&10	#1		Key in run or start	Ignition 1 Run/Crank	switch	SWITCH	t	s=0:255
+V		sw_head	2A0111	0&1	#1		Headlight switch	Head Lamp Switch	light	SWITCH	t	s=0:255
+V		wiper_lights	2A0111	0&4	#1		Lights on with the wipers	Lights On With Wipers	light	SWITCH	t	s=0:255
+V		sw_auto	2A0111	1&4	#1		Automatic headlight switch	Twilight Switch	light	SWITCH	t	s=0:255
+V		sw_flash	2A0111	1&40	#1		Flash to pass	Flash to Pass Switch	light	SWITCH	t	s=0:255
+V		sw_hazard	2A0111	1&20	#1		Hazard switch	Hazard Lamp Switch	light	SWITCH	t	s=0:255
+V		sw_inside	2A0111	1&2	#1		Interior light switch	Courtesy Lamp Switch	light	SWITCH	t	s=0:255
+V		sw_park	2A0111	1&80	#1		Parking light switch	Park Lamp Switch	light	SWITCH	t	s=0:255
+V		sw_high	2A0111	1&1	#1		High beam switch	High Beam Switch/Relay	light	SWITCH	t	s=0:255
+V		sw_fog	2A0111	1&10	#1		Fog light switch	Front Fog Lamp Switch	light	SWITCH	t	s=0:255
+V		sw_fog_rear	2A0111	1&8	#1		Rear fog light switch	Rear Fog Lamp Switch	light	SWITCH	nt	s=0:255
+V		high	2A0113	0&2	#1		High beams	High Beam - Flash to Pass	light	SWITCH	t	s=0:255
+V		fog	2A0113	0&8	#1		Fog lights	Front Fog Lamp Relay	light	SWITCH	t	s=0:255
+V		drl	2A0113	0&10	#1		Daytime running lights	Daytime Running Lamp	light	SWITCH	t	s=0:255
+V		horn	2A0113	0&1	#1		Horn	Horn (Except SWC)	switch	SWITCH	t	s=0:255
+V		key_lock	2A0113	0&20	#1		Key locked in the ignition until park	Park Key Lock Switch	switch	SWITCH	nt	s=0:255
+V		head_wash	2A0113	0&40	#1		Headlight washers	Headlamp Washer Switch	light	SWITCH	nt	s=0:255
+V		low	2A0113	1&40	#1		Low beams	High/Low Beam Relay	light	SWITCH	t	s=0:255
+V		park	2A0113	1&20	#1		Parking lights	Park Lamp Relay	light	SWITCH	t	s=0:255
+V		alarm_lights	2A0113	1&80	#1		Hazards flashed by the alarm	Theft Lighting	light	SWITCH	t	s=0:255
+V		lighter	2A0113	1&10	#1		Cigarette lighter power	Cigar Lighter Relay	elec	SWITCH	t	s=0:255
+V		dim	2A0113	2	0.39215686	%	Dash light brightness	Incandescent Dimming	light	BAR	t	s=0:100
+V		bat_volts	2A011A	0w	0.0005	V	Battery voltage at the battery	Battery Voltage Sense	elec	NUMBER	ut	s=10:16	d=1
+V		bat_temp	2A011A	4	1-40	F	Battery temperature	Battery Temperature	temp	NUMBER	ut	s=-40:200
+V		bat_amps	2A011A	5	0.5-64	A	Battery current	Battery Current	elec	MIDDLE_BAR	ut	s=-64:64	d=1
+V		bat_charge	2A011D	2	0.39215686	%	Battery charge now	Running State of Charge	elec	BAR	ut	s=0:100
+V		bat_charge_start	2A011D	3	0.39215686	%	Battery charge at the start	Start Up State of Charge	elec	BAR	ut	s=0:100
+V		shed	2A011E	1&20	#1		Power saving, battery low	Load Shed	elec	SWITCH	t	s=0:255
+V		alt_ask	2A011E	3	0.39215686	%	Alternator output, commanded by the dash	GEN L-Terminal Signal Command	elec	BAR	ut	s=0:100
+V		id_year	2A0103	2&F	#31		Year built, dash	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, dash	Julian Date of Build	id	WORD	
+V		id_serial	2A0104	1x5			Serial number, first part, dash	Component Serial No. 8-11	id	WORD	
+V		id_serial2	2A0105	0x6			Serial number, second part, dash	Component Serial No. 13-16	id	WORD	
+V		id_part	2A0106	0d4			GM part number, dash	8 Digit GM Part Number	id	WORD	
+V		key_count	2A0111	2	1		Ignition cycles, dash	Ignition Cycle Counter	switch	COUNT	tg	s=0:255
+V		control	2A0113	0&4	#1		Control power	Control Power	elec	SWITCH	tg	s=0:255
+V		id_prom	2A0101	0h2			Program number, dash	PROM ID	id	WORD	g
+V		id_cal	2A0102	0h2			Calibration number, dash	Calibration ID	id	WORD	g
+T		horn	Horn	Horn Relay	The horn sounds.	2	horn	st
+T		park	Parking lights	Parking Lamps Relay	The parking lights come on.	5	park	st
+T		low	Low beams	High/Low Beam Relay	The low beams come on. Do not repeat it often, it wears xenon bulbs.	5	low	st
+T		high	High beams	High Beam - Flash to Pass	The high beams come on.	5	high	st
+T		fog	Fog lights	Front Fog Lamps	The fog lights come on.	5	fog	st
+T		drl	Daytime running lights	Daytime Running Lamps	The daytime running lights come on.	5	drl	st
+T		hazards	Hazards, by the alarm	Lighting for Theft	The hazard lights come on, as the alarm does it.	5	alarm_lights	st
+T		dim	Dash lights, full brightness	Incandescent Dimming	The dash lights go to full brightness.	5	dim	t
+T		lighter	Cigarette lighter power	Cigar Lighter	The cigarette lighter gets power.	5	lighter	t
+T		key_lock	Key lock	Park Key Lock Relay	The key is locked in the ignition.	5	key_lock	snt
+T		control	Control power	Control Power	The dash computer switches its control power on.	5	control	sgt
+O		drl	3C80	Daytime running lights	DRL Option	Whether the front lights are on during the day.		On, United States|On, Canada|On, Norway and Sweden|Off
+O		fog	3C80	Fog lights	Front Fog Lamp Type	The rules the fog lights follow.		United States|Export|Norway and Sweden|Off
+O		twilight	3C80	Automatic headlights	Twilight Sentinel	Whether the headlights come on by themselves in the dark.		On|Off
+O		reverse_unlock	3C80	Reverse lights when you unlock	Perimeter Lighting	Whether the reverse lights join the other lights when you unlock the car.		On|Off
+O		hid	3C80	Headlight type	Headlamp Type Option	Tells the car which bulbs it has.	c	Xenon|Halogen
+O		tpm	3C82	Tire pressure monitor	TPM Option Enable	Whether the car watches the tire pressure sensors.	c	On|Off
+O		ves	3C82	Speed-sensitive steering	Variable Effort Steering	Whether the steering is light when you park and firm at speed.	c	On|Off
+O		memory	3C80	Memory seat	Personalization Option	Tells the car that it has the memory seat.		Has it|Does not have it
+O		alarm	3C82	Alarm	Universal Theft Deterrent, Theft Option Present	Whether the car has its alarm.	c	On|Off
+O		alarm_horn	3C82	Alarm horn, on and off	Universal Theft Deterrent, Cycle Horn	Whether the horn honks on and off when the alarm goes off.	u	On|Off
+O		panic	3C82	Panic alarm limited	Universal Theft Deterrent, Panic Mode Limited	Whether the panic button of the key fob is limited.	u	On|Off
+O		country	3C80	Country the car was sold in	Point of Sale	The rules for lights and messages of that country.	c	United States|Canada|Mexico|Puerto Rico|Guam|Europe and China|United Kingdom|Sweden|Norway|Finland|Switzerland|Japan|Middle East|Israel|Pacific Rim
+O		feedback_1	3C83	Key fob feedback, driver 1	Driver 1 Activation Verification	What the car does when you lock or unlock it with the fob.	u	Nothing|Lights flash when you unlock|Lights flash when you lock|Lights flash both times|Lights and horn when you lock|Lights both times, horn when you lock
+O		feedback_2	3C83	Key fob feedback, driver 2	Driver 2 Activation Verification	What the car does when you lock or unlock it with the fob.	u	Nothing|Lights flash when you unlock|Lights flash when you lock|Lights flash both times|Lights and horn when you lock|Lights both times, horn when you lock
+O		lights_1	3C83	Lights when you unlock, driver 1	Driver 1 Perimeter Lighting	Whether the outside lights come on when you unlock the car.		On|Off
+O		lights_2	3C83	Lights when you unlock, driver 2	Driver 2 Perimeter Lighting	Whether the outside lights come on when you unlock the car.		On|Off
+O		lights_34	3C83	Lights when you unlock, fobs 3 and 4	Driver 3 and 4 Perimeter Lighting	Whether the outside lights come on when you unlock the car.		On|Off
+O		rhd	3C82	Steering wheel side	Right Hand Drive	Tells the car on which side the steering wheel is.	cn	Right|Left
+O		siren	3C82	Alarm siren, dash part	Alarm Siren Module Step 2	Tells the dash computer that there is an alarm siren.	n	Has it|Does not have it
+O		tilt	3C82	Tilt sensor of the alarm, dash part	Inclination Sensor Step 2	Tells the dash computer that there is a tilt sensor.	n	Has it|Does not have it
+O		motion	3C82	Motion sensor of the alarm, dash part	Intrusion Sensor Step 2	Tells the dash computer that there is a motion sensor.	n	Has it|Does not have it
+C	4567	42	Rear body	Rear Integration Module (RIM)	Trunk, interior lights, rear defogger, heated seats and the alarm	
+V		trunk	2A0110	0&80	#33		Trunk	Trunk Ajar Switch	door	SWITCH	t	s=0:255
+V		trunk_key	2A0110	0&40	#1		Trunk key switch, alarm off	Trunk Disarm Switch	door	SWITCH	t	s=0:255
+V		sw_tcs	2A0110	0&10	#1		Traction control button	TCS On/Off Switch	switch	SWITCH	t	s=0:255
+V		sw_reverse	2A0110	0&8	#1		Reverse switch	Winter Mode/Reverse Switch	switch	SWITCH	t	s=0:255
+V		key_on	2A0110	0&4	#1		Key on, rear body	Ignition 1	switch	SWITCH	t	s=0:255
+V		heat_r_in	2A0110	0&1	#1		Passenger heated seat request	Passenger Heated Seat Status	seat	SWITCH	t	s=0:255
+V		heat_l_in	2A0110	1&80	#1		Driver heated seat request	Driver Heated Seat Status	seat	SWITCH	t	s=0:255
+V		intrusion	2A0110	0&20	#34		Motion sensor in the cabin	Intrusion Sensor	key	SWITCH	nt	s=0:255
+V		tilt	2A0110	1&20	#34		Tilt sensor of the alarm	Inclination Sensor	key	SWITCH	nt	s=0:255
+V		sw_shift	2A0110	1&40	#1		Performance shift button	Performance Shift Switch	switch	SWITCH	nt	s=0:255
+V		manual	2A0110	1&10	#35		Transmission	Transmission Type	trans	WORD	t	s=0:255
+V		lamp_short	2A0110	1&8	#6		Wiring of the interior lights	Courtesy Lamps Short	wire	SWITCH	t	s=0:255
+V		battery	2A0110	2	0.1	V	Battery voltage, rear body	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		al_lf	2A0113	0&8	#1		Alarm trigger, driver door	Driver Door Jamb Sw.	key	SWITCH	t	s=0:255
+V		al_rf	2A0113	0&4	#1		Alarm trigger, passenger door	Psgr. Door Jamb Sw.	key	SWITCH	t	s=0:255
+V		al_lr	2A0113	0&2	#1		Alarm trigger, left rear door	Left Rear Door Jamb Sw.	key	SWITCH	t	s=0:255
+V		al_rr	2A0113	0&1	#1		Alarm trigger, right rear door	Rt. Rear Door Jamb Sw.	key	SWITCH	t	s=0:255
+V		al_hood	2A0113	0&40	#1		Alarm trigger, hood	Hood Ajar Switch	key	SWITCH	t	s=0:255
+V		al_trunk	2A0113	0&20	#0		Alarm trigger, trunk	Trunk Ajar Switch Active	key	SWITCH	t	s=0:255
+V		al_key	2A0113	0&80	#1		Alarm trigger, key turned	Power Mode Change	key	SWITCH	t	s=0:255
+V		al_battery	2A0113	0&10	#1		Alarm trigger, battery reconnected	Battery Reconnect	key	SWITCH	t	s=0:255
+V		al_intrusion	2A0113	1&80	#1		Alarm trigger, motion in the cabin	Intrusion Sensor	key	SWITCH	nt	s=0:255
+V		al_intrusion_ok	2A0113	1&1	#36		Motion sensor signal	Intrusion Sensor Valid	key	WORD	nt	s=0:255
+V		alarm	2A0113	2&1F	#37		Alarm	CTD State	key	WORD	t	s=0:255
+V		al_count	2A0113	3	1		Times the alarm went off	Triggers Per Theft Cycle	key	COUNT	t	s=0:255
+V		rap	2A0114	0&80	#1		Accessory power after key off	RAP Output	elec	SWITCH	t	s=0:255
+V		defog	2A0114	0&2	#1		Rear defogger	Rear Defog Relay	climate	SWITCH	t	s=0:255
+V		saver	2A0114	0&40	#1		Battery saver relay	Inadvertent Power Relay	elec	SWITCH	t	s=0:255
+V		trunk_open	2A0114	0&4	#1		Trunk release	Trunk Release Relay	door	SWITCH	t	s=0:255
+V		inside	2A0114	0&20	#1		Interior lights	Overhead Lamps Output	light	SWITCH	t	s=0:255
+V		intrusion_out	2A0114	0&10	#1		Motion sensor in the cabin, power	Intrusion Sensor	key	SWITCH	nt	s=0:255
+V		shift_lock	2A0114	0&1	#1		Shifter locked until the brake is pressed	Brake to Shift Control	trans	SWITCH	nt	s=0:255
+V		fog_rear	2A0114	1&20	#1		Rear fog lights	Rear Fog Lamp Relay	light	SWITCH	nt	s=0:255
+V		reverse	2A0114	1&10	#1		Reverse lights	Reverse Lamp Relay	light	SWITCH	t	s=0:255
+V		position	2A0114	1&8	#1		Parking lights (export)	Position Lamp Relay (Export Only)	light	SWITCH	nt	s=0:255
+V		heat_l	2A0114	2&3	#38		Driver heated seat	Driver Heated Seat	seat	WORD	t	s=0:255
+V		heat_r	2A0114	3&3	#38		Passenger heated seat	Passenger Heated Seat	seat	WORD	t	s=0:255
+V		shed_defog_1	2A0114	4&80	#1		Power saving, step 1, defogger	Load Shed Lvl.1 R. Defog.	elec	SWITCH	t	s=0:255
+V		shed_seat_1	2A0114	4&8	#1		Power saving, step 1, heated seats	Load Shed Lvl.1 Heated Seats	elec	SWITCH	t	s=0:255
+V		shed_defog_2	2A0114	4&40	#1		Power saving, step 2, defogger	Load Shed Lvl.2 R. Defog.	elec	SWITCH	t	s=0:255
+V		shed_seat_2	2A0114	4&4	#1		Power saving, step 2, heated seats	Load Shed Lvl.2 Heated Seats	elec	SWITCH	t	s=0:255
+V		shed_defog_3	2A0114	4&20	#1		Power saving, step 3, defogger	Load Shed Lvl.3 R. Defog.	elec	SWITCH	t	s=0:255
+V		siren_sent	2A0114	5&80	#39		Alarm siren signal	ASM Signal	key	SWITCH	nt	s=0:255
+V		siren	2A0114	5&C	#40		Alarm siren	ASM State	key	WORD	nt	s=0:255
+V		park_aid	2A0114	5&3	#41		Rear parking aid	Rear Parking Aid Level	switch	WORD	nt	s=0:255
+V		id_year	2A0103	2&F	#31		Year built, rear body	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, rear body	Julian Date of Build	id	WORD	
+V		id_serial	2A0104	1x5			Serial number, first part, rear body	Component Serial No. 8-11	id	WORD	
+V		id_serial2	2A0105	0x6			Serial number, second part, rear body	Component Serial No. 13-16	id	WORD	
+V		id_part	2A0106	0d4			GM part number, rear body	8 Digit GM Part Number	id	WORD	
+V		saver_in	2A0110	0&2	#1		Battery saver input	Inadvertent Power Input	elec	SWITCH	tg	s=0:255
+V		key_count	2A0110	3	1		Ignition cycles, rear body	Ignition Counter	switch	COUNT	tg	s=0:255
+V		kind	2A0110	4&3	#42		Vehicle type	Vehicle Type	switch	WORD	tg	s=0:255
+V		id_prom	2A0101	0h2			Program number, rear body	PROM ID	id	WORD	g
+V		id_hard	2A0102	0h2			Hardware number, rear body	Hardware ID	id	WORD	g
+V		id_site	2A0104	0x1			Plant it was built in, rear body	Manufacturing Site	id	WORD	g
+T		trunk	Trunk	Trunk Release Relay	The trunk pops open. With the key on, the parking brake has to be on.	1	trunk_open trunk	sct
+T		defog	Rear defogger	Rear Defog Relay	The rear window heats.	5	defog battery	t
+T		reverse	Reverse lights	Reverse Lamp Relay	The reverse lights come on.	5	reverse	st
+T		inside	Interior lights	Courtesy Lamp 1, 2 w/o dim	The interior lights come on.	5	inside	t
+T		inside_fade	Interior lights, fading	Courtesy Lamp 1, 2 w/dim	The interior lights fade on.	5	inside	t
+T		rap	Accessory power after key off	RAP Relay	The relay for windows and radio with the key off. With the key on it is on already.	5	rap	st
+T		shift_lock	Shifter lock	Brake to Shift Control	The shifter is let go or locked in park.	5	shift_lock	snct
+T		fog_rear	Rear fog lights	Rear Fog Lamp Relay	The rear fog lights come on.	5	fog_rear	snt
+T		intrusion	Motion sensor in the cabin	Intrusion Sensor	The motion sensor of the alarm gets power.	5	intrusion_out	snt
+T		saver	Battery saver relay	Inadvertent Power Relay	The relay that cuts forgotten lights off. With the key on it is on already.	5	saver	sgt
+T		shed_1	Power saving, step 1	Rear Defog Load Shed 1	The rear defogger is cut back, first step.	5	shed_defog_1 defog	sgt
+T		shed_2	Power saving, step 2	Rear Defog Load Shed 2	The rear defogger is cut back, second step.	5	shed_defog_2 defog	sgt
+O		locks_1	3C8A	Automatic door locks, driver 1	Driver 1 Automatic Door Lock Mode	When the doors lock and unlock by themselves.	u	Never|Lock only|Lock, driver door unlocks at key off|Lock, all doors unlock at key off|Lock, driver door unlocks in park|Lock, all doors unlock in park
+O		locks_2	3C8B	Automatic door locks, driver 2	Driver 2 Automatic Door Lock Mode	When the doors lock and unlock by themselves.	u	Never|Lock only|Lock, driver door unlocks at key off|Lock, all doors unlock at key off|Lock, driver door unlocks in park|Lock, all doors unlock in park
+O	67	tap	3C80	Tap shift	Tap Shift	Tells the car that the automatic can be shifted by hand.	n	Has it|Does not have it
+O		siren	3C80	Alarm siren, rear body part	Alarm Siren Module Step 1	Tells the rear body computer that there is an alarm siren.	n	Has it|Does not have it
+O		tilt	3C80	Tilt sensor of the alarm, rear body part	Inclination Sensor Step 1	Tells the rear body computer that there is a tilt sensor.	n	Has it|Does not have it
+O		motion	3C80	Motion sensor of the alarm, rear body part	Intrusion Sensor Step 1	Tells the rear body computer that there is a motion sensor.	n	Has it|Does not have it
+C	4567	A0	Driver door	Driver Door Module (DDM)	Window, lock and mirror of this door	
+V		open	2A0111	0&2	#33		Driver door	Driver Door Jamb Sw.	door	SWITCH	t	s=0:255
+V		ajar	2A0111	0&1	#33		Driver door, ajar switch	Door Ajar Switch	door	SWITCH	t	s=0:255
+V		window	2A0113	0&30	#43		Window motor, driver door	Window Motor	window	WORD	t	s=0:255
+V		window_peak	2A0114	2	0.33333333-6.667	A	Window motor peak current, driver door	Window Motor Peak Current	window	NUMBER	t	s=0:30	d=1
+V		window_amps	2A0114	3	0.33333333-6.667	A	Window motor current, driver door	Window Current	window	NUMBER	t	s=0:30	d=1
+V		lock	2A0113	0&C0	#44		Lock motor, driver door	Lock Actuator	door	WORD	t	s=0:255
+V		key_lock	2A0111	0w&408	#45		Key in the lock, driver door	Key Cylinder Lock/Unlock Switch	door	WORD	t	s=0:255
+V		deadbolt	2A0113	0&3	#44		Deadbolt, driver door	Deadbolt Actuator	door	WORD	nt	s=0:255
+V		mirror_heat	2A0113	1&2	#1		Heated mirror, driver door	Heated Mirror	window	SWITCH	t	s=0:255
+V		mirror	2A0113	1&FC	#46		Mirror motor, driver door	Mirror Motor	window	WORD	t	s=0:255
+V		mirror_lr	2A0114	0	0.019607843	V	Mirror position, left / right, driver door	Left/Right Sensor	window	NUMBER	t	s=0:5	d=2
+V		mirror_ud	2A0114	1	0.019607843	V	Mirror position, up / down, driver door	Up/Down Sensor	window	NUMBER	t	s=0:5	d=2
+V		dim	2A0113	2&8	#1		Lights in the switches, driver door	Switch Dimming	light	SWITCH	t	s=0:255
+V		battery	2A0110	0	0.1	V	Battery voltage, driver door	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		id_year	2A0103	2&F	#31		Year built, driver door	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, driver door	Julian Date of Build	id	WORD	
+V		id_serial	2A0104	1x5			Serial number, first part, driver door	Component Serial No. 8-11	id	WORD	
+V		id_serial2	2A0105	0x6			Serial number, second part, driver door	Component Serial No. 13-16	id	WORD	
+V		id_part	2A0106	0d4			GM part number, driver door	8 Digit GM Part Number	id	WORD	
+V		place	2A0111	1&30	#47		Door it is wired for, driver door	Module ID	door	WORD	tg	s=0:255
+V		id_soft	2A0101	0h2			Program version, driver door	Software Level	id	WORD	g
+V		id_hard	2A0101	2h2			Hardware version, driver door	Hardware Level	id	WORD	g
+T		win_down	Window down, driver door	Window Up/Down	The window goes down.	5	window window_amps	st
+T		win_up	Window up, driver door	Window Up/Down	The window goes up. Keep hands and heads out of it.	5	window window_amps	sct
+T		win_all	Window all the way down, driver door	Window Express Down	The window goes all the way down and stops by itself.	5	window window_peak	st
+T		lock	Lock, driver door	Door Lock/Unlock	This door locks.	1	lock	st
+T		unlock	Unlock, driver door	Door Lock/Unlock	This door unlocks.	1	lock	st
+T		mirror_heat	Heated mirror, driver door	Mirror Heat	The mirror heats.	5	mirror_heat	t
+T		mirror_up	Mirror up, driver door	Mirror Up/Down	The mirror tilts up.	5	mirror mirror_ud	st
+T		mirror_down	Mirror down, driver door	Mirror Up/Down	The mirror tilts down.	5	mirror mirror_ud	st
+T		mirror_left	Mirror left, driver door	Mirror Left/Right	The mirror turns left.	5	mirror mirror_lr	st
+T		mirror_right	Mirror right, driver door	Mirror Left/Right	The mirror turns right.	5	mirror mirror_lr	st
+T		mirror_in	Fold mirror in, driver door	Mirror Fold	The mirror folds in.	5	mirror	snt
+T		mirror_out	Fold mirror out, driver door	Mirror Fold	The mirror folds out.	5	mirror	snt
+T		dim	Lights in the switches, driver door	Switch Dimming Feed	The lights in the door switches come on.	5	dim	t
+T		win_peak	Clear the window peak current, driver door	Window Peak Detect Discharge	The highest current of the window motor starts at 0 again.	5	window_peak	sgt
+O		car	3C80	Car type, driver door	Vehicle Type	Tells the door computer which car it is in.	c	CTS|SRX
+C	4567	A1	Passenger door	Passenger Door Module (PDM)	Window, lock and mirror of this door	
+V		open	2A0111	0&2	#33		Passenger door	Psgr. Door Jamb Sw.	door	SWITCH	t	s=0:255
+V		ajar	2A0111	0&1	#33		Passenger door, ajar switch	Door Ajar Switch	door	SWITCH	t	s=0:255
+V		window	2A0113	0&30	#43		Window motor, passenger door	Window Motor	window	WORD	t	s=0:255
+V		window_peak	2A0114	2	0.33333333-6.667	A	Window motor peak current, passenger door	Window Motor Peak Current	window	NUMBER	t	s=0:30	d=1
+V		window_amps	2A0114	3	0.33333333-6.667	A	Window motor current, passenger door	Window Current	window	NUMBER	t	s=0:30	d=1
+V		sw_window	2A0111	0&38	#48		Window switch, passenger door	Window Switch Inputs	window	WORD	t	s=0:255
+V		lock	2A0113	0&C0	#44		Lock motor, passenger door	Lock Actuator	door	WORD	t	s=0:255
+V		sw_lock	2A0111	0&C0	#49		Lock switch, passenger door	Door Lock Switch	door	WORD	t	s=0:255
+V		key_lock	2A0111	0w&408	#45		Key in the lock, passenger door	Key Cylinder Lock/Unlock Switch	door	WORD	t	s=0:255
+V		deadbolt	2A0113	0&3	#44		Deadbolt, passenger door	Deadbolt Actuator	door	WORD	nt	s=0:255
+V		mirror_heat	2A0113	1&2	#1		Heated mirror, passenger door	Heated Mirror	window	SWITCH	t	s=0:255
+V		mirror	2A0113	1&FC	#46		Mirror motor, passenger door	Mirror Motor	window	WORD	t	s=0:255
+V		mirror_lr	2A0114	0	0.019607843	V	Mirror position, left / right, passenger door	Left/Right Sensor	window	NUMBER	t	s=0:5	d=2
+V		mirror_ud	2A0114	1	0.019607843	V	Mirror position, up / down, passenger door	Up/Down Sensor	window	NUMBER	t	s=0:5	d=2
+V		dim	2A0113	2&8	#1		Lights in the switches, passenger door	Switch Dimming	light	SWITCH	t	s=0:255
+V		battery	2A0110	0	0.1	V	Battery voltage, passenger door	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		id_year	2A0103	2&F	#31		Year built, passenger door	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, passenger door	Julian Date of Build	id	WORD	
+V		id_serial	2A0104	1x5			Serial number, first part, passenger door	Component Serial No. 8-11	id	WORD	
+V		id_serial2	2A0105	0x6			Serial number, second part, passenger door	Component Serial No. 13-16	id	WORD	
+V		id_part	2A0106	0d4			GM part number, passenger door	8 Digit GM Part Number	id	WORD	
+V		place	2A0111	1&30	#47		Door it is wired for, passenger door	Module ID	door	WORD	tg	s=0:255
+V		id_soft	2A0101	0h2			Program version, passenger door	Software Level	id	WORD	g
+V		id_hard	2A0101	2h2			Hardware version, passenger door	Hardware Level	id	WORD	g
+T		win_down	Window down, passenger door	Window Up/Down	The window goes down.	5	window window_amps	st
+T		win_up	Window up, passenger door	Window Up/Down	The window goes up. Keep hands and heads out of it.	5	window window_amps	sct
+T		win_all	Window all the way down, passenger door	Window Express Down	The window goes all the way down and stops by itself.	5	window window_peak	st
+T		lock	Lock, passenger door	Door Lock/Unlock	This door locks.	1	lock	st
+T		unlock	Unlock, passenger door	Door Lock/Unlock	This door unlocks.	1	lock	st
+T		mirror_heat	Heated mirror, passenger door	Mirror Heat	The mirror heats.	5	mirror_heat	t
+T		mirror_up	Mirror up, passenger door	Mirror Up/Down	The mirror tilts up.	5	mirror mirror_ud	st
+T		mirror_down	Mirror down, passenger door	Mirror Up/Down	The mirror tilts down.	5	mirror mirror_ud	st
+T		mirror_left	Mirror left, passenger door	Mirror Left/Right	The mirror turns left.	5	mirror mirror_lr	st
+T		mirror_right	Mirror right, passenger door	Mirror Left/Right	The mirror turns right.	5	mirror mirror_lr	st
+T		mirror_curb	Mirror to the curb, passenger door	Mirror Curb View	The mirror tilts down, as it does in reverse.	5	mirror_ud	st
+T		mirror_in	Fold mirror in, passenger door	Mirror Fold	The mirror folds in.	5	mirror	snt
+T		mirror_out	Fold mirror out, passenger door	Mirror Fold	The mirror folds out.	5	mirror	snt
+T		dim	Lights in the switches, passenger door	Switch Dimming Feed	The lights in the door switches come on.	5	dim	t
+T		win_peak	Clear the window peak current, passenger door	Window Peak Detect Discharge	The highest current of the window motor starts at 0 again.	5	window_peak	sgt
+O		car	3C80	Car type, passenger door	Vehicle Type	Tells the door computer which car it is in.	c	CTS|SRX
+C	4567	A2	Left rear door	Left Rear Door Module (LRDM)	Window and lock of this door	
+V		open	2A0111	0&2	#33		Left rear door	Left Rear Door Jamb Sw.	door	SWITCH	t	s=0:255
+V		ajar	2A0111	0&1	#33		Left rear door, ajar switch	Door Ajar Switch	door	SWITCH	t	s=0:255
+V		window	2A0113	0&30	#43		Window motor, left rear door	Window Motor	window	WORD	t	s=0:255
+V		window_peak	2A0114	2	0.33333333-6.667	A	Window motor peak current, left rear door	Window Motor Peak Current	window	NUMBER	t	s=0:30	d=1
+V		window_amps	2A0114	3	0.33333333-6.667	A	Window motor current, left rear door	Window Current	window	NUMBER	t	s=0:30	d=1
+V		sw_window	2A0111	0&38	#48		Window switch, left rear door	Window Switch Inputs	window	WORD	t	s=0:255
+V		lock	2A0113	0&C0	#44		Lock motor, left rear door	Lock Actuator	door	WORD	t	s=0:255
+V		sw_lock	2A0111	0&C0	#49		Lock switch, left rear door	Door Lock Switch	door	WORD	t	s=0:255
+V		deadbolt	2A0113	0&3	#44		Deadbolt, left rear door	Deadbolt Actuator	door	WORD	nt	s=0:255
+V		dim	2A0113	2&8	#1		Lights in the switches, left rear door	Switch Dimming	light	SWITCH	t	s=0:255
+V		battery	2A0110	0	0.1	V	Battery voltage, left rear door	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		id_year	2A0103	2&F	#31		Year built, left rear door	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, left rear door	Julian Date of Build	id	WORD	
+V		id_serial	2A0104	1x5			Serial number, first part, left rear door	Component Serial No. 8-11	id	WORD	
+V		id_serial2	2A0105	0x6			Serial number, second part, left rear door	Component Serial No. 13-16	id	WORD	
+V		id_part	2A0106	0d4			GM part number, left rear door	8 Digit GM Part Number	id	WORD	
+V		place	2A0111	1&30	#47		Door it is wired for, left rear door	Module ID	door	WORD	tg	s=0:255
+V		id_soft	2A0101	0h2			Program version, left rear door	Software Level	id	WORD	g
+V		id_hard	2A0101	2h2			Hardware version, left rear door	Hardware Level	id	WORD	g
+T		win_down	Window down, left rear door	Window Up/Down	The window goes down.	5	window window_amps	st
+T		win_up	Window up, left rear door	Window Up/Down	The window goes up. Keep hands and heads out of it.	5	window window_amps	sct
+T		win_all	Window all the way down, left rear door	Window Express Down	The window goes all the way down and stops by itself.	5	window window_peak	st
+T		lock	Lock, left rear door	Door Lock/Unlock	This door locks.	1	lock	st
+T		unlock	Unlock, left rear door	Door Lock/Unlock	This door unlocks.	1	lock	st
+T		dim	Lights in the switches, left rear door	Switch Dimming Feed	The lights in the door switches come on.	5	dim	t
+T		win_peak	Clear the window peak current, left rear door	Window Peak Detect Discharge	The highest current of the window motor starts at 0 again.	5	window_peak	sgt
+C	4567	A3	Right rear door	Right Rear Door Module (RRDM)	Window and lock of this door	
+V		open	2A0111	0&2	#33		Right rear door	Rt. Rear Door Jamb Sw.	door	SWITCH	t	s=0:255
+V		ajar	2A0111	0&1	#33		Right rear door, ajar switch	Door Ajar Switch	door	SWITCH	t	s=0:255
+V		window	2A0113	0&30	#43		Window motor, right rear door	Window Motor	window	WORD	t	s=0:255
+V		window_peak	2A0114	2	0.33333333-6.667	A	Window motor peak current, right rear door	Window Motor Peak Current	window	NUMBER	t	s=0:30	d=1
+V		window_amps	2A0114	3	0.33333333-6.667	A	Window motor current, right rear door	Window Current	window	NUMBER	t	s=0:30	d=1
+V		sw_window	2A0111	0&38	#48		Window switch, right rear door	Window Switch Inputs	window	WORD	t	s=0:255
+V		lock	2A0113	0&C0	#44		Lock motor, right rear door	Lock Actuator	door	WORD	t	s=0:255
+V		sw_lock	2A0111	0&C0	#49		Lock switch, right rear door	Door Lock Switch	door	WORD	t	s=0:255
+V		deadbolt	2A0113	0&3	#44		Deadbolt, right rear door	Deadbolt Actuator	door	WORD	nt	s=0:255
+V		dim	2A0113	2&8	#1		Lights in the switches, right rear door	Switch Dimming	light	SWITCH	t	s=0:255
+V		battery	2A0110	0	0.1	V	Battery voltage, right rear door	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		id_year	2A0103	2&F	#31		Year built, right rear door	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, right rear door	Julian Date of Build	id	WORD	
+V		id_serial	2A0104	1x5			Serial number, first part, right rear door	Component Serial No. 8-11	id	WORD	
+V		id_serial2	2A0105	0x6			Serial number, second part, right rear door	Component Serial No. 13-16	id	WORD	
+V		id_part	2A0106	0d4			GM part number, right rear door	8 Digit GM Part Number	id	WORD	
+V		place	2A0111	1&30	#47		Door it is wired for, right rear door	Module ID	door	WORD	tg	s=0:255
+V		id_soft	2A0101	0h2			Program version, right rear door	Software Level	id	WORD	g
+V		id_hard	2A0101	2h2			Hardware version, right rear door	Hardware Level	id	WORD	g
+T		win_down	Window down, right rear door	Window Up/Down	The window goes down.	5	window window_amps	st
+T		win_up	Window up, right rear door	Window Up/Down	The window goes up. Keep hands and heads out of it.	5	window window_amps	sct
+T		win_all	Window all the way down, right rear door	Window Express Down	The window goes all the way down and stops by itself.	5	window window_peak	st
+T		lock	Lock, right rear door	Door Lock/Unlock	This door locks.	1	lock	st
+T		unlock	Unlock, right rear door	Door Lock/Unlock	This door unlocks.	1	lock	st
+T		dim	Lights in the switches, right rear door	Switch Dimming Feed	The lights in the door switches come on.	5	dim	t
+T		win_peak	Clear the window peak current, right rear door	Window Peak Detect Discharge	The highest current of the window motor starts at 0 again.	5	window_peak	sgt
+C	4567	A4	Door switches	Driver Door Switch Assembly (DDSA)	The buttons in the driver door	
+V		win_lf	2A0110	0&38	#50		Driver's window switch, left front	LF Window Switch	window	WORD	t	s=0:255
+V		win_rf	2A0110	0&7	#51		Driver's window switch, right front	RF Window Switch	window	WORD	t	s=0:255
+V		win_lr	2A0110	1&E0	#48		Driver's window switch, left rear	LR Window Switch	window	WORD	t	s=0:255
+V		win_rr	2A0110	1&1C	#52		Driver's window switch, right rear	RR Window Switch	window	WORD	t	s=0:255
+V		win_lock	2A0110	1&3	#53		Window lockout button	Window Lockout Switch	window	SWITCH	t	s=0:255
+V		win_lock_led	2A0110	3&2	#1		Window lockout light	Window Lockout LED (output)	window	SWITCH	t	s=0:255
+V		lock	2A0110	0&C0	#49		Driver's door lock switch	Door Lock Switch	door	WORD	t	s=0:255
+V		mirror_side	2A0110	2&3	#54		Mirror selected	Mirror Select Switch	window	WORD	t	s=0:255
+V		mirror	2A0110	2&F0	#55		Mirror switch	Mirror Switch	window	WORD	t	s=0:255
+V		mirror_fold	2A0110	2&C	#56		Mirror fold switch	Mirror Fold Switch	window	WORD	nt	s=0:255
+V		memory	2A0110	3&7C	#57		Seat memory button	Memory Recall Switches	seat	WORD	t	s=0:255
+V		driver	2A0110	4&3	#58		Driver	Personalization	seat	WORD	t	s=0:255
+V		battery	2A0110	5	0.1	V	Battery voltage, door switches	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		id_year	2A0103	2&F	#31		Year built, door switches	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, door switches	Julian Date of Build	id	WORD	
+V		id_serial	2A0104	1x5			Serial number, first part, door switches	Component Serial No. 8-11	id	WORD	
+V		id_serial2	2A0105	0x6			Serial number, second part, door switches	Component Serial No. 13-16	id	WORD	
+V		id_part	2A0106	0d4			GM part number, door switches	8 Digit GM Part Number	id	WORD	
+V		id_prom	2A0101	0h2			Program number, door switches	PROM ID	id	WORD	g
+V		id_cal	2A0102	0h2			Calibration number, door switches	Calibration ID	id	WORD	g
+C	4567	A6	Seats	Memory Seat Module (MSM)	The driver seat and its memory	
+V		battery	2A0110	0	0.1	V	Battery voltage, seats	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		amps	2A0110	1	0.5	A	Seat motor current	Current	seat	NUMBER	t	s=0:50	d=1
+V		sw_fwd	2A0111	0&20	#1		Seat switch, forward	Seat Forward	seat	SWITCH	t	s=0:255
+V		sw_up_f	2A0111	0&80	#1		Seat switch, front up	Seat Front Up	seat	SWITCH	t	s=0:255
+V		sw_up_r	2A0111	0&40	#1		Seat switch, rear up	Seat Rear Up	seat	SWITCH	t	s=0:255
+V		sw_back_f	2A0111	0&10	#1		Seat switch, backrest forward	Seat Recline Forward	seat	SWITCH	t	s=0:255
+V		sw_lum_f	2A0111	0&4	#1		Seat switch, lumbar out	Seat Lumbar Forward	seat	SWITCH	t	s=0:255
+V		sw_rwd	2A0111	1&20	#1		Seat switch, back	Seat Rearward	seat	SWITCH	t	s=0:255
+V		sw_dn_f	2A0111	1&80	#1		Seat switch, front down	Seat Front Down	seat	SWITCH	t	s=0:255
+V		sw_dn_r	2A0111	1&40	#1		Seat switch, rear down	Seat Rear Down	seat	SWITCH	t	s=0:255
+V		sw_back_r	2A0111	1&10	#1		Seat switch, backrest back	Seat Recline Rearward	seat	SWITCH	t	s=0:255
+V		sw_lum_r	2A0111	1&4	#1		Seat switch, lumbar in	Seat Lumbar Rearward	seat	SWITCH	t	s=0:255
+V		motor_fwd	2A011A	0&20	#1		Seat motor, forward	Seat Forward	seat	SWITCH	t	s=0:255
+V		motor_up_f	2A011A	0&80	#1		Seat motor, front up	Seat Front Up	seat	SWITCH	t	s=0:255
+V		motor_up_r	2A011A	0&40	#1		Seat motor, rear up	Seat Rear Up	seat	SWITCH	t	s=0:255
+V		motor_back_f	2A011A	0&10	#1		Seat motor, backrest forward	Seat Recline Forward	seat	SWITCH	t	s=0:255
+V		motor_lum_f	2A011A	0&4	#1		Seat motor, lumbar out	Seat Lumbar Forward	seat	SWITCH	t	s=0:255
+V		motor_rwd	2A011A	1&20	#1		Seat motor, back	Seat Rearward	seat	SWITCH	t	s=0:255
+V		motor_dn_f	2A011A	1&80	#1		Seat motor, front down	Seat Front Down	seat	SWITCH	t	s=0:255
+V		motor_dn_r	2A011A	1&40	#1		Seat motor, rear down	Seat Rear Down	seat	SWITCH	t	s=0:255
+V		motor_back_r	2A011A	1&10	#1		Seat motor, backrest back	Seat Recline Rearward	seat	SWITCH	t	s=0:255
+V		motor_lum_r	2A011A	1&4	#1		Seat motor, lumbar in	Seat Lumbar Rearward	seat	SWITCH	t	s=0:255
+V		pos_front	2A0113	0	1		Seat position, front height	Front Vertical Sensor	seat	BAR	t	s=0:255
+V		pos_rear	2A0114	0	1		Seat position, rear height	Rear Vertical Sensor	seat	BAR	t	s=0:255
+V		pos_track	2A0115	0	1		Seat position, forward / back	Horizontal Sensor	seat	BAR	t	s=0:255
+V		pos_back	2A0116	0	1		Seat position, backrest	Recline Sensor	seat	BAR	t	s=0:255
+V		pos_lumbar	2A0118	0	1		Seat position, lumbar	Lumbar Horizontal Sensor	seat	BAR	t	s=0:255
+V		id_part	2A0106	0d4			GM part number, seats	8 Digit GM Part Number	id	WORD	
+V		id_prom	2A0101	0h2			Program number, seats	PROM ID	id	WORD	g
+T		forward	Seat forward	Seat Forward/Rearward	The driver seat moves forward.	5	motor_fwd pos_track	esct
+T		back	Seat back	Seat Forward/Rearward	The driver seat moves back.	5	motor_rwd pos_track	esct
+T		front_up	Seat front up	Front Up/Down	The front of the driver seat goes up.	5	motor_up_f pos_front	esct
+T		front_down	Seat front down	Front Up/Down	The front of the driver seat goes down.	5	motor_dn_f pos_front	esct
+T		rear_up	Seat rear up	Rear Up/Down	The rear of the driver seat goes up.	5	motor_up_r pos_rear	esct
+T		rear_down	Seat rear down	Rear Up/Down	The rear of the driver seat goes down.	5	motor_dn_r pos_rear	esct
+T		back_forward	Backrest forward	Recline Forward/Rearward	The backrest of the driver seat comes forward.	5	motor_back_f pos_back	esct
+T		back_back	Backrest back	Recline Forward/Rearward	The backrest of the driver seat goes back.	5	motor_back_r pos_back	esct
+T		lumbar_out	Lumbar out	Lumbar Forward/Rearward	The lumbar support comes out.	5	motor_lum_f pos_lumbar	est
+T		lumbar_in	Lumbar in	Lumbar Forward/Rearward	The lumbar support goes in.	5	motor_lum_r pos_lumbar	est
+T		memory_1	Memory 1	Memory 1	The seat starts to move to memory 1.	5	motor_fwd pos_track	esct
+T		memory_2	Memory 2	Memory 2	The seat starts to move to memory 2.	5	motor_fwd pos_track	esct
+T		exit_1	Exit position, driver 1	Exit 1	The seat starts to move to the exit position of driver 1.	5	motor_rwd pos_track	esct
+T		exit_2	Exit position, driver 2	Exit 2	The seat starts to move to the exit position of driver 2.	5	motor_rwd pos_track	esct
+C	4567	99	Climate	HVAC Control Module	Heat, A/C, the fan in the dash and the outside temperature	
+V	456	low_coolant	2A0113	0&20	#3		Coolant level	Low Coolant Status	climate	SWITCH	t	s=0:255
+V	456	coolant_sw	2A0113	0&80	#33		Coolant level switch	Low Coolant Switch	climate	SWITCH	t	s=0:255
+V		outside	2A0110	5	0.31372549-30	F	Outside temperature	Outside Air Temp.	temp	ROUND	mt	f=OUTSIDE	s=0:120
+V		inside	2A0110	4	0.25-6.5	F	Inside temperature	Inside Air Temp.	temp	ROUND	t	f=INSIDE	s=0:120
+V		evap	2A0110	3	1-40	F	A/C evaporator temperature	Evaporator Temp.	temp	ROUND	t	s=0:120
+V		coolant	2A0116	2	1-40	F	Coolant temperature, climate	Coolant Temperature	temp	ROUND	t	s=100:260	l=|243||253|GM service manual 2006, coolant messages: A/C off over 243 °F, stop the engine over 253 °F
+V		speed	2A0116	0w	0.0078125	mph	Speed, climate	Vehicle Speed	speed	NUMBER	t	s=0:200
+V		ac_press	2A0116	4	14	psi	A/C pressure, climate	A/C Pressure	press	ROUND	t	s=0:500
+V		ac_on	2A0116	5&80	#1		A/C compressor	A/C Clutch (actual)	climate	SWITCH	t	s=0:255
+V		ac_sensor	2A0116	5&40	#6		A/C pressure sensor check	Pressure Sensor	climate	SWITCH	t	s=0:255
+V		ac_want	2A0119	0&3	#59		A/C compressor, target	A/C Clutch (desired)	climate	WORD	t	s=0:255
+V	456	ac_leak	2A0119	1	1		A/C low on refrigerant, times seen	A/C Slow Leak Fail	climate	COUNT	ut	s=0:255
+V		blower	2A0118	4	3.2235294	%	Blower motor speed, commanded	Commanded Blower	climate	BAR	t	s=0:100
+V		door_l	2A0110	0	-0.019607843+5	V	Blend door, driver side	Driver Temp. Dr. Actual	climate	NUMBER	t	s=0:5	d=2
+V		door_r	2A0110	1	-0.019607843+5	V	Blend door, passenger side	Passenger Temp. Dr. Actual	climate	NUMBER	t	s=0:5	d=2
+V		door_mode	2A0110	2	-0.019607843+5	V	Vent mode door	Htr./Def./A/C Dr. Actual	climate	NUMBER	t	s=0:5	d=2
+V		door_in	2A0113	0&10	#60		Air inlet door	Air Inlet Dr. Actual	climate	WORD	t	s=0:255
+V		door_l_want	2A0118	0	-0.019607843+5	V	Blend door, driver side, target	Driver Temp. Dr. Commanded	climate	NUMBER	t	s=0:5	d=2
+V		door_r_want	2A0118	1	-0.019607843+5	V	Blend door, passenger side, target	Passenger Temp. Dr. Commanded	climate	NUMBER	t	s=0:5	d=2
+V		door_mode_want	2A0118	2	-0.019607843+5	V	Vent mode door, target	Htr./Def./A/C Dr. Commanded	climate	NUMBER	t	s=0:5	d=2
+V		water_pump	2A0113	0&8	#1		Auxiliary coolant pump	Water Pump Relay	climate	SWITCH	t	s=0:255
+V		key_on	2A0113	0&40	#1		Key on, climate	Ignition 3 Input	switch	SWITCH	t	s=0:255
+V		sw_defog	2A0113	4&80	#61		Rear defogger button	Rear Defog Switch	climate	SWITCH	t	s=0:255
+V		sw_heat_l	2A0113	4&40	#61		Driver heated seat button	Driver Heated Seat Sw.	seat	SWITCH	t	s=0:255
+V		sw_heat_r	2A0113	4&20	#61		Passenger heated seat button	Psgr. Heated Seat Sw.	seat	SWITCH	t	s=0:255
+V		defog	2A0115	4&1	#1		Rear defogger, climate	Rear Defog Status	climate	SWITCH	t	s=0:255
+V		heat_l	2A0115	5&60	#38		Driver heated seat, climate	Driver Heated Seat Status	seat	WORD	t	s=0:255
+V		heat_r	2A0115	5&6	#38		Passenger heated seat, climate	Passenger Heated Seat Status	seat	WORD	t	s=0:255
+V		driver	2A0115	3&3	#62		Driver, climate	Driver Identification	seat	WORD	t	s=0:255
+V		sun_l	2A0111	0w	19.15	W/m²	Sunlight, driver side	Driver Sunload	climate	NUMBER	t	s=0:1200
+V		sun_r	2A0111	2w	19.15	W/m²	Sunlight, passenger side	Passenger Sunload	climate	NUMBER	t	s=0:1200
+V		sun_lv	2A0112	0	0.019607843	V	Sun sensor, driver side	Driver Solar Sensor	climate	NUMBER	t	s=0:5	d=2
+V		sun_rv	2A0112	1	0.019607843	V	Sun sensor, passenger side	Passenger Solar Sensor	climate	NUMBER	t	s=0:5	d=2
+V		light_v	2A0112	2	0.019607843	V	Light sensor	Photocell	light	NUMBER	t	s=0:5	d=2
+V		evap_v	2A0112	3	0.019607843	V	A/C evaporator sensor	Evaporator Temp.	climate	NUMBER	t	s=0:5	d=2
+V		inside_v	2A0112	4	0.019607843	V	Inside temperature sensor	Inside Air Temp.	climate	NUMBER	t	s=0:5	d=2
+V		outside_v	2A0112	5	0.019607843	V	Outside temperature sensor	Outside Air Temp.	climate	NUMBER	t	s=0:5	d=2
+V		dark	2A0119	4&3	#63		Day or night	Photocell Status	light	WORD	t	s=0:255
+V		lcd	2A0113	1w	0.0061035156	%	Climate display brightness	LCD Intensity	light	BAR	t	s=0:100
+V		led	2A0113	3	0.39215686	%	Climate button brightness	LED Intensity	light	BAR	t	s=0:100
+V		id_year	2A0103	2&F	#31		Year built, climate	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, climate	Julian Date of Build	id	WORD	
+V		id_part	2A0106	0d4			GM part number, climate	8 Digit GM Part Number	id	WORD	
+V		dimmed	2A0114	2&1	#0		Dimming on, climate	Dimming Enabled	light	SWITCH	tg	s=0:255
+V		dim	2A0114	3	0.39215686	%	Dimming level, climate	Dim Level Requested	light	BAR	tg	s=0:100
+V		key_count	2A0119	5	1		Ignition cycles, climate	Ignition Counter	switch	COUNT	tg	s=0:255
+V		id_prom	2A0101	0h2			Program number, climate	PROM ID	id	WORD	g
+V		id_cal	2A0102	0h2			Calibration number, climate	Calibration ID	id	WORD	g
+T		blower	Blower motor, full speed	Blower Motor	The blower in the dash runs at full speed.	5	blower	t
+T	456	water_pump	Auxiliary coolant pump	Water Pump Control	The small electric coolant pump runs.	5	water_pump	t
+T		door_l_1	Blend door, driver side, one end	Driver Temp. Door Position	The hot and cold door behind the dash runs all the way to one side.	20	door_l	t
+T		door_l_2	Blend door, driver side, other end	Driver Temp. Door Position	The hot and cold door behind the dash runs all the way to one side.	20	door_l	t
+T		door_r_1	Blend door, passenger side, one end	Passenger Temp. Door Position	The hot and cold door behind the dash runs all the way to one side.	20	door_r	t
+T		door_r_2	Blend door, passenger side, other end	Passenger Temp. Door Position	The hot and cold door behind the dash runs all the way to one side.	20	door_r	t
+T		door_mode_1	Vent mode door, one end	Htr./Def./A/C Door Position	The door for feet, dash and windshield runs all the way to one side.	20	door_mode	t
+T		door_mode_2	Vent mode door, other end	Htr./Def./A/C Door Position	The door for feet, dash and windshield runs all the way to one side.	20	door_mode	t
+T		door_in_1	Air inlet door, one end	Air Inlet Door Position	The door changes between air from outside and from inside.	20	door_in	t
+T		door_in_2	Air inlet door, other end	Air Inlet Door Position	The door changes between air from outside and from inside.	20	door_in	t
+T		lcd	Climate display, full brightness	LCD Intensity	The climate display goes to full brightness.	5	lcd	t
+T		led	Climate buttons, full brightness	LED Intensity	The lights in the climate buttons go to full brightness.	5	led	t
+C	4567	86	Key fobs, tires	Remote Function Actuation (RFA) and Tire Pressure Monitor (TPM)	Key fobs and tire pressure sensors	
+V		tire_lf	2A0119	0&7F	7	psi	Tire pressure, left front	LF Tire Pressure	tire	ROUND	mt	f=TIRE LEFT FRONT	s=0:60	b=80	l=25|42|5||GM owner's manual 2006, page 3-52
+V		tire_rf	2A0119	1&7F	7	psi	Tire pressure, right front	RF Tire Pressure	tire	ROUND	mt	f=TIRE RIGHT FRONT	s=0:60	b=80	l=25|42|5||GM owner's manual 2006, page 3-52
+V		tire_lr	2A0119	3&7F	7	psi	Tire pressure, left rear	LR Tire Pressure	tire	ROUND	mt	f=TIRE LEFT REAR	s=0:60	b=80	l=25|42|5||GM owner's manual 2006, page 3-52
+V		tire_rr	2A0119	2&7F	7	psi	Tire pressure, right rear	RR Tire Pressure	tire	ROUND	mt	f=TIRE RIGHT REAR	s=0:60	b=80	l=25|42|5||GM owner's manual 2006, page 3-52
+V		sensor_lf	2A0119	0&80	#6		Tire sensor, left front	LF Tire Press. Sensor Status	tire	SWITCH	t	s=0:255
+V		sensor_rf	2A0119	1&80	#6		Tire sensor, right front	RF Tire Press. Sensor Status	tire	SWITCH	t	s=0:255
+V		sensor_lr	2A0119	3&80	#6		Tire sensor, left rear	LR Tire Press. Sensor Status	tire	SWITCH	t	s=0:255
+V		sensor_rr	2A0119	2&80	#6		Tire sensor, right rear	RR Tire Press. Sensor Status	tire	SWITCH	t	s=0:255
+V		mode_lf	2A011A	0&7	#64		Tire sensor mode, left front	LF Pressure Sensor Mode	tire	WORD	tf	s=0:255
+V		mode_rf	2A011A	1&7	#64		Tire sensor mode, right front	RF Pressure Sensor Mode	tire	WORD	tf	s=0:255
+V		mode_lr	2A011A	2&7	#64		Tire sensor mode, left rear	LR Pressure Sensor Mode	tire	WORD	tf	s=0:255
+V		mode_rr	2A011A	3&7	#64		Tire sensor mode, right rear	RR Pressure Sensor Mode	tire	WORD	tf	s=0:255
+V		learn	2A0118	0&3	#65		Tire sensor learn mode	Sensor Learn Mode	tire	SWITCH	t	s=0:255
+V		fobs	2A0110	0&7	#66		Key fobs learned	No. of Fob's Programmed	key	COUNT	t	s=0:4
+V		fob	2A0110	1&F0	#67		Key fob used last	Last Fob Used	key	WORD	t	s=0:255
+V		fob_button	2A0110	1&7	#68		Key fob button used last	Key Pressed On Fob	key	WORD	t	s=0:255
+V		strange	2A0110	3&2	#69		Unknown key fobs heard	Invalid Transmitter	key	SWITCH	t	s=0:255
+V		id_part	2A0106	0d4			GM part number, key fobs, tires	8 Digit GM Part Number	id	WORD	
+V		id_prom	2A0101	0h2			Program number, key fobs, tires	PROM ID	id	WORD	g
+V		id_cal	2A0102	0h2			Calibration number, key fobs, tires	Calibration ID	id	WORD	g
+T		learn	Listen for tire sensors	Sensor Learn Mode Enable	The car waits for tire sensors it does not know yet.	120	learn	s
+C	4567	C0	Anti-theft	Theft Deterrent Module (TDM)	The keys and whether the engine may run	
+V		state	2A0111	4&1F	#70		Theft system	VTD States	key	WORD	t	s=0:255
+V		no_start	2A0114	2&8	#0		Starting blocked	Start Disabled	key	SWITCH	t	s=0:255
+V		keys	2A0110	3	1		Keys learned	No. of Learned Key Codes	key	COUNT	t	s=0:255
+V		keys_master	2A0113	5	1		Master keys learned	Master Keys Learned	key	COUNT	t	s=0:255
+V		valet	2A0112	2&8	#0		Valet key in use	Valet Flag	key	SWITCH	t	s=0:255
+V		learn_time	2A0110	1&3F	-10+600	time	Time left to learn a key	Auto. Learn Timer	key	NUMBER	t	s=0:3600
+V		tamper	2A0111	3&8	#0		Tampering seen	Tamper Flag	key	SWITCH	t	s=0:255
+V		fuel_off	2A0114	4&4	#0		Fuel off until the key is turned off, theft system	Fuel Disable Ignition Off	key	SWITCH	t	s=0:255
+V		alone	2A0114	4&10	#0		Lost touch with the engine computer	VTD Fail Enable	key	SWITCH	t	s=0:255
+V		battery	2A0114	0w	0.01	V	Battery voltage, anti-theft	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		key_volts	2A0114	5	0.0611	V	Ignition voltage, anti-theft	Ignition Voltage	elec	NUMBER	t	s=0:16	d=1
+V		id_year	2A0103	2&F	#31		Year built, anti-theft	Year Module Built	id	WORD	
+V		id_part	2A0106	0d4			GM part number, anti-theft	8 Digit GM Part Number	id	WORD	
+V		first_key	2A0112	1&4	#0		First key learned	First Key Flag	key	SWITCH	tg	s=0:255
+V		two_keys	2A0112	2&40	#0		Two good keys seen	Two Good Keys Flag	key	SWITCH	tg	s=0:255
+V		learn_count	2A0113	1	1		Key learning counter	Auto. Learn Counter	key	COUNT	tg	s=0:255
+V		factory	2A0112	0	1		Factory counter	Manufacturers Enable Counter	key	COUNT	tg	s=0:255
+V		dash_mode	2A0112	1&80	#1		Dash mode	Dash Mode	key	SWITCH	utg	s=0:255
+V		export	2A0112	1&40	#1		Export mode	Export Mode	key	SWITCH	ntg	s=0:255
+V		fuel_on	2A0114	4&1	#0		Fuel allowed to continue	Fuel Continue	key	SWITCH	utg	s=0:255
+V		password	2A0114	2&1	#1		Theft computer sends its password	Report Password	key	SWITCH	tg	s=0:255
+V		key_count	2A0110	5	1		Ignition cycles, anti-theft	Ignition Counter	switch	COUNT	tg	s=0:255
+V		id_prom	2A0101	0h2			Program number, anti-theft	PROM ID	id	WORD	g
+V		id_cal	2A0102	0h2			Calibration number, anti-theft	Calibration ID	id	WORD	g
+C	4567	97	OnStar	Vehicle Communication Interface Module (VCIM)	OnStar	
+T		led_green	OnStar light, green	Green LED	The little OnStar light turns green.	5		
+T		led_red	OnStar light, red	Red LED	The little OnStar light turns red.	5		
+O		language	3C56	Language of OnStar	Set Language	The language OnStar speaks.	n	English|French|Spanish
+C	4567	81	Amplifier	Audio Amplifier	Speakers, volume and tone	
+V		mute	2A0110	1&80	#1		Sound muted	Mute Button	sound	SWITCH	t	s=0:255
+V		auto_volume	2A0110	1&40	#1		Speed-sensitive volume	Auto Volume Control	sound	SWITCH	t	s=0:255
+V		field	2A0110	1&3E	#71		Sound field	DSP Selected	sound	WORD	t	s=0:255
+V		phone	2A0110	2&20	#1		Phone call active	Phone Active	sound	SWITCH	t	s=0:255
+V		in_left	2A0110	2&8	#1		Radio input, left	Radio Left Channel	sound	SWITCH	t	s=0:255
+V		in_right	2A0110	2&4	#1		Radio input, right	Radio Right Channel	sound	SWITCH	t	s=0:255
+V		sp_sub	2A0110	0&80	#1		Subwoofer	Rear Subwoofer	sound	SWITCH	t	s=0:255
+V		sp_lf	2A0110	0&2	#1		Tweeter, left front door	LF Tweeter - Door	sound	SWITCH	t	s=0:255
+V		sp_rf	2A0110	0&1	#1		Tweeter, right front door	RF Tweeter - Door	sound	SWITCH	t	s=0:255
+V		sp_lr	2A0110	0&20	#1		Speaker, left rear	LR Full Range	sound	SWITCH	t	s=0:255
+V		sp_rr	2A0110	0&10	#1		Speaker, right rear	RR Full Range	sound	SWITCH	t	s=0:255
+V		sp_center	2A0110	1&1	#1		Center speaker	Center Mid Range Speaker	sound	SWITCH	t	s=0:255
+V		battery	2A0110	3	0.070588235	V	Battery voltage, amplifier	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		mic_high	2A0110	4	1		Cabin microphone, wire +	Microphone High	sound	BAR	t	s=0:255
+V		mic_low	2A0110	5	1		Cabin microphone, wire -	Microphone Low	sound	BAR	t	s=0:255
+V		balance	2A0111	1	1		Balance	Balance Control	sound	BAR	t	s=0:255
+V		fade	2A0111	2	1		Fade	Fade Control	sound	BAR	t	s=0:255
+V		volume	2A0112	1	1		Volume	Volume Control	sound	BAR	t	s=0:255
+V		bass	2A0112	2	1		Bass	Bass Control	sound	BAR	t	s=0:255
+V		mid	2A0112	3	1		Midrange	Mid Control	sound	BAR	t	s=0:255
+V		treble	2A0112	4	1		Treble	Treble Control	sound	BAR	t	s=0:255
+V		id_year	2A0103	2&F	#31		Year built, amplifier	Year Module Built	id	WORD	
+V		id_day	2A0103	3x3			Day of the year built, amplifier	Julian Date of Build	id	WORD	
+V		id_serial	2A0104	1x5			Serial number, first part, amplifier	Component Serial No. 8-11	id	WORD	
+V		id_part	2A0106	0d4			GM part number, amplifier	8 Digit GM Part Number	id	WORD	
+V		tone	2A0111	0	1		Tone generator	Tone Generator	sound	BAR	tg	s=0:255
+V		mono	2A0112	5	1		Volume, mono channel	Mono Volume Control	sound	BAR	tg	s=0:255
+V		key_count	2A0114	0	1		Ignition cycles, amplifier	Ignition Counter	switch	COUNT	tg	s=0:255
+V		id_prom	2A0101	0h2			Program number, amplifier	PROM ID	id	WORD	g
+V		id_cal	2A0102	0h2			Calibration number, amplifier	Calibration ID	id	WORD	g
+T	56	sp_lf	Speaker, left front	Left Front Full Range	Only this speaker plays.	5	mute	n
+T	56	sp_rf	Speaker, right front	Right Front Full Range	Only this speaker plays.	5	mute	n
+T	56	sp_lr	Speaker, left rear	Left Rear Full Range	Only this speaker plays.	5	mute	n
+T	56	sp_rr	Speaker, right rear	Right Rear Full Range	Only this speaker plays.	5	mute	n
+T	56	sp_lft	Speaker, left front tweeter	Left Front Tweeter	Only this speaker plays.	5	mute	n
+T	56	sp_rft	Speaker, right front tweeter	Right Front Tweeter	Only this speaker plays.	5	mute	n
+T	56	sp_sub_1	Speaker, subwoofer coil 1	Rear Subwoofer Coil 1	Only this speaker plays.	5	mute	n
+T	56	sp_sub_2	Speaker, subwoofer coil 2	Rear Subwoofer Coil 2	Only this speaker plays.	5	mute	n
+T		chime_hi_1	Chime, high, once	High and Single Tone	The chime rings.	5	mute	n
+T		chime_hi_f	Chime, high, fast	High Tone - Fast Rate	The chime rings.	5	mute	n
+T		chime_hi_s	Chime, high, slow	High Tone - Slow Rate	The chime rings.	5	mute	n
+T		chime_lo_1	Chime, low, once	Low and Single Tone	The chime rings.	5	mute	n
+T		chime_lo_f	Chime, low, fast	Low Tone - Fast Rate	The chime rings.	5	mute	n
+T		chime_lo_s	Chime, low, slow	Low Tone - Slow Rate	The chime rings.	5	mute	n
+C	4567	89	Satellite radio	Digital Radio Receiver (DRR)	XM	
+V		status	2A01FD	0&7	#72		Satellite radio	Digital Radio Receiver Status	radio	WORD	t	s=0:255
+V	456	antenna	2A01FD	1	1	mA	Satellite antenna current	Digital Radio Antenna	radio	NUMBER	t	s=0:255
+V		battery	2A01FE	0	0.070588235	V	Battery voltage, satellite radio	Battery Voltage	elec	NUMBER	t	s=10:16	d=1
+V		key_count	2A01FE	1	1		Ignition cycles, satellite radio	Ignition Counter	switch	COUNT	tg	s=0:255
+V		key	2A01FE	2&F	#73		Key position, satellite radio	Power Mode	switch	WORD	tg	s=0:255
+C	4567	80	Radio	Radio	The factory radio	n
+V		phone	2A0111	2&80	#29		Phone connected to the radio	Phone	radio	SWITCH	n	s=0:255
+V		antenna	2A0111	2&40	#1		Radio antenna power	Antenna	radio	SWITCH	n	s=0:255
+V		theft	2A0111	2&20	#0		Radio is locked to this car	Theft Armed	radio	SWITCH	n	s=0:255
+V		hours	2A0112	0ws	0.25	h	Hours the radio has played	Total Radio Hours	radio	NUMBER	n	s=0:1000
+V		hours_cd	2A0112	2ws	0.25	h	Hours of CD	Total CD Hours	radio	NUMBER	n	s=0:1000
+V		am	2A0113	0&F	#74		AM signal	AM Signal Strength	radio	WORD	n	s=0:255
+V		fm	2A0113	0&F	#75		FM signal	FM Signal Strength	radio	WORD	n	s=0:255
+V		stop_FM_A	2A0114	0	1	dBuV	Signal needed to stop at a station, FM, first pass	FM Pass A Stop Level	radio	NUMBER	n	s=0:100
+V		stop_FM_B	2A0114	1	1	dBuV	Signal needed to stop at a station, FM, second pass	FM Pass B Stop Level	radio	NUMBER	n	s=0:100
+V		stop_AM_A	2A0114	2	1	dBuV	Signal needed to stop at a station, AM, first pass	AM Pass A Stop Level	radio	NUMBER	n	s=0:100
+V		stop_AM_B	2A0114	3	1	dBuV	Signal needed to stop at a station, AM, second pass	AM Pass B Stop Level	radio	NUMBER	n	s=0:100
+V		country	2A0115	0&1F	#76		Country the radio is set to	Point of Sale	radio	WORD	n	s=0:255
+V		region	2A0115	3&7	#77		Region the radio is set to	Region Code	radio	WORD	n	s=0:255
+V		dvd_region	2A0115	4&7	#78		DVD region	DVD Region Code	radio	WORD	n	s=0:255
+V		cd_focus	2A0117	0&F0	#79		CD error, focus	CD Focus Error	radio	WORD	n	s=0:255
+V		cd_spin	2A0117	0&F	#79		CD error, motor	CD Spindle Servo Error	radio	WORD	n	s=0:255
+V		cd_load	2A0117	1&F0	#79		CD error, loading	CD Load/Unload Error	radio	WORD	n	s=0:255
+V		dvd_focus	2A0117	3&F0	#79		DVD error, focus	DVD Focus Error	radio	WORD	n	s=0:255
+V		dvd_servo	2A0117	4&F0	#79		DVD error, laser arm	DVD Servo On Error	radio	WORD	n	s=0:255
+V		dvd_load	2A0117	5&F0	#79		DVD error, loading	DVD Load/Unload Error	radio	WORD	n	s=0:255
+V		dvd_move	2A0117	5&F	#79		DVD error, movement	DVD Abnormal Movement Error	radio	WORD	n	s=0:255
+V		signal	2A0119	0	1	dBuV	Radio signal now	Signal Strength	radio	NUMBER	n	s=0:100
+V		disc	2A0120	3&80	#0		Disc inserted	CD/Map Inserted	radio	SWITCH	n	s=0:255
+V		disc_kind	2A0120	4&7	#80		Kind of disc	CD Type	radio	WORD	n	s=0:255
+V		cdx_focus	2A0124	0&F0	#79		CD changer error, focus	ICDX Focus Error	radio	WORD	n	s=0:255
+V		cdx_access	2A0124	0&F	#79		CD changer error, finding a track	ICDX Access Error	radio	WORD	n	s=0:255
+V		cdx_mech	2A0124	1&F0	#79		CD changer error, mechanism	ICDX Mechanical Error	radio	WORD	n	s=0:255
+V		cdx_read	2A0124	2&F0	#79		CD changer error, reading	ICDX Data Read Error	radio	WORD	n	s=0:255
+V		id_year	2A0103	2&F	#31		Year built, radio	Year Module Built	id	WORD	n
+V		id_day	2A0103	3x3			Day of the year built, radio	Julian Date of Build	id	WORD	n
+V		id_part	2A0106	0d4			GM part number, radio	8 Digit GM Part Number	id	WORD	n
+V		cars	2A0111	3	1		Cars this radio was in	New VIN Counter	radio	COUNT	ng	s=0:255
+V		fault_cycles	2A0114	4	1		Ignition cycles since the last radio code	Ign. Cycles Since last DTC	radio	COUNT	ng	s=0:255
+V		noise_1	2A0119	1	1		Radio noise, ultrasonic	Ultrasonic Noise	radio	COUNT	ng	s=0:255
+V		noise_2	2A0119	2	1		Radio noise, wide band	Wide Band Noise	radio	COUNT	ng	s=0:255
+V		level	2A0122	1&1F	#81		Radio level	Radio Type	radio	WORD	ng	s=0:255
+V		id_prom	2A0101	0h2			Program number, radio	PROM ID	id	WORD	ng
+V		id_prom2	2A0101	2h2			Program number 2, radio	PROM ID 2	id	WORD	ng
+V		id_prom3	2A0101	4h2			Program number 3, radio	PROM ID 3	id	WORD	ng
+V		id_cal	2A0102	0h2			Calibration number, radio	Calibration ID	id	WORD	ng
+V		id_site	2A0104	0x1			Plant it was built in, radio	Manufacturing Site	id	WORD	ng
+V		id_shift	2A0104	1x1			Shift it was built in, radio	Manufacturing Shift Info.	id	WORD	ng
+V		id_seq	2A0104	2x4			Number in the row it was built, radio	Build Sequence Number	id	WORD	ng
+O		dim_delay	3CAE	Dimming delay of the radio	Dimming Delay	How slowly the radio follows the dash dimmer.	n	None|0.05 seconds|0.1 seconds|0.15 seconds|0.2 seconds|0.25 seconds|0.3 seconds
+O		export	3C80	Export radio	Export ID	Tells the radio that it is an export model.	n	Yes|No
+O		language	3C80	Language of the radio	Language	The language on the factory radio.	n	English|French|German|Spanish|Japanese
+O		long_wave	3C93	Long wave	Long Wave	Whether the radio has the long wave band.	n	On|Off
+O		traffic	3C93	Traffic stations	Traffic Seek	Whether the radio looks for traffic stations.	n	On|Off
+O		car	3C95	Car type, radio	Vehicle Type	Tells the radio which car it is in.	n	CTS|SRX
+C	4567	87	Antenna	TV Antenna Module	The antennas for TV	n
+V		battery	2A0110	0	1	V	Battery voltage, antenna	Battery Voltage	elec	NUMBER	n	s=10:16	d=1
+V		running	2A0110	2&80	#0		Engine running, antenna	Engine Running	radio	SWITCH	n	s=0:255
+V		tuner	2A0110	2&40	#82		TV tuner	Tuner Operating Mode	radio	SWITCH	n	s=0:255
+V		driver	2A0110	3&7	#83		Driver, antenna	Driver Identification	radio	WORD	n	s=0:255
+V		country	2A0110	5&3F	#84		Country the TV antenna is set to	Point of Sale	radio	WORD	n	s=0:255
+V		video	2A0112	4&1	#85		TV picture comes from	Video Source	radio	WORD	n	s=0:255
+V		audio	2A0112	5&1	#85		TV sound comes from	Audio Source	radio	WORD	n	s=0:255
+V		interlock	2A0113	0&8	#1		TV picture off while driving	Video Interlock	radio	SWITCH	n	s=0:255
+V		hot	2A0113	1&80	#25		TV tuner temperature	TV Tuner Temperature	radio	SWITCH	n	s=0:255
+V		low	2A0113	1&40	#3		TV tuner voltage	TV Tuner Low Voltage	radio	SWITCH	n	s=0:255
+V		ant_video	2A0114	0&7	#86		TV antenna for the picture	Antenna Receiving Video	radio	WORD	n	s=0:255
+V		ant_audio	2A0114	1&7	#86		TV antenna for the sound	Antenna Receiving Audio	radio	WORD	n	s=0:255
+V		id_year	2A0103	2&F	#31		Year built, antenna	Year Module Built	id	WORD	n
+V		id_day	2A0103	3x3			Day of the year built, antenna	Julian Date of Build	id	WORD	n
+V		id_part	2A0106	0d4			GM part number, antenna	8 Digit GM Part Number	id	WORD	n
+V		key	2A0110	1&F	#73		Key position, antenna	System Power Mode	radio	WORD	ng	s=0:255
+V		rate	2A0113	1&1	#87		TV picture rate	TV Tuner Sync Rate	radio	WORD	ng	s=0:255
+V		id_phase	2A0101	0x1			Program phase, antenna	Program Phase	id	WORD	ng
+V		id_soft	2A0101	1h1			Program version, antenna	Software Release Level	id	WORD	ng
+V		id_prom	2A0101	2h3			Program number, antenna	Software	id	WORD	ng
+V		id_cal	2A0102	0h2			Calibration number, antenna	Calibration ID	id	WORD	ng
+T		ant_1	TV antenna 1	Antenna 1	This antenna is used alone.	10	ant_video	n
+T		ant_2	TV antenna 2	Antenna 2	This antenna is used alone.	10	ant_video	n
+T		ant_3	TV antenna 3	Antenna 3	This antenna is used alone.	10	ant_video	n
+T		ant_4	TV antenna 4	Antenna 4	This antenna is used alone.	10	ant_video	n

@@ -21,6 +21,9 @@ final class ReportCard extends FrameLayout {
     private final LauncherActivity a;
     private final Runnable closed;
     private final EditText said;
+    private final Parts.Name name;
+    /** one for the whole card: sent again, because the answer got lost, it is still the same report */
+    private final String code = Report.code();
     private final TextView words, what;
     private final Widgets.Pill send, cancel;
     private boolean busy;
@@ -54,18 +57,19 @@ final class ReportCard extends FrameLayout {
         box.setColor(0x10ffffff);
         box.setStroke(Math.max(1, Ui.px(1f)), 0x30ffffff);
         box.setCornerRadius(4f * Ui.s);
-        said.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Report.WORDS)});
+        said.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Feedback.WORDS)});
         said.setBackground(box);
         said.setPadding(Ui.px(12f), Ui.px(9f), Ui.px(12f), Ui.px(9f));
         addView(said, Ui.at(148f, 92f, 728f, 96f));
 
-        addView(Ui.text(a, "This is sent with it. No names, places or messages:", 15f, 300, 104, Ui.DIM), Ui.at(148f, 200f, 728f, 24f));
-        what = Ui.text(a, "One moment ...", 13f, 300, 100, 0xffa9adb3);
+        name = new Parts.Name(a, this, this, 148f, 198f, 728f, 42f, 330f, 17f);
+        addView(Ui.text(a, "This is sent too. No names, places or messages:", 15f, 300, 104, Ui.DIM), Ui.at(148f, 252f, 728f, 24f));
+        what = Ui.text(a, "One moment...", 13f, 300, 100, 0xffa9adb3);
         what.setSingleLine(false);
         ScrollView s = new ScrollView(a);
         s.setScrollbarFadingEnabled(false);
         s.addView(what, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        addView(s, Ui.at(148f, 228f, 728f, 230f));
+        addView(s, Ui.at(148f, 280f, 728f, 180f));
         words = Ui.text(a, "", 17f, 300, 104, Ui.TEXT);
         addView(words, Ui.at(148f, 470f, 728f, 28f));
         List<View> none = new ArrayList<View>();
@@ -109,6 +113,7 @@ final class ReportCard extends FrameLayout {
     private void keyboardAway() {
         InputMethodManager imm = (InputMethodManager) a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(getWindowToken(), 0);
+        name.done();
     }
 
     private void go() {
@@ -121,12 +126,12 @@ final class ReportCard extends FrameLayout {
             return;
         }
         busy = true;
+        name.keep();
         words.setTextColor(Ui.TEXT);
-        words.setText("Sending ...");
+        words.setText("Sending...");
         send.setVisibility(INVISIBLE);
         cancel.setVisibility(INVISIBLE);
-        final String code = Report.code();
-        Report.send(code, Report.whole(problem, about), new Report.Done() {
+        Report.send(code, Feedback.problem(name.said(), problem, about), new Report.Done() {
             @Override
             public void on(String wrong) {
                 busy = false;
@@ -138,10 +143,12 @@ final class ReportCard extends FrameLayout {
                     return;
                 }
                 removeAllViews();
+                // the card was opaque and is gone: the rows of the page below would be seen through the code. Not fully opaque, see Setup
+                setBackgroundColor(0xfe000000);
                 TextView big = Ui.text(a, code, 74f, 300, 118, Color.WHITE);
                 big.setGravity(Gravity.CENTER_HORIZONTAL);
                 big.setLetterSpacing(0.12f);
-                TextView top = Ui.text(a, "Sent. Your code is", 22f, 300, 106, Ui.DIM), under = Ui.text(a, "Take a picture of it and mention it when you ask for help.", 18f, 300, 104, Ui.TEXT);
+                TextView top = Ui.text(a, "Sent. Your code is", 22f, 300, 106, Ui.DIM), under = Ui.text(a, "Take a picture of it. Give me this code when you ask for help.", 18f, 300, 104, Ui.TEXT);
                 top.setGravity(Gravity.CENTER_HORIZONTAL);
                 under.setGravity(Gravity.CENTER_HORIZONTAL);
                 addView(top, Ui.at(112f, 170f, 800f, 34f));

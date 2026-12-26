@@ -5,8 +5,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Environment;
 
-import org.json.JSONObject;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -14,41 +12,32 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A copy of the settings on the radio's shared storage. Updates keep the settings anyway; this one also outlives the app
- * itself. Only what is listed here goes in or comes back, each as what it has to be. What belongs to this one radio (the
- * phone's pairing code, what was set up) and whom the driver talks to is not in it.
+ * itself. What goes in and comes back is decided in AllSettings. What belongs to this one radio (the phone's pairing code, what
+ * was set up) and whom the driver talks to is not in it.
+ *
+ * And a second copy, inside the launcher's own folder and with everything in it: the radio loses its power whenever it likes, and
+ * Android starts with no settings at all when it can't read their file.
  */
 final class Keep {
     private Keep() {
     }
 
-    private static final Map<String, String> KIND = new HashMap<String, String>();
-
-    private static void kind(String k, String names) {
-        for (String n : names.split(" ")) KIND.put(n, k);
-    }
-
-    static {
-        kind("b", "audioAwake boxPower metric notifyFavOnly notifyFollowSilent notifyHideDriving notifySound phoneNotify sending tripFed updateBeta s_auto s_chimes zlink");
-        kind("i", "carYear bg driver nightPct notifySecsIx s_balance s_fade s_field s_nav s_preset s_volume "
-                + "s_tone00 s_tone01 s_tone02 s_tone10 s_tone11 s_tone12 s_tone20 s_tone21 s_tone22");
-        kind("l", "notifyMuteUntil");
-        kind("f", "bestG fuelUsed tripA tripB c2_avgMph c2_fuelPct c2_mpgAvg");
-        kind("t", "carColor carLine hidden name1 name2 notifyApps notifyBlock notifyOff theme theme1 theme2 updateSkip");
-        String own = Addon.get().switches();
-        if (own.length() > 0) kind("b", own);
-    }
-
-    private static final int MOST = 1000000;
+    /** More than all the lists together can be. The older versions read no file with more than a million letters. */
+    private static final int MOST = 16000000;
 
     static File file() {
         return new File(Environment.getExternalStorageDirectory(), "CTS-V/settings.json");
+    }
+
+    /** The same once more. The older versions don't know this one: after "Go back a version" they write over the first one, without what they don't know. */
+    private static File fromThree() {
+        return new File(Environment.getExternalStorageDirectory(), "CTS-V/settings-3.json");
     }
 
     static boolean allowed(Context c) {
@@ -68,22 +57,18 @@ final class Keep {
     /** null = saved */
     static String save(Context c) {
         try {
-            JSONObject all = new JSONObject();
-            for (Map.Entry<String, ?> e : Prefs.of(c).getAll().entrySet()) {
-                Object v = e.getValue();
-                String k = v instanceof Boolean ? "b" : v instanceof Integer ? "i" : v instanceof Long ? "l" : v instanceof Float ? "f" : "t";
-                if (v == null || !k.equals(KIND.get(e.getKey()))) continue;
-                all.put(e.getKey(), new JSONObject().put(k, v instanceof Float ? Double.valueOf(((Float) v).doubleValue()) : v));
-            }
-            JSONObject o = new JSONObject().put("launcher", Journal.version(c)).put("settings", all);
-            File f = file(), part = new File(f.getPath() + ".part");
+            String all = AllSettings.copy(Prefs.of(c).getAll(), Journal.version(c), false);
+            File f = file();
             if (!f.getParentFile().isDirectory() && !f.getParentFile().mkdirs()) return "The storage can't be written.";
-            FileOutputStream out = new FileOutputStream(part);
-            out.write(o.toString(1).getBytes("UTF-8"));
-            out.getFD().sync();
-            out.close();
-            if (!part.renameTo(f)) return "The storage can't be written.";
-            Journal.note("settings: saved, " + all.length());
+            if (all.getBytes("UTF-8").length > MOST) return "Too much for one file. Delete old entries of the service log first.";
+            if (!write(f, all)) return "The storage can't be written.";
+            Journal.note("settings: saved, " + all.length() + " letters");
+            // this one only helps out: without it the copy is still a whole one
+            try {
+                if (!write(fromThree(), all)) throw new IOException("not renamed");
+            } catch (IOException e) {
+                Journal.warn("settings: the second file of the copy was not written: " + e.getClass().getSimpleName());
+            }
             return null;
         } catch (Exception e) {
             Journal.warn("settings: not saved: " + e.getClass().getSimpleName());
@@ -91,29 +76,50 @@ final class Keep {
         }
     }
 
+    static final String LOG = "service-log.csv";
+
+    /** The service log as a table for people, in the folder where they look first. null = saved */
+    static String saveLog() {
+        try {
+            File f = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), LOG);
+            if (!f.getParentFile().isDirectory() && !f.getParentFile().mkdirs()) return "The storage can't be written.";
+            if (!write(f, ServiceLog.table())) return "The storage can't be written.";
+            Journal.note("settings: the service log was saved");
+            return null;
+        } catch (Exception e) {
+            Journal.warn("settings: service log not saved: " + e.getClass().getSimpleName());
+            return "The service log could not be saved.";
+        }
+    }
+
+    /** What the Tech 2 pages have recorded, as a table any program can open: in Download, folder "Tech 2". null = saved */
+    static String table(String name, String text) {
+        try {
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Tech 2");
+            if (!dir.isDirectory() && !dir.mkdirs()) return "The storage can't be written.";
+            if (!write(new File(dir, name), text)) return "The storage can't be written.";
+            Journal.note("tech 2: a recording was saved, " + text.length() + " letters");
+            return null;
+        } catch (Exception e) {
+            Journal.warn("tech 2: recording not saved: " + e.getClass().getSimpleName());
+            return "The recording could not be saved.";
+        }
+    }
+
     /** null = restored; it shows after the launcher was started again */
     static String restore(Context c) {
         final String no = "That file is not a copy of the settings.";
-        SharedPreferences.Editor e = Prefs.of(c).edit();
-        int n = 0;
+        Map<String, Object> all;
         try {
-            JSONObject all = new JSONObject(read(file())).getJSONObject("settings");
-            for (Iterator<String> i = all.keys(); i.hasNext(); ) {
-                String k = i.next(), kind = KIND.get(k);
-                JSONObject one = all.optJSONObject(k);
-                if (kind == null || one == null || !one.has(kind)) continue;
-                if (kind.equals("b")) e.putBoolean(k, one.getBoolean("b"));
-                else if (kind.equals("i")) e.putInt(k, one.getInt("i"));
-                else if (kind.equals("l")) e.putLong(k, one.getLong("l"));
-                else if (kind.equals("f")) e.putFloat(k, (float) one.getDouble("f"));
-                else if (one.getString("t").length() <= 20000) e.putString(k, one.getString("t"));
-                n++;
-            }
+            all = AllSettings.back(read(file()), old(fromThree()), Prefs.of(c).getAll());
+        } catch (AllSettings.TooLong x) {
+            Journal.warn("settings: not restored: too long together");
+            return "Not restored. Both service logs together are too long. Delete old entries first.";
         } catch (Exception x) {
             Journal.warn("settings: not restored: " + x.getClass().getSimpleName());
             return no;
         }
-        if (n == 0) return no;
+        if (all == null) return no;
         Context early = c.getApplicationContext().createDeviceProtectedStorageContext();
         try {
             // what is there now is written out and put aside, for the case that the launcher can't live with the others
@@ -125,12 +131,24 @@ final class Keep {
             Journal.warn("settings: not restored: " + x);
             return "The settings could not be saved.";
         }
-        if (!e.commit()) {
+        if (!AllSettings.into(Prefs.of(c).edit(), all).commit()) {
             forget(early);
             return "The settings could not be saved.";
         }
-        Journal.note("settings: restored, " + n);
+        // until the launcher starts again it goes on writing, and then into the log that came back
+        ServiceLog.load(Prefs.of(c));
+        Journal.note("settings: restored, " + all.size());
         return null;
+    }
+
+    /** Whole under its name, or not at all. */
+    private static boolean write(File f, String text) throws IOException {
+        File part = new File(f.getPath() + ".part");
+        try (FileOutputStream out = new FileOutputStream(part)) {
+            out.write(text.getBytes("UTF-8"));
+            out.getFD().sync();
+        }
+        return part.renameTo(f);
     }
 
     private static String read(File f) throws IOException {
@@ -195,6 +213,70 @@ final class Keep {
 
     /** The launcher runs well with them. */
     static void well(Context c) {
-        forget(c.getApplicationContext().createDeviceProtectedStorageContext());
+        final Context early = c.getApplicationContext().createDeviceProtectedStorageContext();
+        forget(early);
+        second(c);
+    }
+
+    /** The second copy, when something is different: at a start that went well, and when the key goes off. Some radios only sleep for weeks. */
+    static void second(Context c) {
+        final Context early = c.getApplicationContext().createDeviceProtectedStorageContext();
+        final Map<String, ?> all = Prefs.of(c).getAll();
+        final String version = Journal.version(c);
+        final int mine = copies.incrementAndGet();
+        new Thread("settings") {
+            @Override
+            public void run() {
+                synchronized (copies) {
+                    // one after the other, and never an older one over a newer one
+                    if (mine != copies.get()) return;
+                    try {
+                        String now = AllSettings.copy(all, version, true);
+                        if (!now.equals(old(secondFile(early))) && !write(secondFile(early), now)) Journal.warn("settings: no second copy: not renamed");
+                    } catch (Exception e) {
+                        Journal.warn("settings: no second copy: " + e.getClass().getSimpleName());
+                    }
+                }
+            }
+        }.start();
+    }
+
+    private static final AtomicInteger copies = new AtomicInteger();
+
+    /** "" when there is none, or nobody can read it: then the new one takes its place. */
+    private static String old(File f) {
+        try {
+            return f.exists() ? read(f) : "";
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    // ---------- at every start, before anybody reads them ----------
+
+    private static File secondFile(Context early) {
+        return new File(early.getFilesDir(), "settings-second.json");
+    }
+
+    /**
+     * Brings the settings of whatever version was here before up to this one. When there are none at all although there were some, their
+     * file was damaged: the second copy takes its place.
+     */
+    static void ready(Context early, SharedPreferences sp) {
+        try {
+            if (sp.getAll().isEmpty() && secondFile(early).exists()) {
+                Map<String, Object> all = AllSettings.back(read(secondFile(early)), sp.getAll(), true);
+                if (all != null) AllSettings.into(sp.edit(), all).commit();
+                Journal.warn("settings: the file was gone or damaged, " + (all == null ? "and so is the second copy" : all.size() + " came back from the second copy"));
+            }
+            Map<String, Object> to = AllSettings.steps(sp.getAll());
+            if (!to.isEmpty()) {
+                AllSettings.into(sp.edit(), to).commit();
+                Journal.note("settings: brought up to version " + AllSettings.VERSION + ", " + to.size() + " changed");
+            }
+        } catch (Exception e) {
+            // as they are they still work: every reader has its own idea of what to do without one
+            Journal.warn("settings: not brought up to this version: " + e.getClass().getSimpleName());
+        }
     }
 }

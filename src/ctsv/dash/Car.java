@@ -81,21 +81,11 @@ final class Car {
 
     static final int COOLANT = 0, TRANS = 1, OIL = 2, BATTERY = 3;
 
+    private static final String[] LIMIT = {Limits.COOLANT, Limits.TRANS, Limits.OIL, Limits.BATTERY};
+
+    /** 0 normal, 1 yellow, 2 red: the owner's own limits, or GM's. */
     static int level(int what, float v) {
-        if (Float.isNaN(v)) return 0;
-        switch (what) {
-            case COOLANT:
-                return v >= 257f ? 2 : v >= 240f ? 1 : 0;
-            case TRANS:
-                return v >= 290f ? 2 : v >= 265f ? 1 : 0;
-            case OIL:
-
-                if (Float.isNaN(rpm) || rpm < 400f) return 0;
-
-                return v < OilWatch.least(rpm) ? 2 : v < 20f ? 1 : 0;
-            default:
-                return v < 10f || v > 16f ? 2 : v < 11.5f || v > 15.5f ? 1 : 0;
-        }
+        return Limits.level(LIMIT[what], v, rpm);
     }
 
     static final int HOT_AMBER = 0xfff5a800, HOT_RED = 0xffff3b30;
@@ -137,6 +127,7 @@ final class Car {
     }
 
     static final boolean[] demoZero = new boolean[3];
+    private static android.content.SharedPreferences loaded;
 
     static void load(Context c) {
         android.content.SharedPreferences sp = Prefs.of(c);
@@ -147,7 +138,18 @@ final class Car {
         name[1] = sp.getString("name2", "Driver 2");
         bestG = sp.getFloat("bestG", 0f);
         Units.metric = sp.getBoolean("metric", false);
-        Trip.load(c);
+        // once: the screen can come again without the process, and what the car has said since then still counts
+        if (loaded != sp) {
+            loaded = sp;
+            ThisCar.load(sp);
+            Counters.load(sp, Prefs.counters(c));
+            Trip.load();
+            Miles.load(Prefs.counters(c));
+            Fluids.load(sp);
+            Limits.load(sp);
+            ServiceLog.load(sp);
+            Weather.load(sp);
+        }
         tick(0f);
     }
 

@@ -31,6 +31,8 @@ final class Dark {
     private final Context c;
     private final Handler h;
     private final View page;
+    /** the display is on again */
+    Runnable lit;
     private boolean off, swallow;
     private long since;
 
@@ -74,6 +76,7 @@ final class Dark {
         light(true);
         if (why.equals(TOUCH)) h.postDelayed(clear, SETTLE_MS);
         else page.setVisibility(View.GONE);
+        if (lit != null) h.post(lit);
         Journal.note("dark: the display is on again after " + (SystemClock.elapsedRealtime() - since) / 1000 + " s (" + why + ")");
     }
 

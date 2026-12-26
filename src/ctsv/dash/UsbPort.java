@@ -16,7 +16,7 @@ import java.io.IOException;
  * in many scan tool cables. Reading and writing belong to one thread, close() may come from any.
  */
 final class UsbPort implements SerialPort {
-    private static final int WAIT_MS = 200, READ_MS = 100;
+    private static final int WAIT_MS = 200, READ_MS = 100, HURRY_MS = 20;
 
     // CDC-ACM (USB class definition for communication devices)
     private static final int CDC_SET_LINE_CODING = 0x20, CDC_SET_CONTROL_LINES = 0x22;
@@ -33,7 +33,7 @@ final class UsbPort implements SerialPort {
     private final int control;
     private final boolean ftdi;
     private final byte[] packet;
-    private volatile boolean closed;
+    private volatile boolean closed, hurry;
 
     private UsbPort(UsbDeviceConnection link, UsbInterface[] claimed, UsbEndpoint in, UsbEndpoint out, int control, boolean ftdi) {
         this.link = link;
@@ -125,7 +125,7 @@ final class UsbPort implements SerialPort {
     public String read() {
         if (closed) return "";
         long t0 = System.nanoTime();
-        int n = link.bulkTransfer(in, packet, packet.length, READ_MS);
+        int n = link.bulkTransfer(in, packet, packet.length, hurry ? HURRY_MS : READ_MS);
         // an error comes back at once: do not run in circles until somebody notices that the device is gone
         if (n < 0 && System.nanoTime() - t0 < 5000000L) {
             try {
@@ -139,6 +139,11 @@ final class UsbPort implements SerialPort {
         char[] c = new char[n - from];
         for (int i = from; i < n; i++) c[i - from] = (char) (packet[i] & 0x7F);
         return new String(c);
+    }
+
+    @Override
+    public void hurry(boolean on) {
+        hurry = on;
     }
 
     @Override

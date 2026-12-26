@@ -23,6 +23,7 @@ final class Widgets {
     }
 
     static final class IconCell extends View {
+        static final float W = 188f;
         final String label;
         private final Bitmap icon;
         private final Paint bp = new Paint(Paint.FILTER_BITMAP_FLAG), tp = Ui.paint(23f, 300, 100, Ui.TEXT, Paint.Align.CENTER);
@@ -43,8 +44,8 @@ final class Widgets {
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
             bp.setAlpha(isPressed() ? 150 : 255);
-            c.drawBitmap(icon, 80f, 0f, bp);
-            c.drawText(label, 118f, 110f, tp);
+            c.drawBitmap(icon, W / 2f - 38f, 0f, bp);
+            c.drawText(label, W / 2f, 110f, tp);
         }
 
         @Override
@@ -141,7 +142,16 @@ final class Widgets {
         private final Paint big = Ui.paint(25f * K, 250, 118, 0xfff2f3f4, Paint.Align.RIGHT),
                 small = Ui.paint(13f * K, 400, 100, Ui.TEXT, Paint.Align.CENTER), ring = Ui.stroke(1.6f, Ui.TEXT),
                 bp = new Paint(Paint.FILTER_BITMAP_FLAG), dp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private float bellX;
+        private float bellX, tempX, timeX;
+        private boolean hint;
+        private final Paint word = Ui.paint(13.5f, 400, 104, 0xffaab1b9, Paint.Align.CENTER);
+
+        /** The temperature can be tapped: said until he knows. */
+        void hint(boolean on) {
+            if (on == hint) return;
+            hint = on;
+            invalidate();
+        }
 
         void setWho(String initial) {
             if (initial.equals(who)) return;
@@ -186,8 +196,11 @@ final class Widgets {
             c.scale(Ui.s, Ui.s);
             float base = MID + 8.7f * K, x = W;
             c.drawText(time, x, base, big);
+            timeX = x - big.measureText(time);
             x -= big.measureText(time) + 14f * K;
             c.drawText(temp, x, base, big);
+            tempX = x - big.measureText(temp);
+            if (hint) c.drawText("Weather", (tempX + x) / 2f, 11f, word);
             x -= big.measureText(temp) + 16f * K + 22f * K;
             bellX = x;
             c.drawBitmap(bell, x, MID - 11f * K, bp);
@@ -217,7 +230,10 @@ final class Widgets {
             float x = e.getX() / Ui.s;
 
             if (e.getAction() == MotionEvent.ACTION_DOWN) return x > bellX - 70f;
-            if (e.getAction() == MotionEvent.ACTION_UP && tap != null && x > bellX - 24f && x < bellX + 57f) tap.on(0);
+            if (e.getAction() != MotionEvent.ACTION_UP || tap == null) return true;
+            // the temperature opens the weather
+            if (x >= tempX - 12f && x < timeX) tap.on(1);
+            else if (x > bellX - 24f && x < tempX - 12f) tap.on(0);
             return true;
         }
     }
@@ -240,6 +256,37 @@ final class Widgets {
             invalidate();
         }
 
+        void big(float size) {
+            tp.setTextSize(size);
+            invalidate();
+        }
+
+        private boolean pale;
+
+        /** It can't be tapped now, and looks like it. */
+        void pale(boolean is) {
+            if (is == pale) return;
+            pale = is;
+            invalidate();
+        }
+
+        private int weight = 300;
+
+        void weight(int w) {
+            if (w == weight) return;
+            weight = w;
+            tp.setTypeface(Ui.face(w, 100));
+            invalidate();
+        }
+
+        private android.graphics.Typeface lit;
+
+        /** While it is "on" its word is written that much heavier. */
+        void heavy(int weight) {
+            lit = Ui.face(weight, 100);
+            invalidate();
+        }
+
         @Override
         public boolean hasOverlappingRendering() {
             return false;
@@ -255,20 +302,26 @@ final class Widgets {
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
             float w = getWidth() / Ui.s, h = getHeight() / Ui.s;
+            if (pale) c.saveLayerAlpha(0f, 0f, w, h, 82);
             r.set(0.5f, 0.5f, w - 0.5f, h - 0.5f);
             bg.setColor(on ? Ui.alpha(Theme.cur.glow, 0.28f) : (isPressed() ? 0x24ffffff : 0x0dffffff));
             edge.setColor(on ? Theme.cur.acc : 0x33ffffff);
             tp.setColor(on ? Ui.WHITE : Ui.TEXT);
+            if (lit != null) tp.setTypeface(on ? lit : Ui.face(300, 100));
             c.drawRoundRect(r, h / 2f, h / 2f, bg);
             c.drawRoundRect(r, h / 2f, h / 2f, edge);
-            c.drawText(text, w / 2f, h / 2f + 5.2f, tp);
+            c.drawText(text, w / 2f, h / 2f + tp.getTextSize() * 0.347f, tp);
+            if (pale) c.restore();
         }
     }
 
     static final class ModeTag extends View {
         static final float W = 190f, H = 40f, X = 512f - W / 2f, Y = 21f;
+        /** on the gauge pages the middle belongs to the names of the pages: there it stands in the place of their title */
+        private static final float TITLE_X = 40f, TITLE_W = 170f;
+        private float w = W;
         static final int[] COLOR = {0, 0xffffa800, 0xffff5200, 0xffd61022};
-        static final String[] NAME = {"", "Traction off", "Competitive", "Stability off"};
+        static final String[] NAME = {"", "Traction off", "Competitive", "Everything off"};
         int state;
         private final Paint base = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(2f, 0),
                 tp = Ui.paint(21.5f, 400, 100, Ui.WHITE, Paint.Align.CENTER);
@@ -285,6 +338,16 @@ final class Widgets {
             invalidate();
         }
 
+        /** In the place of the title, or in the middle. True when it was in the other one. */
+        boolean place(boolean title) {
+            float to = title ? TITLE_W : W;
+            if (to == w) return false;
+            w = to;
+            setTranslationX(title ? (TITLE_X - X) * Ui.s : 0f);
+            invalidate();
+            return true;
+        }
+
         @Override
         public boolean hasOverlappingRendering() {
             return false;
@@ -294,14 +357,14 @@ final class Widgets {
         protected void onDraw(Canvas c) {
             if (state <= 0 || state >= COLOR.length) return;
             c.scale(Ui.s, Ui.s);
-            r.set(2f, 2f, W, H);
+            r.set(2f, 2f, w, H);
             fill.setColor(Ui.alpha(COLOR[state], 0.22f));
             edge.setColor(COLOR[state]);
             c.drawRoundRect(r, H / 2f, H / 2f, base);
             c.drawRoundRect(r, H / 2f, H / 2f, fill);
             c.drawRoundRect(r, H / 2f, H / 2f, edge);
             Paint.FontMetrics fm = tp.getFontMetrics();
-            c.drawText(NAME[state], 1f + W / 2f, 1f + H / 2f + 0.5f - (fm.ascent + fm.descent) / 2f, tp);
+            c.drawText(NAME[state], 1f + w / 2f, 1f + H / 2f + 0.5f - (fm.ascent + fm.descent) / 2f, tp);
         }
     }
 
@@ -318,7 +381,6 @@ final class Widgets {
             this.th = th;
             fill.setColor(0x09ffffff);
 
-            if (Look.step == Look.DEFAULT) Look.tile(th);
             mph.setLetterSpacing(0.16f);
         }
 
@@ -403,6 +465,11 @@ final class Widgets {
         static final int AMBER = 0, RED = 1, LIGHT = 2;
         String title = "", detail = "";
         int kind = AMBER;
+        /** it stays until this is touched: then there is a button for it on the right, from OK on */
+        boolean ok;
+        static final float OK = 560f;
+        private final Paint okText = Ui.paint(20f, 500, 100, Ui.WHITE, Paint.Align.CENTER), until = Ui.paint(18f, 400, 100, 0, Paint.Align.RIGHT);
+        private final RectF okAt = new RectF(574f, 10f, 684f, 56f);
         private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, Ui.AMBER), halo = Ui.stroke(6f, 0x30f5a800),
                 tri = Ui.stroke(2f, Ui.AMBER), dot = new Paint(Paint.ANTI_ALIAS_FLAG),
                 tp = Ui.paint(22f, 400, 112, Ui.WHITE, Paint.Align.LEFT), dp = Ui.paint(15f, 400, 100, 0xfff5c04a, Paint.Align.RIGHT);
@@ -448,8 +515,22 @@ final class Widgets {
                 c.drawLine(43f, 30f, 43f, 38f, tri);
                 c.drawCircle(43f, 41.8f, 1.5f, dot);
             }
-            c.drawText(title, kind == LIGHT ? 30f : 78f, 41f, tp);
-            c.drawText(detail, 674f, 38.5f, dp);
+            tp.setTextSize(22f);
+            if (!ok) {
+                c.drawText(title, kind == LIGHT ? 30f : 78f, 41f, tp);
+                c.drawText(detail, 674f, 38.5f, dp);
+                return;
+            }
+            until.setColor(dp.getColor());
+            c.drawText(detail, 556f, 39f, until);
+            float may = 556f - until.measureText(detail) - 14f - 78f, is = tp.measureText(title);
+            if (is > may) tp.setTextSize(Math.max(15f, 22f * may / is));
+            c.drawText(Parts.fit(title, tp, may), 78f, 41f, tp);
+            bg.setColor(Ui.alpha(main, 0.16f));
+            c.drawRoundRect(okAt, 23f, 23f, bg);
+            edge.setStrokeWidth(1f);
+            c.drawRoundRect(okAt, 23f, 23f, edge);
+            c.drawText("OK", okAt.centerX(), 40f, okText);
         }
     }
 
@@ -523,7 +604,7 @@ final class Widgets {
             c.drawText(name, 512f, Ui.base(nm, 446f, 0f), nm);
             white.setStrokeWidth(1f);
             c.drawRoundRect(pill, 23f, 23f, white);
-            c.drawText("Acknowledge", 512f, 528.5f, btn);
+            c.drawText("OK, got it", 512f, 528.5f, btn);
         }
 
         @Override
@@ -566,6 +647,11 @@ final class Widgets {
 
         Turntable(Context c) {
             super(c);
+        }
+
+        /** The page is left: it is drawn again when it comes back. */
+        void free() {
+            pic = null;
         }
 
         private static int toWhite(int color, float k) {

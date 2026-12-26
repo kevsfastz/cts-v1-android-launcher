@@ -15,8 +15,10 @@ import android.view.VelocityTracker;
 import android.view.View;
 
 /**
- * The car on the Vehicle page: 72 pictures, one every 5 degrees, turned with a finger. They are given back to the radio half
- * a minute after the page is left, because it has little memory.
+ * The car on the Vehicle page: 72 pictures, one every 5 degrees, turned with a finger. All of them together take 57 MB, so they are
+ * given back to the radio half a minute after the page is left. A radio with little memory (1 GB) only gets the one that stands
+ * there in full size, the others in half (14 MB) and not before the page has stood for a moment, and has them back right away: Android
+ * would close the music for them.
  */
 final class CarSpin extends View {
     static final int N = 72;
@@ -43,7 +45,8 @@ final class CarSpin extends View {
         HandlerThread t = new HandlerThread("carspin", android.os.Process.THREAD_PRIORITY_BACKGROUND);
         t.start();
         loader = new Handler(t.getLooper());
-        loader.post(new Runnable() {
+        // so that the page has its car at once; where memory is short it comes a moment after the page
+        if (!Room.little) loader.post(new Runnable() {
             @Override
             public void run() {
                 readFull(0);
@@ -77,20 +80,38 @@ final class CarSpin extends View {
         if (!released) readAll();
     }
 
+    /** the other sides of the car, still to be read */
+    private Runnable rest;
+
     private void readAll() {
         final int mine = round;
         loader.post(new Runnable() {
             @Override
             public void run() {
                 readFull(0);
+            }
+        });
+        rest = new Runnable() {
+            @Override
+            public void run() {
                 for (int k = 1; k <= N / 2; k++) {
                     if (mine != round) return;
                     read(k);
                     if (k < N / 2) read(N - k);
                 }
-                loader.post(fill);
+                if (!Room.little) loader.post(fill);
             }
-        });
+        };
+        // the way to Service and Tires goes over this page: nobody turns the car then
+        loader.postDelayed(rest, Room.little ? 1500 : 0);
+    }
+
+    /** He wants to turn it now. */
+    private void hurry() {
+        if (rest == null || !Room.little) return;
+        loader.removeCallbacks(rest);
+        loader.post(rest);
+        rest = null;
     }
 
     private Bitmap decode(int i, BitmapFactory.Options o) throws java.io.IOException {
@@ -114,6 +135,7 @@ final class CarSpin extends View {
     private final Runnable fill = new Runnable() {
         @Override
         public void run() {
+            if (released) return;
             int at = index();
             for (int k = 0; k <= N / 2; k++) {
                 int a = (at + k) % N, b = (at - k + N) % N;
@@ -144,7 +166,19 @@ final class CarSpin extends View {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inSampleSize = 2;
-            low[i] = decode(i, o);
+            // these are gone the moment they are given back. Not together with all 72 in full size: each one holds files open
+            if (Room.little) o.inPreferredConfig = Bitmap.Config.HARDWARE;
+            Bitmap b = null;
+            try {
+                b = decode(i, o);
+            } catch (RuntimeException e) {
+                Journal.debug("spin picture " + i + ": the plain way, " + e);
+            }
+            if (b == null) {
+                o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                b = decode(i, o);
+            }
+            low[i] = b;
             if (i == index()) postInvalidate();
         } catch (Exception e) {
             Journal.warn("spin picture " + i, e);
@@ -168,7 +202,11 @@ final class CarSpin extends View {
             int a = (i + k) % N, z = (i - k + N) % N;
             b = full[a] != null ? full[a] : low[a] != null ? low[a] : full[z] != null ? full[z] : low[z];
         }
-        if (b == null) b = Ui.bmp("car.png");
+        if (b == null) {
+            // it comes in a moment, and is drawn then
+            if (Room.little) return;
+            b = Ui.bmp("car.png");
+        }
         dst.set(0, 0, getWidth(), getHeight());
         c.drawBitmap(b, null, dst, paint);
     }
@@ -220,6 +258,7 @@ final class CarSpin extends View {
     public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                hurry();
                 touching = true;
                 coasting = returning = false;
                 removeCallbacks(back);
@@ -260,36 +299,68 @@ final class CarSpin extends View {
         }
     }
 
-    private boolean released = true;
+    /** Android runs out of memory, or another app is in front: what nobody sees goes now. */
+    void giveBack() {
+        if (released || isShown()) return;
+        removeCallbacks(release);
+        release.run();
+    }
+
+    private volatile boolean released = true;
     private final Runnable release = new Runnable() {
         @Override
         public void run() {
-            for (int i = 1; i < N; i++) {
-                Bitmap b = full[i];
+            released = true;
+            // the loader may be in the middle of it: it stops, and only then they go, or the last ones would stay for ever
+            round++;
+            loader.removeCallbacksAndMessages(null);
+            loader.post(new Runnable() {
+                @Override
+                public void run() {
+                    post(gone);
+                }
+            });
+        }
+    };
+
+    private final Runnable gone = new Runnable() {
+        @Override
+        public void run() {
+            // the page is open again already
+            if (!released) return;
+            for (int i = Room.little ? 0 : 1; i < N; i++) {
+                Bitmap b = full[i], s = low[i];
                 full[i] = null;
                 low[i] = null;
                 if (b != null) b.recycle();
+                if (s != null) s.recycle();
             }
-            released = true;
             Journal.debug("car pictures given back");
+            Room.back();
         }
     };
 
     @Override
     protected void onVisibilityChanged(View changed, int visibility) {
         super.onVisibilityChanged(changed, visibility);
-        removeCallbacks(release);
-        if (visibility == VISIBLE && released) {
+        // Android says VISIBLE to every view of the window when the launcher comes back from another app, also to those of a page that is
+        // not open: nobody needs 72 pictures then, and the player that was just left may be ended for them
+        boolean seen = isShown();
+        if (seen) {
+            removeCallbacks(release);
+            if (!released) return;
             released = false;
             Journal.debug("car pictures read");
             readAll();
+            return;
         }
-        if (visibility != VISIBLE) {
-            postDelayed(release, 30000);
-            removeCallbacks(back);
-            removeCallbacks(step);
-            touching = coasting = returning = false;
-            angle = 0f;
+        if (!released) {
+            removeCallbacks(release);
+            postDelayed(release, Room.little ? 2000 : 30000);
         }
+        removeCallbacks(back);
+        removeCallbacks(step);
+        touching = coasting = returning = false;
+        angle = 0f;
     }
 }

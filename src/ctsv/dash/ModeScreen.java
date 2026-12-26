@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.media.MediaPlayer;
 import android.view.Choreographer;
@@ -73,6 +74,21 @@ final class ModeScreen extends FrameLayout implements TextureView.SurfaceTexture
         tex.setAlpha(0f);
         tex.setSurfaceTextureListener(this);
         addView(tex, Ui.full());
+    }
+
+    /** the clip covers all of the screen: then the black under it need not be there */
+    private boolean fills = true;
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        if (w <= 0 || h <= 0) return;
+        // by itself the clip is pulled to the shape of the screen: that is taken back, and costs no picture more
+        Matrix m = new Matrix();
+        float s = ModeSize.of(w, h);
+        if (w * 600 != h * 1024) m.setScale(s * ModeSize.W / w, s * ModeSize.H / h, w / 2f, h / 2f);
+        tex.setTransform(m);
+        fills = ModeSize.fills(w, h);
     }
 
     boolean active() {
@@ -263,7 +279,7 @@ final class ModeScreen extends FrameLayout implements TextureView.SurfaceTexture
         } else clipShare = hasFrame ? 1f : 0f;
         float clip = cover * clipShare;
         float sh = clip >= 0.999f ? 0f : 1f - (1f - cover) / (1f - clip);
-        sheet.setAlpha(Ui.clamp(sh, 0f, 1f));
+        sheet.setAlpha(Ui.clamp(fills ? sh : cover, 0f, 1f));
         tex.setAlpha(Ui.clamp(clip, 0f, 1f));
         if (!toldCovered && !leaving && cover >= 0.999f) {
             toldCovered = true;

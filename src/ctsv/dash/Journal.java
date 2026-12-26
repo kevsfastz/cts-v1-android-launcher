@@ -12,6 +12,7 @@ import java.io.OutputStreamWriter;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -42,7 +43,8 @@ final class Journal {
 
     static synchronized void start(Context c) {
         if (io != null) return;
-        app = c.getApplicationContext();
+        // the application itself has none yet when it starts this
+        app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         HandlerThread t = new HandlerThread("journal");
         t.start();
         io = new Handler(t.getLooper());
@@ -61,7 +63,8 @@ final class Journal {
 
     static void warn(String text, Throwable t) {
         Log.w(Ui.TAG, text, t);
-        keep("PROBLEM " + text + ": " + t);
+        String said = t == null ? "" : Crash.said(t);
+        keep("PROBLEM " + text + ": " + (t == null ? "" : t.getClass().getName()) + (said.isEmpty() ? "" : ": " + said));
     }
 
     static void debug(String text) {
@@ -77,6 +80,30 @@ final class Journal {
                 write(line);
             }
         });
+    }
+
+    /** Lines that already have their time, of a crash, behind everything that is on its way; written: they are in the file, not only in memory. */
+    static void lines(final List<String> l, final Runnable written) {
+        final Handler to;
+        synchronized (Journal.class) {
+            to = io;
+        }
+        if (to == null) return;
+        Runnable r = new Runnable() {
+            @Override
+            public void run() {
+                for (String s : l) write(s);
+                if (out == null || !waiting.isEmpty()) return;
+                try {
+                    out.flush();
+                } catch (Exception e) {
+                    return;
+                }
+                if (written != null) written.run();
+            }
+        };
+        if (Thread.currentThread() == to.getLooper().getThread()) r.run();
+        else to.post(r);
     }
 
     private static void write(String line) {

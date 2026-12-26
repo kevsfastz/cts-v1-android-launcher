@@ -27,8 +27,21 @@ final class Dim {
         load(app);
         pct = Math.max(5, Math.min(100, p));
         Prefs.of(app).edit().putInt("nightPct", pct).apply();
+        // the slider sends every step of the way: only where it stops is worth a line
+        sliding = true;
         apply("Night brightness " + pct + " %");
+        sliding = false;
+        H.removeCallbacks(STOPPED);
+        H.postDelayed(STOPPED, 2000L);
     }
+
+    private static boolean sliding;
+    private static final Runnable STOPPED = new Runnable() {
+        @Override
+        public void run() {
+            Journal.note("dim: night brightness set to " + pct + " %");
+        }
+    };
     static final int AGAIN_MS = 600;
     private static final int RELIT_MS = 150;
 
@@ -116,7 +129,7 @@ final class Dim {
                 Settings.System.putInt(r, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             if (setting(r, Settings.System.SCREEN_BRIGHTNESS, -1) != t) {
                 Settings.System.putInt(r, Settings.System.SCREEN_BRIGHTNESS, t);
-                Journal.note("dim: screen " + t + " (" + why + ", headlamps " + NIGHT.said() + ", night brightness " + pct + " %)");
+                if (!sliding) Journal.note("dim: screen " + t + " (" + why + ", headlamps " + NIGHT.said() + ", night brightness " + pct + " %)");
             }
         } catch (RuntimeException e) {
             Journal.warn("dim: the screen setting was refused: " + e);

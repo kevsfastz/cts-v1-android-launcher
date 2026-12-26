@@ -37,6 +37,18 @@ public class NowPlayingService extends NotificationListenerService {
         live = null;
     }
 
+    /** Only whose it was and why: what stood in it is not looked at. */
+    @Override
+    public void onNotificationRemoved(StatusBarNotification n, RankingMap ranking, final int reason) {
+        final String pkg = n.getPackageName();
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                MusicGuard.notificationGone(pkg, reason);
+            }
+        });
+    }
+
     static boolean exitGoogleNav() {
         NowPlayingService svc = live;
         if (svc == null) return false;

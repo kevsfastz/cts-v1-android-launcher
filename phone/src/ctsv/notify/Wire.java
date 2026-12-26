@@ -43,10 +43,14 @@ final class Wire {
         return s.toString();
     }
 
+    static boolean letter(char c) {
+        return LETTERS.indexOf(c) >= 0;
+    }
+
     /** What was typed, without dashes and spaces and in capitals; null when it cannot be a code. */
     static String clean(String typed) {
         StringBuilder s = new StringBuilder();
-        for (char c : typed.toUpperCase(java.util.Locale.US).toCharArray()) if (LETTERS.indexOf(c) >= 0) s.append(c);
+        for (char c : typed.toUpperCase(java.util.Locale.US).toCharArray()) if (letter(c)) s.append(c);
         return s.length() == CODE_LETTERS ? s.toString() : null;
     }
 

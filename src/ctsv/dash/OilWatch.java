@@ -23,6 +23,11 @@ final class OilWatch {
         return 24f;
     }
 
+    /** The minimum as a mark on the gauge: NaN while the engine does not run, there is none then. */
+    static float shown(float rpm) {
+        return rpm >= 400f ? least(rpm) : Float.NaN;
+    }
+
     static void look(double psi, double rpm) {
         long now = SystemClock.elapsedRealtime();
         if (Double.isNaN(psi) || Double.isNaN(rpm) || rpm < 400) {
