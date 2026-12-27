@@ -6,7 +6,7 @@
 
 **What do I need to buy?**
 
-1. **The radio.** [This is the one I have](https://www.amazon.com/dp/B0F6N6BL6R). Already have an Android radio in your CTS? Try it on that one first
+1. **The radio.** [This is the one I have](https://www.amazon.com/dp/B0F6N6BL6R). It comes with the frame for our dash, the harness that plugs into the factory plugs, and a backup camera. Already have an Android radio in your CTS? Try it on that one first
 2. **The cable.** [OBDLink EX](https://www.amazon.com/dp/B081VQVD3F). It plugs into the port under your dash, and that's how the radio talks to the car
 3. **The antenna adapter.** [This one](https://www.amazon.com/dp/B07TT4F1TM), so the radio works with the car's antenna
 
