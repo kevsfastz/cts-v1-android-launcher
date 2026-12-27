@@ -16,7 +16,7 @@ It was about $260 for all three when I wrote this. The software is free.
 
 **Which Android version does the radio need?** Android 8 or newer, and a USB port for the cable.
 
-**Which cars?** The 2004 to 2007 CTS-V. I have a 2006, so if yours is another year, tell me how it goes.
+**Which cars?** The 2004 to 2007 CTS-V. I have a 2006, and other owners have it running on a 2004 and a 2005.
 
 It's all free, so please don't feel obligated. But if you insist, you can [buy me a beer](https://ko-fi.com/kevsfastz) 🍺
 
@@ -372,7 +372,8 @@ What I'd like to build next, in no special order:
 | Radio | Car | Cable |
 |---|---|---|
 | EWLSAC 10 inch for the 2003 to 2007 CTS ([this one](https://www.amazon.com/dp/B0F6N6BL6R)) | 2006 CTS-V, LS2, 6-speed, Bose | OBDLink EX |
-| The eBay version of the same radio | Another owner's CTS-V, LS6 | OBDLink EX. Everything works so far except the oil life, I'm looking into that |
+| The eBay version of the same radio | Another owner's 2004 CTS-V, LS6 | OBDLink EX. Works with 3.0, oil life too |
+| The eBay version of the same radio | Another owner's 2005 CTS-V, LS6 | OBDLink EX. Works with 3.0, Tech 2 too |
 
 The first one is mine. If it works on yours with another radio or another year, let me know and I'll add it.
 
