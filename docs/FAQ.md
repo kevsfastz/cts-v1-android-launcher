@@ -16,6 +16,11 @@ No. Bluetooth and Wi-Fi plugs don't work, and the EX is the only cable I tried.
 
 ## Will it work for me?
 
+### Which radio should I buy?
+
+[This one is the one I recommend](https://www.amazon.com/dp/B0DHRNF222), about $240. It has a faster processor and more memory. [The one I have](https://www.amazon.com/dp/B0F6N6BL6R) is about $185. It works
+fine, it's just slower. I haven't tried the launcher on the faster one myself yet. [More about both](../README.md#what-to-buy)
+
 ### I already have an Android radio. Will this work on it?
 
 If it's the [same radio](../README.md#confirmed-radios-and-cars), yes. If it's a similar one, try it. It needs Android 8 or newer and a USB port.

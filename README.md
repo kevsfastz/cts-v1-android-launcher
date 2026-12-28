@@ -6,11 +6,15 @@
 
 **What do I need to buy?**
 
-1. **The radio.** [This is the one I have](https://www.amazon.com/dp/B0F6N6BL6R). It comes with the frame for our dash, the harness that plugs into the factory plugs, and a backup camera. Already have an Android radio in your CTS? Try it on that one first
+1. **The radio.** Both of these are made for our dash and come with a harness and a backup camera:
+   - ⭐ **[Recommended: the better, faster radio](https://www.amazon.com/dp/B0DHRNF222)**, about $240. If you're buying one today, get this one. Pick the size **2003-2007 10.1 Inch**
+   - **[The one I have](https://www.amazon.com/dp/B0F6N6BL6R)**, about $185. It works fine and costs less, it's just slower
+
+   I haven't tried the launcher on the faster one myself yet. Already have an Android radio in your CTS? Try it on that one first
 2. **The cable.** [OBDLink EX](https://www.amazon.com/dp/B081VQVD3F). It plugs into the port under your dash, and that's how the radio talks to the car
 3. **The antenna adapter.** [This one](https://www.amazon.com/dp/B07TT4F1TM), so the radio works with the car's antenna
 
-It was about $260 for all three when I wrote this. The software is free.
+All three were about $310 with the recommended radio, or $260 with the one I have, when I wrote this. The software is free.
 
 **How do I install or update it?** You do it on the radio itself, not on your phone or a computer. **[Here are the steps, with a picture for every tap](https://github.com/kevsfastz/cts-v1-android-launcher/releases/tag/v3.0.1)**
 
@@ -128,23 +132,31 @@ the community, so everything is here for you to do it yourself.
 
 ## What to buy
 
-It was about $260 for the first three when I wrote this.
+The first three were about $310 with the recommended radio, or $260 with the one I have, when I wrote this.
 
 | What | Link |
 |---|---|
-| **1. The radio.** EWLSAC 10 inch for the 2003 to 2007 CTS | <https://www.amazon.com/dp/B0F6N6BL6R> |
+| ⭐ **1. The radio, recommended.** Toeeklsa 10.1 inch, 8 cores, 4 GB of memory. Pick the size **2003-2007 10.1 Inch** | <https://www.amazon.com/dp/B0DHRNF222> |
+| **Or the one I have.** EWLSAC 10 inch for the 2003 to 2007 CTS. Cheaper, but slower | <https://www.amazon.com/dp/B0F6N6BL6R> |
 | **2. The cable.** OBDLink EX. This is how the radio talks to the car <ul><li><em>Or an alternative DIY more permanent option:</em> build your own box. It sits behind the radio and leaves the OBD port free, but you have to solder it. Matt Banks has a <a href="https://github.com/banks4004/Cadillac-CTS-DIC">great write-up</a></li></ul> | <https://www.amazon.com/dp/B081VQVD3F> |
 | **3. The antenna adapter,** so the radio works with the car's antenna | <https://www.amazon.com/dp/B07TT4F1TM> |
 | *Optional:* a GPS adapter, to use the car's own GPS antenna instead of the one that comes with the radio | <https://www.amazon.com/dp/B07MCL8R3G> |
 
-**Before you buy the radio:** it works fine and I have no issues with it. But it's a cheap unit without much power, so it can get a little laggy
-with heavy apps like SiriusXM. There may be better options with more power, so look around first if that matters to you. Just know that this
-is the only radio I've tried the launcher on.
+**Which radio should you buy?** If you can spend about $50 more, get the recommended one. Mine works fine and I have no issues with it, but
+it's a cheap unit without much power, so it can get a little laggy with heavy apps like SiriusXM. The recommended one has a faster
+processor and more memory.
 
-Two things that may confuse you: the radio's listing says Android 14, but it's really Android 8.1. And the cable's listing only talks
-about Ford. Both are fine. The cable works on this Cadillac too.
+**Just know this before you order:** mine is the one I built and tested everything on. I haven't tried the launcher on the recommended one
+myself yet. The car's data comes through the cable, so that should work the same. The steering wheel buttons and the backup camera are up
+to the radio, and I can't promise those. If you have it, [tell me how it works](https://ctsv1-reports.pages.dev/feedback).
+
+Two things that may confuse you: both radios' listings say Android 14. Mine is really Android 8.1, and another owner's faster one is
+Android 10. And the cable's listing only talks about Ford. All of that is fine. The cable works on this Cadillac too.
 
 ## Step 1: Put the radio in
+
+**These steps are from my radio, the EWLSAC.** The recommended one comes with its own harness, so the blocks and wire colors can be
+different. With that one, go by the wiring diagram that comes with it, and check each wire with a test light first.
 
 **The kit comes with more harnesses and wires than you need.** That's normal, so don't worry about what's left over. Go by how they
 look:
