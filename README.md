@@ -13,7 +13,7 @@
    I haven't tried the launcher on the faster one myself yet. Already have an Android radio in your CTS? Try it on that one first
 2. **The cable.** [OBDLink EX](https://www.amazon.com/dp/B081VQVD3F). It plugs into the port under your dash, and that's how the radio talks to the car
 3. **The antenna adapter.** [This one](https://www.amazon.com/dp/B07TT4F1TM), so the radio works with the car's antenna
-4. **Optional: the GPS adapter.** [This one](https://www.amazon.com/dp/B07MCL8R3G), if you want to use the car's own GPS antenna. The radio comes with one too, so you don't need it
+4. **Optional: the GPS adapter.** [This one](https://www.amazon.com/dp/B07MCL8R3G), if you want to use the car's own GPS antenna. My radio came with a separate one too, so you may not need it
 
 The first three were about $310 with the recommended radio, or $260 with the one I have, when I wrote this. The software is free.
 
