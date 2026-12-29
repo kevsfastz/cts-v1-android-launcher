@@ -9,16 +9,74 @@ buttons, the car's warnings and the factory Bose amp all still work, and it basi
 
 ### 👉 [See everything it can do](docs/FEATURES.md)
 
-![Competitive Driving](docs/pictures/traction.jpg)
+![Competitive Driving](docs/pictures/comp.gif)
 
-| | |
-|---|---|
-| ![Your car](docs/pictures/vehicle.jpg) | ![Shift light](docs/pictures/shift-ring.jpg) |
-| **[Your own car,](docs/FEATURES.md#vehicle)** in its color | **[A shift light](docs/FEATURES.md#track)** around your RPM |
-| ![Brake bleed](docs/pictures/tech2-bleed.jpg) | ![Sport gauges](docs/pictures/page-sport.jpg) |
-| **[A Tech 2 on your radio,](docs/FEATURES.md#tech-2)** like the ABS brake bleed | **[Gauge pages](docs/FEATURES.md#my-gauges)** you build yourself |
-| ![Light show](docs/pictures/lightshow.jpg) | ![Car controls](docs/pictures/carcontrols.jpg) |
-| **[A light show](docs/FEATURES.md#light-show)** that follows your music | **[Windows, locks, trunk and fans](docs/FEATURES.md#car-controls-and-engine-fans)** |
+<table>
+<tr>
+<td width="50%" valign="top">
+
+![Reading a trouble code](docs/pictures/tech2-codes.gif)
+
+**[A Tech 2 on your radio.](docs/FEATURES.md#tech-2)** Read your codes, see what they mean, clear them
+
+</td>
+<td width="50%" valign="top">
+
+![Live data](docs/pictures/tech2-live.gif)
+
+**[Live data,](docs/FEATURES.md#tech-2)** over 700 readings. Pick up to four and watch them
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+![Shift light](docs/pictures/shift.gif)
+
+**[A shift light](docs/FEATURES.md#track)** around your RPM
+
+</td>
+<td width="50%" valign="top">
+
+![Sport gauges](docs/pictures/sport.gif)
+
+**[Gauge pages](docs/FEATURES.md#my-gauges)** you build yourself
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+![Light show](docs/pictures/lightshow.gif)
+
+**[A light show](docs/FEATURES.md#light-show)** that follows your music
+
+</td>
+<td width="50%" valign="top">
+
+![Your car in eight colors](docs/pictures/colors.gif)
+
+**[Your own car,](docs/FEATURES.md#your-car-your-color)** in its color
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+![Car controls](docs/pictures/carcontrols.jpg)
+
+**[Windows, locks, trunk and fans](docs/FEATURES.md#car-controls-and-engine-fans)**
+
+</td>
+<td width="50%" valign="top">
+
+![A text on the radio](docs/pictures/message.jpg)
+
+**[Your texts on the radio,](docs/PHONE.md)** and your car on your Android phone
+
+</td>
+</tr>
+</table>
 
 ## Quick start
 
