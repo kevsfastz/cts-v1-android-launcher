@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CTS-V1 Android Launcher</title>
+<meta name="description" content="Makes a cheap Android radio look and feel like it came from the factory in your 2004 to 2007 CTS-V. With a Tech 2 built in. Free.">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CTS-V1 Android Launcher">
+<meta property="og:description" content="Makes a cheap Android radio look and feel like it came from the factory in your 2004 to 2007 CTS-V. With a Tech 2 built in. Free.">
+<meta property="og:url" content="https://kevsfastz.github.io/cts-v1-android-launcher/">
+<meta property="og:image" content="https://kevsfastz.github.io/cts-v1-android-launcher/a/share.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="a/icon.png">
+<link rel="preload" href="a/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="a/site.css">
+</head>
+<body>
+<div class="glow" id="glow" aria-hidden="true"></div>
+
+<header class="hero" id="top">
+  <div class="stage">
+    <picture>
+      <source media="(max-width:760px)" srcset="a/hero-phone.jpg">
+      <img src="a/hero.jpg" alt="A black CTS-V on an orange lit floor, from the launcher's Competitive Driving screen" width="1024" height="600">
+    </picture>
+    <video id="heroClip" muted loop playsinline webkit-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  </div>
+  <div class="hero-text">
+    <h1>CTS-V1<br>Android Launcher</h1>
+    <p>Makes a cheap Android radio from Amazon or eBay look and feel like it came from the factory in your 2004 to 2007 CTS-V. It's free.</p>
+    <p class="go"><a class="pill main" href="#start">Quick start</a><a class="pill" href="#car">See what it does</a></p>
+    <p class="small"><a href="#update">Already have it? Update it</a></p>
+  </div>
+</header>
+
+<main>
+
+<section class="screen" id="car">
+  <div class="words">
+    <h2>Your car, in your color</h2>
+    <p>Turn it with your finger, just like on the radio. There it's right next to your fuel, range, trips, oil life and battery.</p>
+    <div class="paints" id="paints" role="group" aria-label="Pick a color"></div>
+    <p class="small" id="paintName">Black Raven</p>
+  </div>
+  <div class="turn" id="turn">
+    <canvas id="spin" width="1120" height="620" tabindex="0" role="img" aria-label="The car. Drag it, or use the left and right arrow keys, to turn it"></canvas>
+    <noscript><img src="a/vehicle.webp" alt="The Vehicle page with the car and its numbers" width="1024" height="600"></noscript>
+    <p class="hint" id="hint">Drag to turn it</p>
+  </div>
+</section>
+
+<section class="screen rev" id="rev">
+  <div class="words">
+    <h2>Watch your shift point</h2>
+    <p>The Track page shows a big RPM, and the light grows while you get close to your shift point. You set the RPM and pick one of three styles and seven colors.</p>
+  </div>
+  <div class="gauge"><canvas id="ring" width="1000" height="1000" role="img" aria-label="RPM gauge with a shift light"></canvas>
+    <noscript><img src="a/sport.webp" alt="A gauge page with RPM, oil pressure and oil temperature" width="1024" height="600"></noscript>
+    <p class="go"><button class="pill main hold" id="hold" type="button">Hold to rev</button></p></div>
+</section>
+
+<section class="tech" id="tech2">
+  <div class="screen">
+    <div class="words">
+      <h2>A Tech 2 on your radio</h2>
+      <p>That's the scan tool GM dealers use. No laptop, just the cable that plugs into the port under your dash.</p>
+    </div>
+  </div>
+  <div class="screen">
+    <div class="words">
+      <h3>Codes in plain words</h3>
+      <p>703 of them are explained. You see what's happening now and what's old, what it means, and you can clear them.</p>
+    </div>
+    <figure class="radio"><video class="clip" data-src="a/codes.mp4" poster="a/codes.jpg" muted loop playsinline webkit-playsinline preload="none" width="880" height="516" aria-label="Opening the engine codes on the radio and reading what one means"></video></figure>
+  </div>
+  <div class="screen">
+    <div class="words">
+      <h3>Live data</h3>
+      <p>Over 700 readings on my 2006: engine, ABS, doors, climate, all of it. Pick up to four and watch them big with a graph, or record them.</p>
+    </div>
+    <figure class="radio"><video class="clip" data-src="a/live.mp4" poster="a/live.jpg" muted loop playsinline webkit-playsinline preload="none" width="880" height="516" aria-label="Picking engine readings on the radio and watching them change"></video></figure>
+  </div>
+  <div class="screen">
+    <div class="words wide">
+      <h3>And the rest of it</h3>
+      <ul class="list">
+        <li><b>163 tests.</b> Turn one part on to see if it works, like the engine fans, the fuel pump or the A/C.</li>
+        <li><b>The bigger jobs, step by step.</b> Key fobs, crank relearn, brake bleed, new tire sensors.</li>
+        <li><b>The car's factory settings.</b> Your old setting is saved first.</li>
+      </ul>
+      <p class="small">Live data, codes and settings read right on my 2006. Most of the tests and the bigger jobs haven't been done in a car with the launcher yet, and the page tells you when that's the case. It can't do airbag tests, theft system setup or a new VIN, and it can't change the tune.</p>
+    </div>
+  </div>
+</section>
+
+<section class="screen show" id="lights">
+  <div class="words">
+    <h2>It does a light show</h2>
+    <p>Play any song. The high beams, fog lights, turn signals and tail lights follow the music. You can start it from your phone and film it.</p>
+    <p class="go"><button class="pill main" id="play" type="button" aria-pressed="false">Start the light show</button></p>
+    <p class="small">Only while you're parked. It works on my 2006.</p>
+  </div>
+  <div class="lamps" id="lamps" role="img" aria-label="The front and the back of the car with its lights on">
+    <div class="half"><img src="a/l1.webp" alt="" width="1024" height="270" loading="lazy" class="on"><img src="a/l21.webp" alt="" width="1024" height="270" loading="lazy"><img src="a/l7.webp" alt="" width="1024" height="270" loading="lazy"><img src="a/l9.webp" alt="" width="1024" height="270" loading="lazy"></div>
+    <div class="half back"><img src="a/l1.webp" alt="" width="1024" height="270" loading="lazy" class="on"><img src="a/l21.webp" alt="" width="1024" height="270" loading="lazy"><img src="a/l7.webp" alt="" width="1024" height="270" loading="lazy"><img src="a/l9.webp" alt="" width="1024" height="270" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="more" id="more">
+  <div class="more-head">
+    <h2>What else is in there</h2>
+    <p class="arrows"><button type="button" class="pill round" id="prev" aria-label="Back">&lsaquo;</button><button type="button" class="pill round" id="next" aria-label="Next">&rsaquo;</button></p>
+  </div>
+  <div class="rail" id="rail" tabindex="0" aria-label="More features, swipe or scroll sideways">
+    <figure><img src="a/traction.webp" alt="The Competitive Driving screen" width="1024" height="600" loading="lazy"><figcaption><h3>Traction with one tap</h3><p>Traction off, Competitive or everything off. You can pick how the car starts every time, too.</p></figcaption></figure>
+    <figure><img src="a/controls.webp" alt="Buttons for windows, doors, trunk and fans" width="1024" height="600" loading="lazy"><figcaption><h3>Windows, locks, trunk, fans</h3><p>All four windows down with one tap, only while you're parked. The engine fans run for up to 30 minutes, 4 on a 2004 or 2005.</p></figcaption></figure>
+    <figure><img src="a/own.webp" alt="A gauge page with eight gauges" width="1024" height="600" loading="lazy"><figcaption><h3>Gauge pages you build yourself</h3><p>Six are ready to use. Put your own together with fuel trims, timing, knock and hundreds more. It reads your wideband too.</p></figcaption></figure>
+    <figure><img src="a/stop.webp" alt="Oil pressure low, stop engine" width="1024" height="600" loading="lazy"><figcaption><h3>Warnings you can't miss</h3><p>Only what's really wrong with the car. The serious ones take over the screen.</p></figcaption></figure>
+    <figure><img src="a/tires.webp" alt="Pressures of all four tires around the car" width="1024" height="600" loading="lazy"><figcaption><h3>Tires</h3><p>All four pressures around your own car. If one is low, that corner turns yellow.</p></figcaption></figure>
+    <figure><img src="a/radar.webp" alt="Weather radar with roads" width="1024" height="600" loading="lazy"><figcaption><h3>Radar and storm alerts</h3><p>The real radar for where you are. Storm warnings come up by themselves. United States only.</p></figcaption></figure>
+    <figure><img src="a/service.webp" alt="List of services with what is left until the next one" width="1024" height="600" loading="lazy"><figcaption><h3>Service log</h3><p>What you did, when, at how many miles, and how much is left until it's due again.</p></figcaption></figure>
+  </div>
+  <p class="more-all"><a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/FEATURES.md">See everything it can do, with pictures</a></p>
+</section>
+
+<section class="screen phones" id="phone">
+  <div class="words">
+    <h2>Your texts on the radio, your car on your phone</h2>
+    <p>There's an app for Android phones. Texts and calls pop up on the radio, and you answer them from there. On your phone you see what's open, your fuel, range, battery and oil life, your trouble codes, and where you parked.</p>
+    <p>You don't need it. The launcher runs on the radio, so an iPhone is fine too.</p>
+    <p class="small">Needs Android 14 or newer. I haven't tried the lock and window buttons on the phone in my own car yet. <a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/PHONE.md">More about the app</a></p>
+  </div>
+  <div class="pair">
+    <img class="text" src="a/message.webp" alt="A text message on the radio with a Reply button" width="1024" height="600" loading="lazy">
+    <img class="p1" src="a/phone-car.webp" alt="The app: the car, fuel, range, battery and oil life" width="540" height="1200" loading="lazy">
+    <img class="p2" src="a/phone-codes.webp" alt="The app: trouble codes in plain words" width="540" height="1200" loading="lazy">
+  </div>
+</section>
+
+<section class="start" id="start">
+  <div class="start-head">
+    <h2>Quick start</h2>
+    <p>No soldering, and nothing gets cut. You buy a radio and a cable, plug them in and install an app.</p>
+  </div>
+  <ol>
+    <li>
+      <h3>Buy three things</h3>
+      <ul class="buy">
+        <li><a href="https://www.amazon.com/dp/B0DHRNF222"><b>The radio I recommend</b><span>About $240. Pick the size 2003-2007 10.1 Inch</span></a></li>
+        <li><a href="https://www.amazon.com/dp/B0F6N6BL6R"><b>Or the radio I have</b><span>About $185. Works fine, it's just slower</span></a></li>
+        <li><a href="https://www.amazon.com/dp/B081VQVD3F"><b>The cable</b><span>OBDLink EX. This is how the radio talks to the car</span></a></li>
+        <li><a href="https://www.amazon.com/dp/B07TT4F1TM"><b>The antenna adapter</b><span>So the radio works with the car's antenna</span></a></li>
+      </ul>
+      <p class="small">All together about $310 with the radio I recommend, or $260 with mine, when I wrote this. I haven't tried the launcher on the recommended one myself yet. Already have an Android radio in your CTS? Try it on that one first, you may only need the cable. It needs Android 8 or newer and a USB port.</p>
+    </li>
+    <li>
+      <h3>Put the radio in</h3>
+      <p>The car's own plugs go into the harness that comes with it. <a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/RADIO.md">Here's how, with the backup camera</a></p>
+    </li>
+    <li>
+      <h3>Plug in the cable</h3>
+      <p>One end goes into the OBD port under the dash, the other end into the radio's USB lead. It stays plugged in.</p>
+    </li>
+    <li>
+      <h3>Install it on the radio</h3>
+      <p>Connect the radio to Wi-Fi or your phone's hotspot. Open this page in <b>Chrome</b> on the radio and tap this:</p>
+      <p class="go"><a class="pill main" href="https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.3/cts-v1-launcher-3.0.3.apk">Download for the radio</a></p>
+      <p>Then open <b>File Manager</b>, <b>Internal shared storage</b>, <b>Download</b>, tap the file and tap <b>INSTALL</b>. The radio warns you about it? That's normal. <a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/INSTALL.md#step-3-install-the-launcher">Here's what to tap</a></p>
+    </li>
+    <li>
+      <h3>Tap Set up</h3>
+      <p>Pick your year, your color and your time zone, then restart the radio. That's it!</p>
+    </li>
+  </ol>
+  <p class="after">Stuck on a step? <a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/INSTALL.md">Every step in detail</a></p>
+  <div class="update" id="update">
+    <h3>Already have it?</h3>
+    <p>The radio tells you when there's a new version. Tap <b>Update</b>, and all your settings stay. No message? Tap <b>Settings</b>, <b>System</b>, then <b>Check</b> next to <b>Launcher</b>. There's no Check button? <a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/INSTALL.md#install-it-by-hand">Do it by hand this one time</a></p>
+  </div>
+</section>
+
+<section class="ask" id="questions">
+  <h2>The questions I get the most</h2>
+  <div>
+    <details><summary>Do I need an Android phone?</summary><p>No, an iPhone is fine too. It all runs on the radio.</p></details>
+    <details><summary>Does it work with the factory Bose amp?</summary><p>Yes, with its own bass, treble, balance and fade.</p></details>
+    <details><summary>What about CarPlay and Android Auto?</summary><p>Both still work, with a wire or wireless. <a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/INTERNET.md#carplay-and-android-auto">Here's where they are</a></p></details>
+    <details><summary>Which cars does it work on?</summary><p>The 2004 to 2007 CTS-V. I have a 2006, and other owners have it on a 2004 and a 2005.</p></details>
+    <details><summary>Do the steering wheel buttons work?</summary><p>Yes: volume up, volume down, next and previous. On a different radio than mine they may not.</p></details>
+    <details><summary>Can you build me one?</summary><p>No, sorry, I don't sell kits. Everything you need is right here.</p></details>
+    <p class="after"><a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/FAQ.md">More questions</a></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div>
+    <p class="big">Did you install it? <a href="https://ctsv1-reports.pages.dev/feedback">Tell me how it went</a></p>
+    <p>It takes a minute, and you don't need an account.</p>
+    <p>It's all free, so please don't feel obligated. But if you insist, you can <a href="https://ko-fi.com/kevsfastz">buy me a beer</a>.</p>
+  </div>
+  <ul>
+    <li><a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/HELP.md">Something doesn't work</a></li>
+    <li><a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/docs/INTERNET.md">Internet, CarPlay and your phone</a></li>
+    <li><a href="https://github.com/kevsfastz/cts-v1-android-launcher/blob/main/CHANGELOG.md">What changed in each version</a></li>
+    <li><a href="https://github.com/kevsfastz/cts-v1-android-launcher">The project on GitHub</a></li>
+  </ul>
+  <p class="small">Do this at your own risk. Nothing in here should cause any permanent damage, but it's your car, and I can't be responsible for it. This is my own project. It isn't from GM or Cadillac, and their names belong to them.</p>
+</footer>
+
+<div class="bar">
+  <nav class="dock" aria-label="On this page">
+    <a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V20h-5.4v-5.6H9.4V20H4z"/></svg>Top</a>
+    <a href="#car"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5v-3.2l2.6-1 2.3-3.6h6.4l3.2 3.7 2.5.7v3.4h-2.2M6.9 15.5h9.6"/><circle cx="6.9" cy="16" r="1.9"/><circle cx="17" cy="16" r="1.9"/></svg>Features</a>
+    <a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.4M7.6 10.4 12 14.8l4.4-4.4M4.5 19.5h15"/></svg>Quick start</a>
+    <a href="#questions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M9.6 9.8c.2-1.4 1.2-2.2 2.5-2.2 1.4 0 2.4.9 2.4 2.1 0 1.8-2.4 1.9-2.4 3.7"/><path d="M12 16.4v.1"/></svg>Questions</a>
+  </nav>
+  <span class="clock" id="clock" aria-hidden="true"></span>
+</div>
+<script src="a/site.js" defer></script>
+</body>
+</html>
