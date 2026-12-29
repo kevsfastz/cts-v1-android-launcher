@@ -65,8 +65,8 @@ Do this with the key on and the car parked. If you want to take your time, put a
 
 The radio needs Wi-Fi for this. Your phone's hotspot is fine. If it asks for a language, pick yours.
 
-1. On the radio, open **Chrome** and go to this page: **github.com/kevsfastz/cts-v1-android-launcher**
-2. Tap here to download it: **[cts-v1-launcher-3.0.3.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.3/cts-v1-launcher-3.0.3.apk)**. If Chrome asks whether to keep the file, keep it.
+1. On the radio, open **Chrome** and type in **kevsfastz.github.io**. Tap **Quick start** there and go to step 4
+2. Tap **Download for the radio**. Or, when you read this on the radio, tap here: **[cts-v1-launcher-3.0.3.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.3/cts-v1-launcher-3.0.3.apk)**. If Chrome asks whether to keep the file, keep it.
 3. Go back to the home screen and open **File Manager**.
 4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.3.apk**.
 5. If the radio warns you about unknown apps, tap **CONTINUE**. If it says that isn't allowed, tap **SETTINGS**, switch on
