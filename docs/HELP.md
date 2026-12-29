@@ -47,6 +47,8 @@ Wired up already? Open **My gauges**, **Tuning**, and pick your gauge and the in
 
 It tells you why. Most tests need the car to stand still, and some need the engine off.
 
+<a name="the-wheel-buttons-say-not-for-this-radio"></a>
+
 ### The wheel buttons say "Not for this radio" or "Not possible on this radio"
 
 It's a different radio, or its CAN box is set to another car. This one came set to LuZheng, Cadillac, Escalade/GMC/SLS. You see it in the radio's car settings under **Factory Settings** (password 8888), **101 Protocol Settings**. The same page has to say **Protocol is connected**. If it doesn't, the small white 2-wire plug of the Protocol box is not in the radio.
@@ -214,6 +216,8 @@ install the launcher fresh, connect your phone again and tap your car's color on
   unless you open the weather page. The place is never saved. The road maps are, up to 2 MB of them, so the map is there right away the next time.
 - **Don't put a banking app or your main Google account on this radio.** The way it left the factory, any app on it can do anything.
 - **The first word of navigation prompts is cut off?** Switch **Sound**, **Keep the first word of prompts** on.
+
+<a name="going-back"></a>
 
 ## Going back to the radio's own screen
 

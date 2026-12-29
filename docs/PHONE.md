@@ -96,6 +96,8 @@ This is what a message looks like on the radio:
 - **Windows, locks and trunk were tried on a car from the radio, not from the phone yet.** Keep hands out of the way when the windows go up
 - The car doesn't say whether a window is open, so the app can't tell you that
 
+<a name="3-your-phone-android-14-or-newer"></a><a name="the-helper-app-your-phones-notifications-on-the-radio"></a>
+
 ## Set it up
 
 **Your phone will warn you a few times. That's normal.** Android does that with every app that isn't from the Play Store. Here's every
