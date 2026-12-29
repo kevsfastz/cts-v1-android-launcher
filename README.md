@@ -118,7 +118,7 @@ The radio tells you when there's a new version. Tap **Update**, that's it. All y
 - **[What changed in each version](CHANGELOG.md)**
 - **[For developers](docs/DEVELOPERS.md)** <a name="build-it-yourself"></a>
 
-<a name="did-you-install-it-tell-me-how-it-went"></a>**Did you install it?** [Tell me how it went](https://ctsv1-reports.pages.dev/feedback), it takes a minute and you don't need an account.
+<a name="did-you-install-it-tell-me-how-it-went"></a>**Did you install it?** [Tell me how it went](https://ctsv1-reports.pages.dev/feedback?from=github), it takes a minute and you don't need an account.
 
 Do this at your own risk. Nothing in here should cause any permanent damage, but it's your car, and I can't be responsible for it.
 

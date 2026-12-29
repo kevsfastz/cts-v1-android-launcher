@@ -687,7 +687,7 @@ And these:
 - **Hold the engine speed:** 700 to 1,900 rpm, for up to 30 seconds
 - **Take out timing:** the spark comes 1 to 10 degrees later, for a minute at most. 2006 and 2007 only
 
-**What I tried:** live data, codes and the car's settings read right on my 2006. Most of the tests and the step by step jobs haven't been done in a car with the launcher yet, and the page tells you when that's the case. If you do one, [tell me how it went](https://ctsv1-reports.pages.dev/feedback).
+**What I tried:** live data, codes and the car's settings read right on my 2006. Most of the tests and the step by step jobs haven't been done in a car with the launcher yet, and the page tells you when that's the case. If you do one, [tell me how it went](https://ctsv1-reports.pages.dev/feedback?from=github).
 
 **What it can't do:** airbag tests, theft system setup, a new VIN, or loading software into a new module. It does read the airbag and theft system codes.
 
@@ -705,7 +705,7 @@ A Tech 2 is the scan tool GM dealers use. This is what the launcher does with no
 | **Change the tune** | No. You still need HP Tuners for that |
 | **Airbags, theft system setup, a new VIN,** or loading software into a new module | No |
 
-Things that can do harm tell you so and need a second tap. I only have a 2006, and most of the tests and jobs haven't been done in a car with the launcher yet. The page tells you when that's the case, so [tell me how it goes on yours](https://ctsv1-reports.pages.dev/feedback).
+Things that can do harm tell you so and need a second tap. I only have a 2006, and most of the tests and jobs haven't been done in a car with the launcher yet. The page tells you when that's the case, so [tell me how it goes on yours](https://ctsv1-reports.pages.dev/feedback?from=github).
 
 ---
 

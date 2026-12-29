@@ -19,7 +19,7 @@
 
 ## Do I need a new radio or the cable?
 
-- **Already have an Android radio in your CTS?** Try it, you may only need the cable. I've only tested it on the one below, so [tell me if yours works](https://ctsv1-reports.pages.dev/feedback)
+- **Already have an Android radio in your CTS?** Try it, you may only need the cable. I've only tested it on the one below, so [tell me if yours works](https://ctsv1-reports.pages.dev/feedback?from=github)
 - **No cable yet?** You still get the home screen, music, map and weather. Everything about the car needs the cable
 
 ## What to buy
@@ -39,7 +39,7 @@ processor and more memory.
 
 **Just know this before you order:** mine is the one I built and tested everything on. I haven't tried the launcher on the recommended one
 myself yet. The car's data comes through the cable, so that should work the same. The steering wheel buttons and the backup camera are up
-to the radio, and I can't promise those. If you have it, [tell me how it works](https://ctsv1-reports.pages.dev/feedback).
+to the radio, and I can't promise those. If you have it, [tell me how it works](https://ctsv1-reports.pages.dev/feedback?from=github).
 
 Two things that may confuse you: both radios' listings say Android 14. Mine is really Android 8.1, and another owner's faster one is
 Android 10. And the cable's listing only talks about Ford. All of that is fine. The cable works on this Cadillac too.
@@ -111,7 +111,7 @@ You can open this screen again any time: **Settings**, **System**, **Set up this
 
 ## Did you install it? Tell me how it went
 
-**[Tap here, it takes a minute](https://ctsv1-reports.pages.dev/feedback)**. What car, which radio, did it work, did anything break, and what you'd like me to add. You don't need an
+**[Tap here, it takes a minute](https://ctsv1-reports.pages.dev/feedback?from=github)**. What car, which radio, did it work, did anything break, and what you'd like me to add. You don't need an
 account, and only I can read it.
 
 ---
@@ -171,4 +171,4 @@ yourself: **Settings**, **System**, then **Check** next to **Launcher**. It says
 
 What changed in each version is in the [list of changes](../CHANGELOG.md).
 
-**You're done.** Everything after this is extra. If you have a minute, **[tell me how it went](https://ctsv1-reports.pages.dev/feedback)**.
+**You're done.** Everything after this is extra. If you have a minute, **[tell me how it went](https://ctsv1-reports.pages.dev/feedback?from=github)**.
