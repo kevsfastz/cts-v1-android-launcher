@@ -36,6 +36,8 @@ Everything about the car is on top, everything else is under it. The bar at the 
 
 ---
 
+<a name="the-car"></a>
+
 ## Vehicle
 
 Fuel, range, two trips, gas mileage, oil life, oil pressure, battery and the outside temperature, next to your own car. You can turn the car with your finger.
@@ -817,6 +819,8 @@ Pick what the Map button opens.
 
 ---
 
+<a name="sound"></a><a name="the-radio"></a>
+
 ## Radio and sound
 
 The factory Bose amp keeps its own bass, mid, treble, balance, fade and sound field.
@@ -931,6 +935,8 @@ The needles in your dash sweep once when you start the car, if you want.
 - **Moon button:** turns the screen off while the music plays on. Touch it to bring it back. *The moon in the bottom bar*
 
 ---
+
+<a name="your-phone-without-android-auto"></a>
 
 ## Your phone
 
@@ -1072,6 +1078,8 @@ It says what each permission is for. [How to set it up](PHONE.md#set-it-up)
 - The windows, locks and trunk work from the radio. I haven't tried the buttons on the phone yet
 
 ---
+
+<a name="updates-and-help"></a><a name="on-the-roadmap"></a>
 
 ## Settings, updates and help
 

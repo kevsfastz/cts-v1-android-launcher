@@ -48,12 +48,16 @@ Android 10. And the cable's listing only talks about Ford. All of that is fine. 
 
 It has its own page, with the wires and the backup camera: **[Putting the radio in](RADIO.md)**. Already in? Go on with step 2.
 
+<a name="2-the-class-2-box"></a>
+
 ## Step 2: Plug in the cable
 
 1. One end goes into the car's **OBD port** under the dash.
 2. The other end goes into the radio's **USB lead**.
 
 That's all. Everything about the car comes through this one cable.
+
+<a name="install-it"></a><a name="1-the-launcher-on-the-radio"></a>
 
 ## Step 3: Install the launcher
 
