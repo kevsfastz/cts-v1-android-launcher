@@ -167,7 +167,7 @@ What I'd like to build next, in no special order:
 - **Other OBDLink USB cables.** The EX is the only one I've tried so far
 - **A page for any phone.** Scan a code on the radio and see your car, no app needed
 
-**Got an idea?** [Send it to me here](https://ctsv1-reports.pages.dev/feedback), or put it in the comments of my Facebook post.
+**Got an idea?** [Send it to me here](https://ctsv1-reports.pages.dev/feedback?from=github), or put it in the comments of my Facebook post.
 
 ## Make it your own
 
