@@ -186,7 +186,7 @@ Traction off, Competitive or everything off with one tap. You can also pick how 
 
 **See it on the screen**
 
-![Competitive driving](pictures/traction.jpg)
+![Competitive driving](pictures/comp.gif)
 
 Each mode has its own picture, also when you use the button on the steering wheel. A small tag stays on the screen until everything is back on.
 
@@ -200,7 +200,7 @@ Each mode has its own picture, also when you use the button on the steering whee
 
 Play any song and tap **Start**. The high beams, fog lights, turn signals, parking and tail lights follow the music. It only works while you're parked, and it stops when the car moves.
 
-![Light show](pictures/lightshow.jpg)
+![Light show](pictures/lightshow.gif)
 
 **Where:** Vehicle → Light show. You can also start and stop it from [your phone](#the-car-on-your-phone), so you can film it. It works on my 2006.
 
@@ -1078,6 +1078,10 @@ It says what each permission is for. [How to set it up](PHONE.md#set-it-up)
 ### Your car, your color
 
 8 colors, your year and your own engine. It knows your year by itself, and you can still pick it by hand.
+
+![Your car in eight colors](pictures/colors.gif)
+
+Tap one of them here:
 
 ![Car colors](pictures/colors.jpg)
 
