@@ -1,5 +1,7 @@
 # Everything it can do
 
+**👉 [See it in action](https://kevsfastz.github.io/cts-v1-android-launcher/)** or [get started](../README.md#quick-start)
+
 Every feature, with a picture and where to find it on the radio. Tap a part to jump there:
 
 - **[Home screen](#home-screen)**
