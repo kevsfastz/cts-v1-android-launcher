@@ -61,7 +61,7 @@ Another CTS-V owner had to trim a plastic tab on the harness before the brown pl
 
 ### The backup camera is black
 
-Not in reverse? Then the camera needs its own key-on power, see [the camera part](../README.md#hook-up-the-backup-camera). In reverse too? Check its power and ground first. Then try another camera format: in the radio's car settings, **Factory Settings** (password 8888), **Camera and Protocol Parameter Settings**, **Reversing camera format**. The camera from the kit works on **AHD/25**.
+Not in reverse? Then the camera needs its own key-on power, see [the camera part](RADIO.md#hook-up-the-backup-camera). In reverse too? Check its power and ground first. Then try another camera format: in the radio's car settings, **Factory Settings** (password 8888), **Camera and Protocol Parameter Settings**, **Reversing camera format**. The camera from the kit works on **AHD/25**.
 
 ### SiriusXM asks to change battery settings
 
@@ -78,6 +78,14 @@ Switch **Phone link (ZLink)** off in **Settings**, **System**.
 ### The radio's own home screen comes up now and then
 
 Switch it off in **Settings**, **Display**, **Radio's own home screen**. Read [Going back to the radio's own screen](#going-back-to-the-radios-own-screen) first.
+
+### CarPlay or Android Auto doesn't come up anymore
+
+1. On the radio open **Settings**, **System** and make sure **Phone link (ZLink)** is on. The steps for the phone's hotspot turn it off.
+2. Tap the **four little squares** at the bottom and open **ZLINK5**. That's CarPlay and Android Auto.
+3. Connect your phone like you did before.
+
+Want it first in the list? Tap **My order** on that page, then hold **ZLINK5** and drag it to the front.
 
 ### My phone won't install the phone app, or warns me about it
 

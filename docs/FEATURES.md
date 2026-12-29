@@ -15,6 +15,17 @@ Every feature, with a picture and where to find it on the radio. Tap a part to j
 - **[Settings, updates and help](#settings-updates-and-help)**
 - **[If you like to tinker](#if-you-like-to-tinker)**
 
+## What this is
+
+The goal of this project was to replace the factory head unit with a modern setup that still has that factory GM feel, like the
+car came this way.
+
+This is a full replacement, not just a screen that plays music. It plugs into the factory wiring and talks to the car the same
+way the original radio did, so you keep what the car had and get a lot on top.
+
+**No soldering and no circuit boards.** You buy a radio and one cable, plug them in and install an app. I wanted to share this with
+the community, so everything is here for you to do it yourself.
+
 ---
 
 ## Home screen
@@ -676,6 +687,22 @@ And these:
 
 **What it can't do:** airbag tests, theft system setup, a new VIN, or loading software into a new module. It does read the airbag and theft system codes.
 
+### Use it like a Tech 2 and HP Tuners
+
+A Tech 2 is the scan tool GM dealers use. This is what the launcher does with nothing but the cable:
+
+| What | Does it work? |
+|---|---|
+| **Trouble codes:** read them, clear them, and see in plain words what they mean | **Yes** |
+| **Live data:** over 700 readings, from fuel trims and knock to the seats | **Yes** |
+| **Tests:** turn single parts on, like a fan, a light or the fuel pump | **Yes** |
+| **Step by step:** brake bleed with the ABS pump, key fobs, crank relearn, brake pedal position, tire sensors, ABS and traction control tests | **Yes** |
+| **The car's settings,** like the door locks and the lights | **Yes.** Your old setting is saved first |
+| **Change the tune** | No. You still need HP Tuners for that |
+| **Airbags, theft system setup, a new VIN,** or loading software into a new module | No |
+
+Things that can do harm tell you so and need a second tap. I only have a 2006, and most of the tests and jobs haven't been done in a car with the launcher yet. The page tells you when that's the case, so [tell me how it goes on yours](https://ctsv1-reports.pages.dev/feedback).
+
 ---
 
 ## Warnings
@@ -899,7 +926,7 @@ The needles in your dash sweep once when you start the car, if you want.
 </tr>
 </table>
 
-- **Camera button:** look at the backup camera without shifting into reverse. It closes when you drive faster than 10 mph, or after three minutes. The camera needs its own power for that, [here's how](../README.md#hook-up-the-backup-camera). *Camera on the home screen*
+- **Camera button:** look at the backup camera without shifting into reverse. It closes when you drive faster than 10 mph, or after three minutes. The camera needs its own power for that, [here's how](RADIO.md#hook-up-the-backup-camera). *Camera on the home screen*
 - **On and off with the key:** the screen comes on when you turn the key and goes off when you leave
 - **Moon button:** turns the screen off while the music plays on. Touch it to bring it back. *The moon in the bottom bar*
 

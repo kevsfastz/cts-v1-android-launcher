@@ -4,7 +4,7 @@
 
 ### Can you sell me one, or a kit, or install it?
 
-No, sorry. Everything you need is on the [front page](../README.md).
+No, sorry. Everything you need is on the [install page](INSTALL.md#what-to-buy).
 
 ### Do I have to know programming or how to solder?
 
@@ -19,11 +19,11 @@ No. Bluetooth and Wi-Fi plugs don't work, and the EX is the only cable I tried.
 ### Which radio should I buy?
 
 [This one is the one I recommend](https://www.amazon.com/dp/B0DHRNF222), about $240. It has a faster processor and more memory. [The one I have](https://www.amazon.com/dp/B0F6N6BL6R) is about $185. It works
-fine, it's just slower. I haven't tried the launcher on the faster one myself yet. [More about both](../README.md#what-to-buy)
+fine, it's just slower. I haven't tried the launcher on the faster one myself yet. [More about both](INSTALL.md#what-to-buy)
 
 ### I already have an Android radio. Will this work on it?
 
-If it's the [same radio](../README.md#confirmed-radios-and-cars), yes. If it's a similar one, try it. It needs Android 8 or newer and a USB port.
+If it's the [same radio](#confirmed-radios-and-cars), yes. If it's a similar one, try it. It needs Android 8 or newer and a USB port.
 
 The car's data comes through the cable, so that part should still work. The steering wheel buttons, the backup camera, the moon button and
 sleeping with the key may not.
@@ -55,6 +55,16 @@ I don't know. I have only tried a 2006 CTS-V. A 2003 to 2007 CTS talks the same 
 **Factory Settings** (password 8888), **101 Protocol Settings**, then **LuZheng**, **Cadillac**, **Escalade/GMC/SLS**. Don't pick 2005~2006 CTS, the
 steering wheel buttons did nothing with that one.
 
+## Confirmed radios and cars
+
+| Radio | Car | Cable |
+|---|---|---|
+| EWLSAC 10 inch for the 2003 to 2007 CTS ([this one](https://www.amazon.com/dp/B0F6N6BL6R)) | 2006 CTS-V, LS2, 6-speed, Bose | OBDLink EX |
+| The eBay version of the same radio | Another owner's 2004 CTS-V, LS6 | OBDLink EX. Works with 3.0, oil life too |
+| The eBay version of the same radio | Another owner's 2005 CTS-V, LS6 | OBDLink EX. Works with 3.0, Tech 2 too |
+
+The first one is mine. If it works on yours with another radio or another year, let me know and I'll add it.
+
 ## The car
 
 ### How do I change the color of the car?
@@ -81,7 +91,7 @@ Yes: volume up, volume down, next and previous.
 ### Can I use it like a Tech 2?
 
 Yes. Live data, codes, tests, brake bleed, key fobs and the car's settings are under **Tech 2** on the home screen. It can't program modules, and it stays away from the airbags and
-the theft system. [What works and what doesn't](../README.md#use-it-like-a-tech-2-and-hp-tuners)
+the theft system. [What works and what doesn't](FEATURES.md#use-it-like-a-tech-2-and-hp-tuners)
 
 ### Can it show what HP Tuners shows?
 
@@ -124,7 +134,7 @@ Yes, with the [helper app](PHONE.md) on an Android phone. On an iPhone, use CarP
 
 ### How does the radio get internet while you drive?
 
-From my phone's hotspot. It [turns on by itself](../README.md#internet-in-the-car).
+From my phone's hotspot. It [turns on by itself](INTERNET.md#internet-in-the-car).
 
 ### Spotify, SiriusXM, maps?
 
@@ -148,3 +158,25 @@ You can [go back to the one before](HELP.md#go-back-to-the-version-before).
 ## Was this made with AI?
 
 Mostly, yes. I used Claude to write the code and Codex to review it, and tested it in my own car.
+
+## What comes next
+
+What I'd like to build next, in no special order:
+
+- **Steering wheel buttons on other radios**
+- **Other OBDLink USB cables.** The EX is the only one I've tried so far
+- **A page for any phone.** Scan a code on the radio and see your car, no app needed
+
+**Got an idea?** [Send it to me here](https://ctsv1-reports.pages.dev/feedback), or put it in the comments of my Facebook post.
+
+## Make it your own
+
+Most of this was built with **Claude** and reviewed with **Codex** (both AI). If you want to change something or add your own page, I'd suggest doing it the same way:
+give it the link to this page and tell it what you want. The code is all here, and so is what I know about the car's messages.
+
+How the launcher asks the car for all of this is in [DEVELOPERS.md](DEVELOPERS.md).
+
+## Credits
+
+The names of the codes come from GM's service manual for this car. A few general engine codes that are not in it come from
+[dtc-database](https://github.com/Wal33D/dtc-database) by Wal33D ([MIT license](../assets/codes-general-LICENSE.txt)).
