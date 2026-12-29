@@ -260,4 +260,4 @@ things go online, and only when you do something:
 
 ## Let the hotspot turn on by itself
 
-So you never have to think about it: [how I set that up](../README.md#internet-in-the-car).
+So you never have to think about it: [how I set that up](INTERNET.md#internet-in-the-car).
