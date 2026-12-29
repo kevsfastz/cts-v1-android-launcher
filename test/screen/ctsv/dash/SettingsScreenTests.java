@@ -66,11 +66,11 @@ final class SettingsScreenTests {
             {"oilReset Oil life: Reset", "carMenu Locks, lights and seats: Open", "drl Daytime running lights: On, United States, On, Canada, Off", "cars ", "year Year: Automatic, 2004, 2005, 2006, 2007", "line Under the name: Edit"},
             {"mapApp Map button opens: Google Maps, Waze", "stormAlerts Storm alerts: All, Serious only, Off", "sweep Gauge needles sweep at start", "stayOn Radio stays on after key off: Off, 10 min, 20 min, 30 min", "report Something doesn't work: Report",
                     "going How's it going?: Tell me", "nodata No data from the car?: Help", "news What's new: Show"},
-            {"version Launcher: Check, More", "phoneNotify Phone notifications", "phone Phone: Options", "name1 Driver 1: Edit", "name2 Driver 2: Edit", "conn Connection: Help", "sending Sending to the car", "boxPower USB power", "unknown Car messages: Bus log",
+            {"version Launcher: Check, More", "phoneNotify Phone notifications", "phone Phone: Get the app, Options", "name1 Driver 1: Edit", "name2 Driver 2: Edit", "conn Connection: Help", "sending Sending to the car", "boxPower USB power", "unknown Car messages: Bus log",
                     "codes Troubleshooting: Open", "units Units: Miles, °F, Kilometers, °C", "wheel Steering wheel buttons: Fix", "zlink Phone link (ZLink)", "own1 Its own row", "restart This radio: Restart", "setup Set up this radio: Open"},
             {"now This version: Check", "beta Get beta versions", "before Previous version: Go back", "save Copy of your settings: Save, Restore", "radio This radio", "report Something doesn't work: Report", "going How's it going?: Tell me"},
             {"secs Pop-up time: 5 s, 8 s, 10 s, 15 s, 20 s, 30 s", "notifyHideDriving Hide text while driving", "notifyFavOnly Favorites only (messages)", "notifySound App sounds in the car", "notifyFollowSilent Quiet when phone is silent",
-                    "pair Code for the phone app: New", "muted Muted: Unmute", "block Blocked words: Edit", "apps Apps"}};
+                    "get Get the phone app: Show", "pair Code for the phone app: New", "muted Muted: Unmute", "block Blocked words: Edit", "apps Apps"}};
     private static final int[] ALL = {1, CarMenu.DOORS_ALL, 0, 7, 1, 3, 30, 1};
 
     /** One page with its list, in front. */

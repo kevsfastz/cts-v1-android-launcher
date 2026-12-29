@@ -130,7 +130,7 @@ final class SettingsRows {
     static void system(Rows l, boolean updates, Runnable own) {
         l.value("version", "Launcher", updates ? new String[]{"Check", "More"} : new String[]{"More"});
         l.sw("phoneNotify", "Phone notifications");
-        l.value("phone", "Phone", "Options");
+        l.value("phone", "Phone", "Get the app", "Options");
         l.value("name1", "Driver 1", "Edit");
         l.value("name2", "Driver 2", "Edit");
         l.value("conn", "Connection", "Help").sub = "The car";
@@ -168,6 +168,7 @@ final class SettingsRows {
         l.sw("notifyFavOnly", "Favorites only (messages)");
         l.sw("notifySound", "App sounds in the car");
         l.sw("notifyFollowSilent", "Quiet when phone is silent");
+        l.value("get", "Get the phone app", "Show");
         l.value("pair", "Code for the phone app", "New");
         l.value("muted", "Muted", "Unmute");
         l.value("block", "Blocked words", "Edit");

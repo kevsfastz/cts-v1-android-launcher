@@ -98,16 +98,123 @@ This is what a message looks like on the radio:
 
 ## Set it up
 
-1. On the phone, tap here to download it: **[ctsv-notify-3.0.2.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.2/ctsv-notify-3.0.2.apk)**. Then install it.
-2. On the radio: **Settings**, **System**, then **Options** in the **Phone** row. You see a code with 12 letters and numbers.
-3. On the phone open **CTS-V**, tap **Set up** and follow its four steps: the code, notification access, permissions, keep it running.
-4. Phone and radio have to be on the same Wi-Fi. In the car that is usually the phone's hotspot.
+**Your phone will warn you a few times. That's normal.** Android does that with every app that isn't from the Play Store. Here's every
+warning, and what to tap.
 
-This is where the code is on the radio. Everybody has a different one:
+### 1. Get the app
 
-![The code on the radio](pictures/phone-page.jpg)
+On the radio tap **Settings**, **System**, then **Get the app** in the **Phone** row. Point your phone's camera at the code and tap the link.
 
-And this is what it looks like on the phone:
+![The QR code, the steps and your code on the radio](pictures/phone-get.jpg)
+
+No camera at hand? Download it here on your phone: **[ctsv-notify-3.0.3.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.3/ctsv-notify-3.0.3.apk)**
+
+### 2. Install it
+
+These are the screens on a phone with Android 14 and Chrome. Yours may look a little different, but the words are about the same.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**"File might be harmful"**<br>Tap **Download anyway**
+
+![File might be harmful: Download anyway](pictures/phone-get-harmful.jpg)
+
+</td>
+<td width="33%" valign="top">
+
+**"File downloaded"**<br>Tap **Open**
+
+![File downloaded: Open](pictures/phone-get-open.jpg)
+
+</td>
+<td width="33%" valign="top">
+
+**"Your phone isn't allowed to install unknown apps"**<br>Tap **Settings**
+
+![Not allowed to install unknown apps: Settings](pictures/phone-get-unknown.jpg)
+
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+
+**"Install unknown apps"**<br>Turn on **Allow from this source**
+
+![Allow from this source](pictures/phone-get-source.jpg)
+
+</td>
+<td width="33%" valign="top">
+
+**"Do you want to install this app?"**<br>Tap **Install**
+
+![Do you want to install this app: Install](pictures/phone-get-install.jpg)
+
+</td>
+<td width="33%" valign="top">
+
+**"App installed"**<br>Tap **Open**
+
+![App installed: Open](pictures/phone-get-installed.jpg)
+
+</td>
+</tr>
+</table>
+
+**Stuck?**
+
+- **"Open" is gone?** It only stays for a few seconds. In Chrome tap the three dots at the top right, then **Downloads**, then the file
+- **Play Protect stops it?** Tap **More details**, then **Install anyway** or **Install without scanning**
+- **Samsung blocks it?** That's Auto Blocker. On the phone open **Settings**, **Security and privacy**, **Auto Blocker** and turn it off. Install the app, then turn it back on
+
+### 3. Set it up
+
+Open **CTS-V** on your phone, tap **Set up** and go through the four steps: the code, notification access, permissions, keep it running.
+The code with 12 letters and numbers is on the radio, right under the QR code. Everybody has a different one.
+
+### 4. If it says "Restricted setting"
+
+This one comes up at **Notification access**, and it looks like a dead end, because all you can do is tap OK. It isn't. Android just wants you to
+allow it in one more place:
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**"Restricted setting"**<br>Tap **OK** and go back to the app
+
+![Restricted setting: OK](pictures/phone-get-restricted.jpg)
+
+</td>
+<td width="33%" valign="top">
+
+**Back in the app**<br>Tap **App info**
+
+![The app says what to do: App info](pictures/phone-get-blocked.jpg)
+
+</td>
+<td width="33%" valign="top">
+
+**App info**<br>Tap the three dots at the top right, then **Allow restricted settings**
+
+![Three dots, Allow restricted settings](pictures/phone-get-menu.jpg)
+
+</td>
+</tr>
+</table>
+
+Then go back to the app, tap **Turn on**, turn on the switch and tap **Allow**. Done. The three dots are only there after your phone has said
+"Restricted setting" once.
+
+Your app doesn't have the **App info** button? Then it's an older version. Get the new one, or open **Settings**, **Apps**, **CTS-V** on your
+phone. It's the same page.
+
+### 5. Same Wi-Fi
+
+Phone and radio have to be on the same Wi-Fi. In the car that is usually the phone's hotspot.
+
+This is what the app looks like while you set it up:
 
 <table>
 <tr>

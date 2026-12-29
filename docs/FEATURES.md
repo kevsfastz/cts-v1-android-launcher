@@ -911,7 +911,7 @@ Messages and calls from your Android phone show up on the radio, and you can ans
 
 ![Phone message](pictures/message.jpg)
 
-**How to set it up:** [the phone app](PHONE.md). Android only
+**How to get it:** Settings → System → Phone → **Get the app**, and scan the code with your phone. Android only. [Every step with pictures](PHONE.md)
 
 ### Messages on the radio
 

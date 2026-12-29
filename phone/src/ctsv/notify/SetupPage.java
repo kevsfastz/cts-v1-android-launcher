@@ -81,6 +81,16 @@ final class SetupPage extends MainActivity.Page {
         private final View tick, circle;
         private final Look.Text state;
         private final Look.Pill pill;
+        private final LinearLayout buttons;
+
+        /** One more button, before the other one: it is tapped first. */
+        Look.Pill first(String button, Runnable tap) {
+            Look.Pill p = new Look.Pill(k, button, 0, 48, 15, 20).tap(tap);
+            LinearLayout.LayoutParams l = k.at(Look.WRAP, 48, 0);
+            l.rightMargin = k.dp(10);
+            buttons.addView(p, 0, l);
+            return p;
+        }
 
         Step(String name, View why, String button, Runnable tap) {
             view.setBaselineAligned(false);
@@ -102,7 +112,9 @@ final class SetupPage extends MainActivity.Page {
             l.addView(top);
             l.addView(why, k.at(Look.FULL, Look.WRAP, 5));
             pill = new Look.Pill(k, button, 0, 48, 15, 20).tap(tap);
-            l.addView(pill, k.at(Look.WRAP, 48, 14));
+            buttons = k.row();
+            buttons.addView(pill, k.at(Look.WRAP, 48, 0));
+            l.addView(buttons, k.at(Look.FULL, 48, 14));
             p = k.rest(Look.WRAP);
             p.leftMargin = k.dp(14);
             view.addView(l, p);
@@ -112,7 +124,7 @@ final class SetupPage extends MainActivity.Page {
             MainActivity.show(tick, done);
             MainActivity.show(circle, !done);
             state.say(done ? word : "");
-            MainActivity.show(pill, !done || more);
+            MainActivity.show(buttons, !done || more);
             pill.main(next);
         }
     }
@@ -143,9 +155,15 @@ final class SetupPage extends MainActivity.Page {
         l.addView(k.line(), k.at(Look.FULL, 1, 16));
         steps[0] = new Step("Code from the radio", why("So nobody else on the same Wi-Fi can read your messages."), "Enter the code", () -> a.go(MainActivity.CODE));
         access = why(ACCESS);
-        steps[1] = new Step("Notification access", access, "Turn on",
-                () -> a.open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                        .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, new ComponentName(a, Listener.class).flattenToString())));
+        steps[1] = new Step("Notification access", access, "Turn on", () -> {
+            a.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean(TRIED, true).apply();
+            a.open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, new ComponentName(a, Listener.class).flattenToString()));
+        });
+        info = steps[1].first("App info", () -> {
+            seenInfo = true;
+            a.open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName())));
+        });
         steps[2] = new Step("Permissions", reasons(), "Allow", this::allow);
         steps[3] = new Step("Keep it running", why("So the phone does not stop the app while it is in your pocket."), "Allow",
                 () -> a.open(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + a.getPackageName()))));
@@ -219,7 +237,18 @@ final class SetupPage extends MainActivity.Page {
 
     // ---------- filled ----------
 
-    private static final String ACCESS = "Lets the app read this phone's notifications and pass them to the radio.";
+    private static final String READS = "Lets the app read this phone's notifications and pass them to the radio.",
+            ACCESS = READS + " Tap Turn on, then the switch, then Allow. If your phone says \"Restricted setting\", tap OK and come back here.";
+    /**
+     * Android 13 and newer keep this from every app that was installed from a downloaded file, with only an OK under it. The way out is in a
+     * menu that is there only after somebody has run into it once. Played on Android 14, 12/29/2026.
+     */
+    private static final String BLOCKED = "Did your phone say \"Restricted setting\"? That's normal for an app that isn't from the Play Store. Do this:\n\n"
+            + "1.  Tap App info below.\n2.  Tap the three dots at the top right, then Allow restricted settings.\n3.  Come back here, tap Turn on, then the switch, then Allow.";
+    /** somebody was on that page of Android's already */
+    private static final String TRIED = "triedAccess";
+    private Look.Pill info;
+    private boolean seenInfo;
 
     @Override
     void shown() {
@@ -234,13 +263,20 @@ final class SetupPage extends MainActivity.Page {
     void fill() {
         // it is allowed, but Android does not run it: then nothing gets to the radio, whatever is ticked here
         boolean dead = access(a) && Listener.live == null && SystemClock.elapsedRealtime() - since > STARTS_MS;
-        access.say(dead ? "It is on, but Android does not run it right now. Turn it off and on again." : ACCESS);
+        boolean blocked = !access(a) && kept(a, TRIED);
+        access.say(dead ? "It is on, but Android does not run it right now. Turn it off and on again." : access(a) ? READS : blocked ? BLOCKED : ACCESS);
+        MainActivity.show(info, blocked);
         access.color(dead ? k.amber : k.dim);
         boolean[] done = {code(a), access(a) && !dead, permissions(a), runs(a)};
         String[] word = {"Saved", "On", missing(), "On"};
         boolean all = true;
         for (int i = 0; i < 4; i++) {
             steps[i].set(done[i], all && !done[i], word[i], i == 2 && done[i] && !word[i].equals("Allowed"));
+            if (i == 1) {
+                // the dark one is the one to tap next: first App info, and after it Turn on
+                info.main(all && blocked && !seenInfo);
+                steps[1].pill.main(all && !done[1] && !(blocked && !seenInfo));
+            }
             all &= done[i];
         }
         lead.say(all ? "All set. There is nothing else to do." : "Four steps. You only do this once.");

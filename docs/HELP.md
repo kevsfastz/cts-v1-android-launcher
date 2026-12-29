@@ -79,6 +79,14 @@ Switch **Phone link (ZLink)** off in **Settings**, **System**.
 
 Switch it off in **Settings**, **Display**, **Radio's own home screen**. Read [Going back to the radio's own screen](#going-back-to-the-radios-own-screen) first.
 
+### My phone won't install the phone app, or warns me about it
+
+That's normal for an app that isn't from the Play Store. [Every warning with a picture, and what to tap](PHONE.md#2-install-it).
+
+### My messages don't show up on the radio, or the phone says "Restricted setting"
+
+Your phone doesn't let the app read your notifications yet. [Here's how to allow it](PHONE.md#4-if-it-says-restricted-setting).
+
 ### The phone row says "Enter the code on the phone"
 
 The codes are different. Type the one from the radio into the phone app again.

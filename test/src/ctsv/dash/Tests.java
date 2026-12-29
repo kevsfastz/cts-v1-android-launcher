@@ -66,6 +66,29 @@ public final class Tests {
                 android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE, android.media.AudioAttributes.USAGE_ASSISTANT}) check("a call or an assistant by what is heard: " + u, MusicStays.talks(0, new int[]{1, u}));
     }
 
+    /** The QR codes. Each of these was read back by a reader that is not ours (OpenCV, 12/29/2026); here they have to stay what they were then. */
+    private static void codes() {
+        String[] text = {"A", "https://github.com/somebody/something/releases/download/v3.0.3/ctsv-notify-3.0.3.apk", "https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v10.10.10/ctsv-notify-10.10.10.apk"}, was = {"2092585037e9da56", "b0ca5654564fc89b", "aeab4d229be2f72c"};
+        int[] wide = {21, 37, 41};
+        for (int i = 0; i < text.length; i++) {
+            boolean[][] d = Qr.of(text[i]);
+            StringBuilder s = new StringBuilder();
+            for (boolean[] row : d) for (boolean x : row) s.append(x ? '1' : '0');
+            same("a QR code, " + text[i], wide[i], d.length);
+            try {
+                byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(s.toString().getBytes("UTF-8"));
+                StringBuilder x = new StringBuilder();
+                for (int k = 0; k < 8; k++) x.append(String.format("%02x", h[k] & 255));
+                same("the same one as was read, " + text[i], was[i], x.toString());
+            } catch (Exception e) {
+                check("a QR code: " + e, false);
+            }
+        }
+        char[] much = new char[214];
+        Arrays.fill(much, 'x');
+        check("too long for one", Qr.of(new String(much)) == null && Qr.of(new String(much, 0, 213)) != null);
+    }
+
     /** Who may come to the front when somebody else is there. */
     private static void front() {
         same("never done, and for the version before", "0 0 0", News.times("", 5L) + " " + News.times("4 2", 5L) + " " + News.times("5", 5L));
@@ -101,6 +124,7 @@ public final class Tests {
         queue();
         wakes();
         modeSizes();
+        codes();
     }
 
     /** The clips of the traction button on screens of every shape. */

@@ -621,7 +621,8 @@ public class LauncherActivity extends Activity {
         else if (musicCard != null) musicCard.close();
         else if (updateCard != null) {
             if (!Update.installing) updateCard.close();
-        } else if (nameCard != null) closeName(0, null);
+        } else if (phoneApp != null) phoneApp.close();
+        else if (nameCard != null) closeName(0, null);
         else if (appsCard != null) closePhoneOptions();
         else if (openShown != 0) okOpen();
         else if (hideEdit) setHideEdit(false);
@@ -2057,7 +2058,10 @@ public class LauncherActivity extends Activity {
                         if (notify != null) notify.close();
                     }
                     fillSystem();
-                } else if (it.id.equals("phone")) openPhoneOptions();
+                } else if (it.id.equals("phone")) {
+                    if (button == 0) getPhoneApp();
+                    else openPhoneOptions();
+                }
                 else if (it.id.equals("boxPower")) CarLink.switchPower(LauncherActivity.this, it.value != 0);
                 else if (it.id.equals("sending")) {
                     Prefs.of(LauncherActivity.this).edit().putBoolean("sending", it.value != 0).apply();
@@ -2738,6 +2742,28 @@ public class LauncherActivity extends Activity {
         });
     }
 
+    /** the page with the QR code; it is the nameCard too */
+    private PhoneApp phoneApp;
+
+    void getPhoneApp() {
+        if (nameCard != null || booting) return;
+        closeMap();
+        phoneApp = new PhoneApp(this, versionName(), new Runnable() {
+            @Override
+            public void run() {
+                if (phoneApp == null) return;
+                root.removeView(phoneApp);
+                phoneApp = null;
+                nameCard = null;
+                immersive();
+                mapSoon();
+            }
+        });
+        nameCard = phoneApp;
+        root.addView(phoneApp, Ui.full());
+        if (bannerBusy) banner.bringToFront();
+    }
+
     FrameLayout appsCard;
 
     void openPhoneOptions() {
@@ -2775,7 +2801,8 @@ public class LauncherActivity extends Activity {
                     PhoneLink.newCode(LauncherActivity.this);
                     PhoneNotes.forgetAll();
                     opts.text("pair", Wire.shown(PhoneLink.code(LauncherActivity.this)));
-                } else if (it.id.equals("block")) editBlockWords(opts);
+                } else if (it.id.equals("get")) getPhoneApp();
+                else if (it.id.equals("block")) editBlockWords(opts);
                 else PhoneNotes.setBool(it.id, it.value != 0);
             }
         };

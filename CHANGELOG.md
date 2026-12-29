@@ -1,5 +1,10 @@
 # Changes
 
+## 3.0.3
+
+- **Get the phone app with a QR code.** Settings, System, Phone. Point your phone's camera at the radio, and it shows you what to tap at every warning your phone comes up with. Android only.
+- **Phone app: stuck at "Restricted setting"?** Then your messages never made it to the radio. The app now shows you how to get past it.
+
 ## 3.0.2
 
 **This is the finished 3.0, no beta anymore.** I drove my own car with the beta, wrote down everything that bugged me, and fixed it.

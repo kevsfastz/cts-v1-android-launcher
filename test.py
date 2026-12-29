@@ -24,7 +24,7 @@ REAL = ["Signals", "Night", "News", "LightShow", "Held", "Traction", "Amp", "Sai
         "Tech2", "JobRun", "Kept", "OptionSet", "TestRun", "Reads", "Pretend", "Tape", "Tires", "FanPick", "Taps",
         "Theme", "GaugeValue", "GaugeValues", "GaugeStyle", "GaugeScale", "GaugeSpot", "GaugeFace", "GaugePast", "GaugeFeed", "SaidOnce", "GaugeWhy", "Same", "GaugeDemo", "ShiftLight", "Climb", "WarmUp", "Trouble", "TrackRun", "TrackSet",
         "OwnLimits", "WidebandSet", "Spots", "OilReset",
-        "Weather", "WeatherAlerts", "RainMap", "RainFrame", "MapFiles", "Download", "MusicStays", "Feedback", "Crash", "Deep", "SetupWhen", "Runs", "StillThere", "Falls", "Care", "Front", "Counters", "AfterCut", "Trip", "Again", "Rest", "TireSwap", "WhyWords", "Given", "Warn", "WarnQueue", "WarnRows", "World", "WakeSound", "ModeSize"]
+        "Weather", "WeatherAlerts", "RainMap", "RainFrame", "MapFiles", "Download", "MusicStays", "Feedback", "Crash", "Deep", "SetupWhen", "Runs", "StillThere", "Falls", "Care", "Front", "Counters", "AfterCut", "Trip", "Again", "Rest", "TireSwap", "WhyWords", "Given", "Warn", "WarnQueue", "WarnRows", "World", "WakeSound", "ModeSize", "Qr"]
 # the gauge, Tech 2 and tire pages as they are drawn and touched, see test/screen
 SCREENS = ["GaugePage", "GaugeStrip", "GaugeContent", "GaugePlaces", "GaugeBoard", "Gauge", "GaugeParts", "GaugeSheet", "BigSheet", "EditSheet", "StyleSheet", "LookSheet", "LimitSheet", "PickSheet", "PagesSheet",
            "NameSheet", "TrackPage", "TrackSheet", "TrackMoreSheet", "TroubleView", "Glow", "WarmPage", "WarmSheet", "WidebandBlock", "WidebandSheet", "Ui", "Seg", "GaugeGround",
@@ -221,6 +221,7 @@ def joined():
                                     ("the stuck amplifier that does", "LauncherActivity", "void checkAmp()", r"!ampAcked && Front\.turn\(Front\.AMP, cardFree\(\), "),
                                     ("the driver's card that does", "LauncherActivity", "void driverChanged(", r"boolean front = cardFree\(\), turn = Front\.turn\(Front\.DRIVER, front, [^;]*;\s+driverOwed = jobOn\(\) \|\| front && !turn;"),
                                     ("the driver's card after the job", "LauncherActivity", "void feed()", r"if \(driverOwed && Front\.turn\(Front\.DRIVER, cardFree\(\), [^;]*\) driverShow\(\);"),
+                                    ("the phone app by its QR code, of the same version", "PhoneApp", "static String link(String version)", r"/releases/download/v\" \+ version \+ \"/ctsv-notify-\" \+ version \+ \"\.apk"),
                                     ("the large card for the headlamps, as the factory has it", "LauncherActivity", "void warnCame(Warn.Entry e)", r"if \(e\.text\.equals\(Warn\.HEADLAMPS\)\) \{\s+checkLamp\(\);\s+return;"),
                                     ("and that it stands as long as the car suggests them", "LauncherActivity", "void checkLamp()", r"boolean want = Warn\.lamps && !lampAcked &&[\s\S]*lampCard\.set\(this, \"headlamps\", \"Headlights suggested\", \"Turn on your headlights\""),
                                     ("the card for the amplifier", "LauncherActivity", "void warnCame(Warn.Entry e)", r"if \(e\.text\.equals\(Warn\.AMP\)\) \{\s+e\.shown = true;\s+checkAmp\(\);"),
