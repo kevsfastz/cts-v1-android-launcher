@@ -10,13 +10,18 @@
   };
   var play = function (v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); };
 
-  /* first screen: the picture is there right away, the clip comes over it when it runs */
+  var loaded = function (then) { if (document.readyState === 'complete') then(); else window.addEventListener('load', then); };
+
+  /* On a phone the radio's app must not land on the phone: the step says where to go on the radio instead. The radio itself is 600 high or more */
+  if (window.screen && Math.min(screen.width, screen.height) < 540) document.documentElement.className += ' phone';
+
+  /* first screen: the picture is there right away. The clip is fetched after the page is through, and comes over the picture when it runs */
   var hero = $('heroClip');
-  if (!calm) {
+  if (!calm) loaded(function () {
     hero.src = narrow ? 'a/hero-phone.mp4' : 'a/hero.mp4';
     hero.addEventListener('playing', function () { hero.classList.add('on'); });
     watch(hero, { threshold: 0.05 }, function (on) { if (on) play(hero); else hero.pause(); });
-  }
+  });
 
   /* the clock of the bar */
   var clock = $('clock'), tick = function () { var d = new Date(), h = d.getHours() % 12 || 12, m = d.getMinutes(); clock.textContent = h + ':' + (m < 10 ? '0' : '') + m; };
@@ -97,7 +102,7 @@
   var near = false, ready = false, begin = function () { if (near && ready && picked < 0) load(0); };
   watch($('car'), { rootMargin: '900px 0px' }, function (on) { near = near || on; begin(); });
   window.addEventListener('scroll', function once2() { ready = true; begin(); window.removeEventListener('scroll', once2); }, { passive: true });
-  window.addEventListener('load', function () { setTimeout(function () { ready = true; begin(); }, 2500); });
+  loaded(function () { setTimeout(function () { ready = true; begin(); }, 2500); });
   /* it shows once that it turns */
   if (!calm) watch(spin, { threshold: 0.6 }, function (on) { if (on && !touched && sheets[1]) { touched = true; once(performance.now()); } });
 
