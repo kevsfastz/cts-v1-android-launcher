@@ -3,6 +3,8 @@
 It makes a cheap Android radio from Amazon or eBay look and feel like it came from the factory in your 2004 to 2007 CTS-V. The steering wheel
 buttons, the car's warnings and the factory Bose amp all still work, and it basically has a Tech 2 built in. **It's free.**
 
+### 👉 [See it in action](https://kevsfastz.github.io/cts-v1-android-launcher/)
+
 ### 👉 [New here? Quick start](#quick-start)
 
 ### 👉 [Already have it? Update it](#already-have-it-on-your-radio)
