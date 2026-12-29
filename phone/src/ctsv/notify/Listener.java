@@ -94,7 +94,10 @@ public class Listener extends NotificationListenerService implements Server.Ear 
             String t = s(title), b = s(text);
             if (t.isEmpty() && b.isEmpty()) return;
             // what nobody heard is not remembered as said
-            if (!server.anyClient()) return;
+            if (!server.anyClient()) {
+                if (server.soon()) server.keep(pkg, describe(sbn, rankings, t, b).toString(), icon(pkg));
+                return;
+            }
             int h = (t + "\u0000" + b).hashCode();
             Integer was = lastHash.put(sbn.getKey(), h);
             if (was != null && was == h) return;
@@ -107,6 +110,7 @@ public class Listener extends NotificationListenerService implements Server.Ear 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
         lastHash.remove(sbn.getKey());
+        server.drop(sbn.getKey());
         try {
             if (server.anyClient()) server.broadcast(null, new JSONObject().put("t", "rm").put("key", sbn.getKey()).toString(), null);
         } catch (Exception ignored) {

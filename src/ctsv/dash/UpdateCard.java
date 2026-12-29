@@ -37,9 +37,9 @@ final class UpdateCard extends FrameLayout implements Update.Host {
         card.setBackground(bg);
         addView(card, Ui.at(162f, 40f, 700f, 510f));
         addView(Ui.text(a, "Version " + parts.get(0).version + " is out", 26f, 300, 106, Ui.WHITE), Ui.at(198f, 62f, 620f, 40f));
-        addView(Ui.text(a, "You have " + Update.have(a) + ". This is new since then:", 15f, 300, 104, Ui.DIM), Ui.at(198f, 104f, 620f, 24f));
+        addView(Ui.text(a, "You have " + Update.have(a) + ". This is new since then:", 18f, 300, 104, Ui.DIM), Ui.at(198f, 102f, 628f, 28f));
 
-        TextView news = Ui.text(a, "", 17f, 300, 104, Ui.TEXT);
+        TextView news = Ui.text(a, "", 18f, 300, 104, Ui.TEXT);
         news.setSingleLine(false);
         news.setLineSpacing(0f, 1.25f);
         news.setText(text(parts));
@@ -48,8 +48,8 @@ final class UpdateCard extends FrameLayout implements Update.Host {
         box.addView(news, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         addView(box, Ui.at(198f, 142f, 630f, 296f));
 
-        words = Ui.text(a, "Your settings stay as they are.", 15f, 300, 104, Ui.DIM);
-        addView(words, Ui.at(198f, 446f, 630f, 24f));
+        words = Ui.text(a, "Your settings stay as they are.", 18f, 300, 104, Ui.DIM);
+        addView(words, Ui.at(198f, 440f, 630f, 28f));
         List<View> none = new ArrayList<View>();
         update = a.pillIn(this, none, "Update", 198f, 480f, 190f, 48f, new Runnable() {
             @Override

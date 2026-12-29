@@ -12,7 +12,7 @@ import android.widget.OverScroller;
  * A page that draws itself, in 1024 x 600. While it draws it says which places can be tapped. A tap is down and up on the same
  * place. It draws again only when what it shows is something else, see show().
  */
-abstract class Sheet extends View {
+abstract class Sheet extends View implements Spots.Has {
     private static final int NONE = Integer.MIN_VALUE, MOST = 120;
     /** x, y, width, height of what can be tapped, as it was drawn last, and which one it is */
     private final float[] place = new float[MOST * 4];
@@ -51,6 +51,12 @@ abstract class Sheet extends View {
     }
 
     @Override
+    public void spots(Spots to) {
+        float up = getScrollY() / Ui.s;
+        for (int i = 0; i < used; i++) to.add(getClass().getSimpleName() + " " + which[i], place[i * 4], place[i * 4 + 1] - up, place[i * 4 + 2], place[i * 4 + 3]);
+    }
+
+    @Override
     protected void onDraw(Canvas c) {
         c.scale(Ui.s, Ui.s);
         used = 0;
@@ -59,10 +65,19 @@ abstract class Sheet extends View {
     }
 
     private int at(MotionEvent e) {
-        float x = e.getX() / Ui.s, y = (e.getY() + getScrollY()) / Ui.s;
+        return at(e.getX(), e.getY());
+    }
+
+    private int at(float px, float py) {
+        float x = px / Ui.s, y = (py + getScrollY()) / Ui.s;
         for (int i = used - 1; i >= 0; i--)
             if (x >= place[i * 4] && x < place[i * 4] + place[i * 4 + 2] && y >= place[i * 4 + 1] && y < place[i * 4 + 1] + place[i * 4 + 3]) return which[i];
         return NONE;
+    }
+
+    /** Something that can be tapped stands there. In pixels of this view, as it is seen. */
+    final boolean takes(float x, float y) {
+        return at(x, y) != NONE;
     }
 
     final void letGo() {
@@ -139,6 +154,14 @@ abstract class Sheet extends View {
         final void to(float y) {
             scroller.forceFinished(true);
             scrollTo(0, Math.max(0, Math.min(most(), Ui.px(y))));
+        }
+
+        /** The same, but to be followed with the eyes. */
+        final void glide(float y) {
+            int to = Math.max(0, Math.min(most(), Ui.px(y))), from = getScrollY();
+            scroller.forceFinished(true);
+            scroller.startScroll(0, from, 0, to - from, (int) Ui.d(260));
+            postInvalidateOnAnimation();
         }
 
         final boolean rolls() {

@@ -9,8 +9,8 @@ import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** One choice out of a few in one outline, as in the rows of Controls.Form, k times the size. At the right edge of its view. */
-final class Seg extends View {
+/** One choice out of a few in one outline, as in a row of Rows. At the right edge of its view, which takes the finger over its whole height. */
+final class Seg extends View implements Spots.Has {
     interface Pick {
         void on(int i);
     }
@@ -24,7 +24,8 @@ final class Seg extends View {
     /** the second tap counts until then: a timer alone comes too late when the radio is busy or asleep */
     private long asksUntil;
     private int down = -1;
-    private final float k;
+    /** how high it is, what is free beside a word on both sides together, and how wide each one is at least */
+    private final float high, beside, least;
     private final String[] choices;
     private final float[] x0, x1;
     private final Paint text, fill = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x4dffffff);
@@ -33,12 +34,31 @@ final class Seg extends View {
     private final Path clip = new Path();
 
     Seg(Context c, float k, String... choices) {
+        this(c, 25f * k, 12.5f * k, 22f * k, Spots.FINGER, choices);
+    }
+
+    private Seg(Context c, float high, float size, float beside, float least, String[] choices) {
         super(c);
-        this.k = k;
+        this.high = high;
+        this.beside = beside;
+        this.least = least;
         this.choices = choices;
         x0 = new float[choices.length];
         x1 = new float[choices.length];
-        text = Ui.paint(12.5f * k, 300, 106, 0xffc9cbce, Paint.Align.CENTER);
+        text = Ui.paint(size, 300, 106, 0xffc9cbce, Paint.Align.CENTER);
+    }
+
+    /** As large as in a row of a list, for beside a title. */
+    static Seg head(Context c, String... choices) {
+        return new Seg(c, 52f, 22f, 40f, 84f, choices);
+    }
+
+    /** How wide it can become. */
+    float wide() {
+        float all = 2f;
+        text.setTypeface(on);
+        for (String t : choices) all += Math.max(least, text.measureText(t) + beside) + 1f;
+        return all;
     }
 
     /** It waits for the second tap. */
@@ -71,16 +91,17 @@ final class Seg extends View {
     @Override
     protected void onDraw(Canvas c) {
         c.scale(Ui.s, Ui.s);
-        float w = getWidth() / Ui.s, h = 25f * k, top = (getHeight() / Ui.s - h) / 2f, total = 2f;
+        float w = getWidth() / Ui.s, h = high, top = (getHeight() / Ui.s - h) / 2f, total = 2f;
         for (int i = 0; i < choices.length; i++) {
             text.setTypeface(i == value ? on : off);
             // as wide as its longer word: nothing may move under the second tap
-            x1[i] = Math.max(text.measureText(choices[i]), i == sure ? text.measureText(AGAIN) : 0f) + 22f * k + (i > 0 ? 1f : 0f);
+            x1[i] = Math.max(text.measureText(choices[i]), i == sure ? text.measureText(AGAIN) : 0f) + beside + (i > 0 ? 1f : 0f);
+            x1[i] = Math.max(x1[i], least);
             total += x1[i];
         }
         r.set(w - total + 0.5f, top + 0.5f, w - 0.5f, top + h - 0.5f);
         clip.rewind();
-        clip.addRoundRect(r, 12.5f * k, 12.5f * k, Path.Direction.CW);
+        clip.addRoundRect(r, h / 2f, h / 2f, Path.Direction.CW);
         float x = w - total + 1f;
         for (int i = 0; i < choices.length; i++) {
             float sw = x1[i], from = x + (i > 0 ? 1f : 0f);
@@ -105,10 +126,19 @@ final class Seg extends View {
             boolean again = i == sure && asks;
             text.setColor(i == value ? 0xff0b0c0d : again ? Ui.WHITE : 0xffc9cbce);
             text.setTypeface(i == value || again ? on : off);
-            c.drawText(again ? AGAIN : choices[i], (from + x + sw) / 2f, top + h / 2f + 12.5f * k * 0.36f, text);
+            c.drawText(again ? AGAIN : choices[i], (from + x + sw) / 2f, top + h / 2f + text.getTextSize() * 0.36f, text);
             x += sw;
         }
-        c.drawRoundRect(r, 12.5f * k, 12.5f * k, edge);
+        c.drawRoundRect(r, h / 2f, h / 2f, edge);
+    }
+
+    @Override
+    public void spots(Spots to) {
+        float all = getHeight() / Ui.s;
+        for (int i = 0, n = choices.length; i < n; i++) {
+            float a = x0[i] - (i == 0 ? 14f : 0f), b = x1[i] + (i == n - 1 ? 14f : 0f);
+            to.add(choices[i], x0[i], (all - high) / 2f, x1[i] - x0[i], high, Math.max(0f, a), 0f, Math.min(getWidth() / Ui.s, b) - Math.max(0f, a), all);
+        }
     }
 
     /** the choice under the finger, or -1 */

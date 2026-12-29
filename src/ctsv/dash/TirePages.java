@@ -497,6 +497,7 @@ final class TireTeach extends Deck.Screen {
             @Override
             public void run() {
                 if (run.state() == JobRun.BEFORE) run.begin();
+                else if (run.again()) run.begin();
                 else deck.back();
                 deck.look();
             }
@@ -545,7 +546,7 @@ final class TireTeach extends Deck.Screen {
                 id[i] = j.id(i);
                 done[i] = j.has(i);
                 fresh[i] = j.learned(i);
-            } else if (s != JobRun.BEFORE) {
+            } else if (s != JobRun.BEFORE && !run.soon()) {
                 boolean by = s == JobRun.DONE;
                 for (int k = 0; k < run.step() - 1; k++) by |= Tires.LEARNED[k] == i;
                 done[i] = fresh[i] = by;
@@ -560,7 +561,7 @@ final class TireTeach extends Deck.Screen {
         note = !run.note().isEmpty() ? run.note() : listens && wheel < 4 ? "Wheel " + (wheel + 1) + " of 4" : "";
         noteRight = work ? 852f : 984f;
         shown(start, !work);
-        word(start, s == JobRun.BEFORE ? "Start" : s == JobRun.STOPPED ? "Back" : "Finish", true);
+        word(start, s == JobRun.BEFORE ? "Start" : s == JobRun.STOPPED ? run.again() ? "Try again" : "Back" : "Finish", true);
         shown(stop, work);
         shown(next, listens && wheel < 4);
         return 150L;
@@ -590,7 +591,7 @@ final class TireTeach extends Deck.Screen {
         if (s == JobRun.BEFORE) {
             Tech2Job.before(c, run.before(), 178f, false, 560f);
             Ink.left(c, "The sensor numbers the car has now are saved first.", 40f, 330f, 21f, 300, 106, Ink.LINE);
-            Ink.fit(c, Tech2Job.UNTRIED, 40f, 366f, 20f, 16f, 300, 100, Ink.QUIET, 560f);
+            Ink.fit(c, Tech2Job.UNTRIED, 40f, 366f, 20f, 18f, 300, 100, Ink.QUIET, 600f);
             TopCar.draw(c, CX, 104f, state, ORDER, 1f);
             Ink.capsMid(c, "THE ORDER OF THE WHEELS", CX, 492f, 18f, Ink.LABEL);
             return;
@@ -608,7 +609,7 @@ final class TireTeach extends Deck.Screen {
                 Ink.left(c, fresh[w] ? "" : "as before", 440f, y + 30f, 20f, 300, 100, Ink.QUIET);
                 Ink.rule(c, 40f, y + 43f, 520f);
             }
-            if (good) Ink.fit(c, AIR, 40f, 405f, 21f, 16f, 400, 106, Ui.TEXT, 560f);
+            if (good) Ink.fit(c, AIR, 40f, 405f, 21f, 18f, 400, 106, Ui.TEXT, 560f);
             else {
                 float y = 214f;
                 List<String> l = new ArrayList<String>(Arrays.asList(Ink.lines(TireSwap.words(run.words().line), 21f, 300, 106, 560f, 4)));
@@ -631,8 +632,8 @@ final class TireTeach extends Deck.Screen {
         }
         int now = Tires.LEARNED[wheel];
         Ink.fit(c, "Wake up the " + Tires.NAME[now].toLowerCase(Locale.US), 38f, 200f, 48f, 34f, 300, 106, Ui.WHITE, 560f);
-        Ink.fit(c, "Let air out for 5 seconds, or hold a sensor tool to its valve,", 40f, 238f, 21f, 16f, 300, 106, Ink.LINE, 560f);
-        Ink.fit(c, "until the horn chirps once. That can take 30 seconds.", 40f, 264f, 21f, 16f, 300, 106, Ink.LINE, 560f);
+        Ink.fit(c, "Let air out for 5 seconds, or hold a sensor tool to its valve,", 40f, 238f, 21f, 18f, 300, 106, Ink.LINE, 560f);
+        Ink.fit(c, "until the horn chirps once. That can take 30 seconds.", 40f, 264f, 21f, 18f, 300, 106, Ink.LINE, 560f);
         Ink.ring(c, 49f, 290f, 6f, 2f, Ui.WHITE);
         Ink.left(c, "Listening for the sensor...", 66f, 297f, 21f, 300, 106, Ui.WHITE);
         Ink.rule(c, 40f, 312f, 520f);

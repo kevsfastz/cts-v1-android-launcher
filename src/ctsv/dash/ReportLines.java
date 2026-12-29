@@ -110,17 +110,24 @@ final class ReportLines {
         }
     };
 
+    /** After a power cut the end of the log is a row of zeros, and the first line of the next start stands behind them. */
+    static String whole(String line) {
+        return line.indexOf('\0') < 0 ? line : line.replace("\0", "");
+    }
+
     /** A line without its time. */
     static String said(String line) {
         java.util.regex.Matcher m = STAMP.matcher(line);
         return m.lookingAt() ? line.substring(m.end()) : line;
     }
 
-    /** Its time in words, "Dec 25, 2:03 PM"; "" when there is none. */
+    /** Its time in words, "Dec 25, 2:03 PM"; "" when there is none, or a wrong one. */
     static String when(String line) {
         java.util.regex.Matcher m = STAMP.matcher(line);
         try {
-            return m.lookingAt() ? Runs.date(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).parse(m.group(1)).getTime()) : "";
+            long at = m.lookingAt() ? new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).parse(m.group(1)).getTime() : 0;
+            // from a radio that had lost the date
+            return Today.known(at) ? Runs.date(at) : "";
         } catch (java.text.ParseException e) {
             return "";
         }

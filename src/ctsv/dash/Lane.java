@@ -52,6 +52,11 @@ final class Lane {
         at = Math.max(0, rpm);
     }
 
+    /** Main thread: the engine turns so fast that the cable is wanted there in a moment, with room for what is asked before that. */
+    static boolean near(double rpm) {
+        return at > 0 && rpm > at - BEFORE_RPM - UNDER_RPM;
+    }
+
     /** Main thread: every message of the body network. */
     static void heard(int[] f, long now) {
         if (f.length < 5 || Signals.key(f[1], f[2], f[3]) != Signals.ACCELERATOR) return;

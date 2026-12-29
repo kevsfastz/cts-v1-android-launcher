@@ -45,8 +45,8 @@ final class PickSheet extends GaugeSheet {
         now = at < p.places.size() ? p.places.get(at).value() : "";
         GaugeParts.Head.in(this, p.name() + ", gauge " + (at + 1), close);
         sub = GaugeParts.text(this, "", 21f, 300, 106, GaugeParts.LINE, 40f, 85.8f, 400f);
-        addView(search = new Search(), Ui.at(456f, 21f, 528f, 46f));
-        box = g.field(this, 510f, 21f, 430f, 46f, 20f, 400, 100, 40, new Runnable() {
+        addView(search = new Search(), Ui.at(456f, 8f, 528f, 72f));
+        box = g.field(this, 510f, 21f, 402f, 46f, 20f, 400, 100, 40, new Runnable() {
             @Override
             public void run() {
                 g.hideKeys(PickSheet.this);
@@ -142,7 +142,7 @@ final class PickSheet extends GaugeSheet {
     }
 
     /** The look of the search box; the letters are in the field over it. */
-    private final class Search extends View {
+    private final class Search extends View implements Spots.Has {
         private final RectF r = new RectF();
 
         Search() {
@@ -152,6 +152,7 @@ final class PickSheet extends GaugeSheet {
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
+            c.translate(0f, 13f);
             Gauge.Pens p = Gauge.pens();
             boolean in = box != null && box.hasFocus();
             r.set(0.8f, 0.8f, 527.2f, 45.2f);
@@ -172,13 +173,22 @@ final class PickSheet extends GaugeSheet {
         }
 
         @Override
+        public void spots(Spots to) {
+            to.add("search", 0f, 13f, 456f, 46f, 0f, 0f, 456f, 72f);
+            to.add("empty it", 490f, 30f, 12f, 12f, 456f, 0f, 72f, 72f);
+        }
+
+        @Override
         public boolean onTouchEvent(MotionEvent e) {
             if (e.getAction() != MotionEvent.ACTION_UP) return true;
-            if (e.getX() / Ui.s > 480f) box.setText("");
+            if (e.getX() / Ui.s > 456f) box.setText("");
             else g.showKeys(box);
             return true;
         }
     }
+
+    /** A row of such a list takes the finger over all of its height; what is drawn of it, and how far that is in */
+    static final float ROW = Spots.FINGER, TILE = 64f, IN = 4f;
 
     /** It fades out at its lower end: whoever makes one draws a SoftEdge over its rows. */
     static void fades(AbsListView l) {
@@ -204,7 +214,7 @@ final class PickSheet extends GaugeSheet {
             super(PickSheet.this.getContext());
             fades(this);
             setDivider(null);
-            setDividerHeight(Ui.px(6f));
+            setDividerHeight(0);
             setAdapter(new BaseAdapter() {
                 @Override
                 public int getCount() {
@@ -264,17 +274,18 @@ final class PickSheet extends GaugeSheet {
 
         @Override
         protected void onMeasure(int w, int h) {
-            setMeasuredDimension(Ui.px(292f), Ui.px(52f));
+            setMeasuredDimension(Ui.px(292f), Ui.px(ROW));
         }
 
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
             boolean me = t.equals(group);
-            GaugeParts.tile(c, 0f, 0f, 292f, 52f, me);
-            c.drawText(t, 18f, 33f, me ? on : name);
+            c.translate(0f, IN);
+            GaugeParts.tile(c, 0f, 0f, 292f, TILE, me);
+            c.drawText(t, 18f, 39.5f, me ? on : name);
             count.setColor(me ? Ui.WHITE : GaugeParts.SOFT);
-            c.drawText(n, 276f, 32.5f, count);
+            c.drawText(n, 276f, 39f, count);
         }
     }
 
@@ -285,7 +296,7 @@ final class PickSheet extends GaugeSheet {
             super(PickSheet.this.getContext());
             fades(this);
             setStretchMode(NO_STRETCH);
-            setVerticalSpacing(Ui.px(8f));
+            setVerticalSpacing(0);
             setNumColumns(2);
             setAdapter(new BaseAdapter() {
                 @Override
@@ -393,12 +404,13 @@ final class PickSheet extends GaugeSheet {
 
         @Override
         protected void onMeasure(int a, int b) {
-            setMeasuredDimension(Ui.px(w), Ui.px(56f));
+            setMeasuredDimension(Ui.px(w), Ui.px(ROW));
         }
 
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
+            c.translate(0f, (ROW - 56f) / 2f);
             boolean me = v.id.equals(now);
             Gauge.Pens p = Gauge.pens();
             r.set(0.5f, 0.5f, w - 0.5f, 55.5f);

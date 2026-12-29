@@ -138,10 +138,10 @@ final class FanPanel {
             Deck.Screen.shown(quick[i], !on && is);
             if (!is) continue;
             float w = may.length == 4 ? 112f : 88f, x = X + i * (W - w) / (may.length - 1);
-            if (quick[i].getLayoutParams().width != Ui.px(w)) quick[i].setLayoutParams(Ui.at(x, 296f, w, 52f));
+            if (quick[i].wide != w) quick[i].at(x, 296f, w, 52f);
             Deck.Screen.word(quick[i], String.valueOf(may[i]), may[i] == pick.minutes);
         }
-        if (!go.text.equals(on ? "Stop" : "Start")) go.setLayoutParams(Ui.at(X, on ? 376f : 366f, W, 72f));
+        if (!go.text.equals(on ? "Stop" : "Start")) go.at(X, on ? 376f : 366f, W, 72f);
         Deck.Screen.word(go, on ? "Stop" : ends ? "Switching off..." : "Start", !on && !ends);
         Deck.Screen.able(go, !ends);
         v.stands();
@@ -162,7 +162,7 @@ final class FanPanel {
             round(c, X + W - 112f, 1, pick.minutes < Fans.most());
             Ink.capsMid(c, pick.minutes == 1 ? "MINUTE" : "MINUTES", MID, 274f, 18f, Ink.LABEL);
             String line = !Fans.said.isEmpty() ? Fans.said : pick.unsaid() ? "The car has not said that they're off. It lets go by itself after 5 seconds." : Fans.most() < Fans.MOST ? FOUR : !Fans.tried() && !Car.demoNow() ? TestRun.UNTRIED : Care.FANS + " They stop by themselves.";
-            float size = Ink.fits(line, 20f, 14f, 300, 100, W);
+            float size = Ink.fits(line, 20f, 18f, 300, 100, W);
             Ink.mid(c, Ink.cut(line, size, 300, 100, W), MID, 474f, size, 300, 100, Fans.said.isEmpty() ? Ink.QUIET : Ui.WHITE);
             return;
         }

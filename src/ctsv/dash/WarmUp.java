@@ -65,7 +65,7 @@ final class WarmUp {
     /** All of them that the car has are at their mark. has: which ones this car can say. A value that has not come is not warm. */
     static boolean ready(double[] f, boolean[] has) {
         for (int i = 0; i < 3; i++) if (has[i] && cold(i, f[i])) return false;
-        return true;
+        return has[OIL] || has[COOLANT] || has[TRANS];
     }
 
     /** "Coolant is over its limit.", or null: then nothing is too hot. red: which ones are. */
@@ -94,8 +94,16 @@ final class WarmUp {
                 cold++;
             }
         }
-        if (cold == 0) return silent == all ? "Waiting for the engine." : silent > 0 ? "Still waiting for a reading." : has[OIL] ? "Oil, coolant and transmission are warm." : "Coolant and transmission are warm.";
+        if (cold == 0) {
+            if (silent == all) return "Waiting for the engine.";
+            if (silent > 0) return "Still waiting for a reading.";
+            for (int i = 0; i < 3; i++) if (has[i]) {
+                if (last != null) b.append(b.length() == 0 ? "" : ", ").append(last);
+                last = NAME[i].toLowerCase(java.util.Locale.US);
+            }
+        }
         String s = (b.length() == 0 ? "" : b + " and ") + last;
+        if (cold == 0) return Character.toUpperCase(s.charAt(0)) + s.substring(1) + (all > 1 ? " are warm." : " is warm.");
         return Character.toUpperCase(s.charAt(0)) + s.substring(1) + (cold > 1 ? " are" : " is") + " still cold.";
     }
 }

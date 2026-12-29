@@ -77,7 +77,7 @@ final class EditSheet extends GaugeSheet {
         page.feed(f, rpm, now);
     }
 
-    private final class Frames extends View {
+    private final class Frames extends View implements Spots.Has {
         private final Paint n = Ui.paint(22f, 300, 118, GaugeParts.SOFT, Paint.Align.LEFT), none = Ui.paint(20f, 300, 100, Gauge.QUIET, Paint.Align.CENTER);
         private int down = -1;
 
@@ -107,6 +107,11 @@ final class EditSheet extends GaugeSheet {
                 c.drawText(Gauges.num(i + 1), wide ? s.x1 - 20f : s.x0 + (row ? 12f : low ? 8f : 10f), row ? (s.y0 + s.y1) / 2f + 8f : s.y0 + (low || wide ? 17f : 26f), n);
                 if (i >= p.places.size() || p.places.get(i).value().isEmpty()) c.drawText("Tap to add a gauge", (s.x0 + s.x1) / 2f, (s.y0 + s.y1) / 2f + 7f, none);
             }
+        }
+
+        @Override
+        public void spots(Spots to) {
+            for (int i = 0; page != null && i < page.spots.length; i++) page.spots[i].in(to, "place " + (i + 1), Ui.ox / Ui.s, Ui.oy / Ui.s);
         }
 
         @Override

@@ -21,14 +21,16 @@ import java.util.Iterator;
 import java.util.TreeMap;
 
 /** The phone message that drops down from the top, and the list of apps that may do so. */
-final class NotifyCard extends View {
+final class NotifyCard extends View implements Spots.Has {
     interface Tap {
         void on(String what);
 
         void swiped();
     }
 
-    static final float W = 700f, H = 150f;
+    static final float W = 700f, H = 176f;
+    /** where its buttons stand, and how high they are; the cross takes the finger from there on to the corner */
+    private static final float BY = 112f, BH = 48f, CROSS = W - 4f - Spots.FINGER;
     PhoneNote note;
 
     boolean hide;
@@ -37,9 +39,9 @@ final class NotifyCard extends View {
     private final float[] bx0 = new float[3], bx1 = new float[3];
     private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x3cffffff), pill = new Paint(Paint.ANTI_ALIAS_FLAG),
             pillEdge = Ui.stroke(1.2f, 0x80ffffff), xp = Ui.stroke(2f, 0xffc8cbcf);
-    private final TextPaint ap = tp(14f, 500, 110, 0xffa0a5ac), wp = tp(14f, 400, 100, 0xff6e737a), tt = tp(22f, 500, 100, 0xfff2f3f4),
-            bp = tp(17f, 300, 100, 0xffc4c7cb), lp = tp(15f, 400, 106, 0xffeceef0);
-    private final RectF r = new RectF(4f, 4f, 696f, 146f), tmp = new RectF();
+    private final TextPaint ap = tp(18f, 400, 104, 0xffa0a5ac), wp = tp(18f, 300, 100, 0xffa0a5ac), tt = tp(24f, 500, 100, 0xfff2f3f4),
+            bp = tp(20f, 300, 100, 0xffc4c7cb), lp = tp(18f, 400, 100, 0xffeceef0);
+    private final RectF r = new RectF(4f, 4f, 696f, H - 4f), tmp = new RectF();
 
     NotifyCard(Context c) {
         super(c);
@@ -52,6 +54,8 @@ final class NotifyCard extends View {
     static TextPaint tp(float size, int w, int wd, int color) {
         return new TextPaint(Ui.paint(size, w, wd, color, Paint.Align.LEFT));
     }
+
+    private static final long NEW_MS = 120000L;
 
     void setNote(PhoneNote n) {
         note = n;
@@ -74,30 +78,31 @@ final class NotifyCard extends View {
         c.drawRoundRect(r, 10f, 10f, bg);
         c.drawRoundRect(r, 10f, 10f, edge);
         PhoneDraw.face(c, note, 20f, 20f, 60f);
-        float x = 96f, right = note.pic != null ? 564f : 640f, w = right - x;
+        float x = 96f, right = note.pic != null ? 548f : CROSS, w = right - x;
         String a = drawable(note.app, ap).toUpperCase(java.util.Locale.US);
-        c.drawText(a, x, 33f, ap);
-        String when = "now" + (note.count > 1 ? "  \u00b7  " + note.count + " new" : "");
-        c.drawText(when, x + ap.measureText(a) + 10f, 33f, wp);
+        c.drawText(a, x, 34f, ap);
+        // the radio may have slept with it on the glass
+        String when = (System.currentTimeMillis() - note.at < NEW_MS ? "now" : new java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(new java.util.Date(note.when))) + (note.count > 1 ? "  \u00b7  " + note.count + " new" : "");
+        c.drawText(when, x + ap.measureText(a) + 12f, 34f, wp);
 
         String head = note.title.isEmpty() ? (hide ? note.app : note.text) : note.title;
-        c.drawText(TextUtils.ellipsize(drawable(head, tt), tt, w, TextUtils.TruncateAt.END).toString(), x, 59f, tt);
+        c.drawText(TextUtils.ellipsize(drawable(head, tt), tt, w, TextUtils.TruncateAt.END).toString(), x, 64f, tt);
         String body = hide ? (note.message() ? "New message" : "New notification") : note.title.isEmpty() ? "" : note.text;
-        c.drawText(TextUtils.ellipsize(drawable(body.replace('\n', ' '), bp), bp, w, TextUtils.TruncateAt.END).toString(), x, 85f, bp);
-        if (note.pic != null && !hide) PhoneDraw.picture(c, note.pic, 576f, 20f, 64f, 64f, 10f);
+        c.drawText(TextUtils.ellipsize(drawable(body.replace('\n', ' '), bp), bp, w, TextUtils.TruncateAt.END).toString(), x, 93f, bp);
+        if (note.pic != null && !hide) PhoneDraw.picture(c, note.pic, 560f, 20f, 64f, 64f, 10f);
 
-        c.drawLine(663f, 19f, 677f, 33f, xp);
-        c.drawLine(677f, 19f, 663f, 33f, xp);
+        c.drawLine(658f, 24f, 674f, 40f, xp);
+        c.drawLine(674f, 24f, 658f, 40f, xp);
 
         float bxx = 96f;
         for (int i = 0; i < buttons.size(); i++) {
             String t = buttons.get(i)[1];
-            float bw = Math.max(110f, lp.measureText(t) + 44f);
-            tmp.set(bxx, 102f, bxx + bw, 136f);
+            float bw = Math.max(110f, lp.measureText(t) + 48f);
+            tmp.set(bxx, BY, bxx + bw, BY + BH);
             pill.setColor(pressed == i ? 0xff3a3d42 : 0xff1a1c1f);
-            c.drawRoundRect(tmp, 17f, 17f, pill);
-            c.drawRoundRect(tmp, 17f, 17f, pillEdge);
-            c.drawText(t, bxx + bw / 2f, 124.5f, lp);
+            c.drawRoundRect(tmp, BH / 2f, BH / 2f, pill);
+            c.drawRoundRect(tmp, BH / 2f, BH / 2f, pillEdge);
+            c.drawText(t, bxx + bw / 2f, BY + BH / 2f + 6.2f, lp);
             bx0[i] = bxx;
             bx1[i] = bxx + bw;
             bxx += bw + 12f;
@@ -115,8 +120,14 @@ final class NotifyCard extends View {
     }
     private int pressed = -1;
 
+    @Override
+    public void spots(Spots to) {
+        for (int i = 0; i < buttons.size(); i++) to.add(buttons.get(i)[1], bx0[i], BY, bx1[i] - bx0[i], BH, bx0[i] - 6f, H - Spots.FINGER, bx1[i] - bx0[i] + 12f, Spots.FINGER);
+        to.add("cross", 658f, 24f, 16f, 16f, CROSS, 0f, W - CROSS, Spots.FINGER + 4f);
+    }
+
     private int buttonAt(float x, float y) {
-        if (y < 96f || y > 142f) return -1;
+        if (y < H - Spots.FINGER) return -1;
         for (int i = 0; i < buttons.size(); i++) if (x >= bx0[i] - 6f && x <= bx1[i] + 6f) return i;
         return -1;
     }
@@ -167,7 +178,7 @@ final class NotifyCard extends View {
                     return true;
                 }
                 if (tap == null) return true;
-                if (lx > 640f && ly < 56f) tap.on("x");
+                if (lx > CROSS && ly < Spots.FINGER + 4f) tap.on("x");
                 else if (was >= 0 && was == buttonAt(lx, ly)) tap.on(buttons.get(was)[0]);
                 else if (was < 0) tap.on("open");
                 return true;

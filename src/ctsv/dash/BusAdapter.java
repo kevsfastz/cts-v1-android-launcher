@@ -41,6 +41,8 @@ abstract class BusAdapter {
     private boolean eager;
     protected final Sink sink;
     private final StringBuilder pending = new StringBuilder();
+    /** how many characters came in since it was opened, and how many lines of them were damaged */
+    protected long came, damaged;
 
     BusAdapter(SerialPort port, Sink sink) {
         this.port = port;
@@ -56,6 +58,7 @@ abstract class BusAdapter {
     boolean poll(long now) {
         String chunk = port.read();
         if (chunk.length() == 0) return false;
+        came += chunk.length();
         pending.append(chunk);
         int from = 0;
         for (int i = 0; i < pending.length(); i++) {
@@ -156,6 +159,11 @@ abstract class BusAdapter {
     /** Leaves the bus alone and lets the port go. */
     void close() {
         port.close();
+    }
+
+    /** For the log, when it is opened again because it heard nothing: what can be said about it, with a space in front, or "". */
+    String about() {
+        return "";
     }
 
     abstract String name();

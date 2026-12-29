@@ -25,6 +25,12 @@ final class DriveTests {
         final TreeSet<String> warnings = new TreeSet<String>();
         final boolean[] open = new boolean[CarState.PARTS];
         int key = -1;
+        /** what the launcher says; and what the car says, for one that has heard everything */
+        int traction = Car.TC_ON;
+
+        int mode() {
+            return warnings.contains("STABILITY SYS OFF") ? Car.STABILITY_OFF : warnings.contains("COMPETITIVE DRIVING MODE") ? Car.COMPETITIVE : warnings.contains("TRACTION CONTROL OFF") ? Car.TC_OFF : Car.TC_ON;
+        }
 
         @Override
         public void warning(String text, boolean on) {
@@ -57,6 +63,7 @@ final class DriveTests {
 
         @Override
         public void traction(int state) {
+            traction = state;
         }
 
         @Override
@@ -97,6 +104,8 @@ final class DriveTests {
         int stops, keys, doors, answers, lanes;
         /** near the shift point: how long the cable was with the engine, how long the engine turned that fast, and the rpm values of then */
         long lane, fast, fastValues, gapMost, behind, slow;
+        /** the tag over the pages: how long it says something else than the car at most, and in all; and how long only the kind of "traction off" is not right */
+        long tagMost, tag, kindMost;
         long stuck, stuckMost, doorMost, falseMost, lateMost, drove, unheard, said;
         final ArrayList<String> keysMissed = new ArrayList<String>(), bad = new ArrayList<String>();
         /** by warning: the longest time it was shown and the car had it off */
@@ -157,8 +166,9 @@ final class DriveTests {
             if (f.startsWith("6C A") && f.endsWith("2A 01 11")) r.device.hear(yes + (all.open[f.charAt(4) - '0'] ? "03" : "00") + " 00 00 00 00 00");
             else if (f.equals("6C 42 F1 2A 01 10")) r.device.hear(yes + (all.open[CarState.TRUNK] ? "80" : "00") + " 00 7B 00 00 00");
             else if (f.equals("6C 40 F1 2A 01 10") && all.key >= 0) r.device.hear(yes + "80 7B " + Signals.hex(all.key) + " 00 00 00");
+            else if (f.equals(Amp.SOURCE_ON)) r.device.hear("AA 95 81 84 80 00 00 01");
             else if (f.equals("6C 40 F1 2A 01 13")) r.device.hear(yes + "00 " + (car.headlampsOn() ? "40" : "00") + " 00 00 00 00");
-            else if (f.equals("6C 28 F1 2A 01 21")) r.device.hear(yes + "00 " + (all.warnings.contains("STABILITY SYS OFF") ? "04" : "06") + " 00 C0 A0 00");
+            else if (f.equals("6C 28 F1 2A 01 21")) r.device.hear(yes + "00 " + (all.mode() == Car.TC_ON ? "06 00" : all.mode() == Car.STABILITY_OFF ? "00 08" : "02 08") + " C0 A0 00");
             else if (f.equals("6C 28 F1 2A 01 20")) {
                 double v = car.speedMph(SystemClock.now);
                 String w = Signals.hex((int) (v >= 0 ? v : 0));
@@ -169,7 +179,7 @@ final class DriveTests {
         for (String q : new String[]{Sender.KEY_POSITION, Sender.HEADLAMPS, "89 1A F1 10"}) r.device.answers.remove(q);
         r.device.answers.keySet().removeIf(q -> q.contains(" F1 2A 01 "));
         r.device.answers.put(Sender.KEY_POSITION, "28 FF 40 06 07 0A 0A");
-        long base = -1, start = SystemClock.now, stuck = 0, moves = 0, keyOffAt = -1;
+        long base = -1, start = SystemClock.now, stuck = 0, moves = 0, keyOffAt = -1, tag = 0, kinds = 0, knownAt = SystemClock.now;
         boolean stood = false, offHeard = false, over = false;
         boolean[] was = new boolean[CarState.PARTS];
         long[] door = new long[CarState.PARTS];
@@ -264,6 +274,17 @@ final class DriveTests {
                 door[d] = all.open[d] != ours.open[d] ? door[d] + r.step : 0;
                 sum.doorMost = Math.max(sum.doorMost, door[d]);
             }
+            // a press leaves it open for a second, see Traction.shown()
+            if (mine.tractionKnown()) knownAt = SystemClock.now;
+            int shown = SystemClock.now - knownAt < 1000 ? ours.traction : Car.TC_ON;
+            int is = all.mode();
+            boolean kind = shown != is && Math.min(shown, is) == Car.TC_OFF && Math.max(shown, is) == Car.COMPETITIVE;
+            tag = shown != is && !kind ? tag + r.step : 0;
+            if (tag == 5000 && listener != null) System.out.println("  tag " + file.getName() + " " + then + ": shows " + shown + (mine.tractionKnown() ? "" : ", not known") + ", the car has " + is);
+            kinds = kind ? kinds + r.step : 0;
+            if (tag > 0) sum.tag += r.step;
+            sum.tagMost = Math.max(sum.tagMost, tag);
+            sum.kindMost = Math.max(sum.kindMost, kinds);
             differ(ours.warnings, all.warnings, wrong, sum.wrong, r.step);
             differ(all.warnings, ours.warnings, late, sum.late, r.step);
         }

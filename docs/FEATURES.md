@@ -183,7 +183,7 @@ Each mode has its own picture, also when you use the button on the steering whee
 </tr>
 </table>
 
-**Where:** Vehicle → Traction. All four modes work on my 2006. **When the car starts** hasn't been tried yet.
+**Where:** Vehicle → Traction. All four modes work on my 2006, and **When the car starts** too.
 
 ### Light show
 
@@ -525,7 +525,7 @@ Watch any reading while the car runs. Mark up to four, tap **Watch**, and you se
 
 ![Engine codes](pictures/tech2-codes.jpg)
 
-Every code in plain words, and if it's there right now or from before. You can clear them.
+Every code in plain words, and if it's happening now or old. You can clear them.
 
 **Where:** Tech 2 → Engine → Codes
 
@@ -680,7 +680,7 @@ And these:
 
 ## Warnings
 
-The car's own messages, from Change Engine Oil to Engine Overheated. They also come up over the map or your music app.
+Only what's really wrong with the car: oil pressure, overheating, brakes, charging, the airbag and so on. They also come up over the map or your music app. An oil change, washer fluid or the gas cap doesn't count as a warning. Those are in their own group, **Non-critical**, and don't bother you.
 
 ![A warning](pictures/warning.jpg)
 
@@ -703,7 +703,7 @@ They take over the screen, so you can't miss them.
 
 ![List of warnings](pictures/warnings-list.jpg)
 
-What's on right now, and what went away during this drive.
+What's on right now, and what went away again. Non-critical stays folded until you tap it.
 
 **Where:** Warnings on the home screen
 
@@ -716,7 +716,7 @@ What's on right now, and what went away during this drive.
 
 ![Low coolant](pictures/low-coolant.jpg)
 
-Low coolant, low washer fluid, a low battery and the ABS light come up too.
+Low coolant, low brake fluid, a low battery and the ABS light come up too. If the Bose amp gets stuck and there's no sound, a card tells you how to fix it.
 
 </td>
 <td width="50%" valign="top">
@@ -735,7 +735,7 @@ Tap a warning in the list and it tells you what it means and what to do.
 
 ### Troubleshooting
 
-Every trouble code in the car in plain words, which brake or stability sensor to look at first, and how far the battery dropped while starting.
+Every trouble code in the car in plain words. **Engine** is always on top. Then what's happening now, old codes, and the ones that don't matter, like seats or satellite radio. Old and non-critical codes stay folded until you tap them. **Clear all** clears every computer in one go. A code that comes right back is really there. It also shows how far the battery dropped while starting.
 
 ![Troubleshooting](pictures/troubleshooting.jpg)
 
@@ -759,7 +759,7 @@ Weather for where you are right now: the next hours, the rain and a moving radar
 
 ![Big radar](pictures/weather-radar.jpg)
 
-Tap the radar and it fills the screen, with the roads under it.
+Tap the radar and it fills the screen, with the roads under it. Plus and minus zoom in three steps, 430, 200 and 100 miles wide. Pause keeps the newest picture, and the time next to it says how old it is.
 
 **Where:** Weather, then tap the map
 
@@ -882,7 +882,7 @@ The screen dims with your headlights and follows the car's own dimmer wheel. You
 
 This is what you see when the radio starts up. You can play it any time.
 
-**Where:** Settings → Display → Play start-up show
+**Where:** Settings → Display → Start-up show
 
 </td>
 <td width="50%" valign="top">
@@ -1085,7 +1085,7 @@ Go back to the version you had, get beta versions, or save your settings and bri
 
 The car says which one it is, and the screen welcomes them. Give each of them a name. Everybody keeps their own screen color.
 
-**Where:** Settings → System → Drivers
+**Where:** Settings → System → Driver 1 or Driver 2
 
 </td>
 </tr>

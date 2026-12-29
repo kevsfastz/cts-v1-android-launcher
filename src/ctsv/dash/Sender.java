@@ -59,7 +59,8 @@ final class Sender {
             + "|1[78] 80 [0-9A-F]{2}"                                                           // fade, balance
             + "|19 80 F0 [0-9A-F]{2} [0-9A-F]{2} [0-9A-F]{2}"                                   // bass, mid, treble
             + "|(A1|21) 80 01 FF|24 80 00 FF|A4 80 0[1567] FF"                                  // automatic volume, sound field
-            + "|(93|13) 80 00)"                                                                 // mute, unmute
+            + "|(93|13) 80 00"                                                                  // mute, unmute
+            + "|84 80 00 00 01)"                                                                // source on, see Amp
             + "|88 96 80 10 FF (FF|00)|68 96 80 91 1D 01"                                       // chime volume, a chime
             + "|C8 4A 80 94 FF");                                                               // oil life reset
 
@@ -181,6 +182,7 @@ final class Sender {
         retry = null;
         retries = 0;
         checkDue = askWaiting = correcting = false;
+        Amp.forget();
     }
 
     /** Settings: Sending to the car. What is held then, and a light show, are still taken back. */
@@ -223,6 +225,11 @@ final class Sender {
 
     // ---------- the check ----------
 
+    /** Before the car's next frame is looked at: something of our own went out in the moment in which the air bag lamp goes out, see lampFrom. */
+    static void missed(CarState car) {
+        if (car != null && lampLost > 0) car.lampUnheard(lampLost);
+    }
+
     /** Every frame off the bus. */
     static void heard(int[] f, String bytes) {
         if (!connected || !allowed) return;
@@ -237,12 +244,16 @@ final class Sender {
         // and the end of a lamp test is said by two computers within 20 ms, and never again
         CarState car = CarLink.state();
         if (car != null && car.lampTest(now)) Asks.hush(now, HUSH_MS);
+        airBagAt = car != null ? car.airBagLampAt() : 0;
+        lampFrom = car != null ? car.lampOutFrom() : 0;
+        lampTo = car != null ? car.lampOutTo() : 0;
         Asks.wire(f.length, now);
         Asks.heard(f, now);
         Lane.heard(f, now);
         answered(f);
         ampAsks(bytes);
         ampChanged(bytes);
+        Amp.heard(bytes);
         Trace.heard(bytes);
         Traction.heard(bytes);
         CarTest.heard(bytes);
@@ -258,9 +269,71 @@ final class Sender {
         Trial.heard(bytes);
         Fans.heard(bytes);
         Job.heardAll(bytes);
+        Again.mode(car, now);
+        Again.round(car, now);
     }
 
     private static final long HUSH_MS = 300L;
+
+    /**
+     * The air bag lamp goes out by itself after the key, and the car says that once. Something of our own went out in just that moment, the
+     * cable was deaf, and SERVICE AIR BAG stood there until the key was off. In the recordings it is 6.4 to 8.1 s after the lamp or the
+     * key, and 4.6 s after the last word that it is on: so long none of our questions and settings goes out, and not longer than lampTo says.
+     */
+    private static final long LAMP_FROM_MS = 4500L, LAMP_TO_MS = 9000L;
+    private static volatile long airBagAt;
+
+    /** Only the cable alone is deaf while it asks. */
+    private static boolean lampEnds(BusAdapter a, long now) {
+        long at = airBagAt, to = lampTo > 0 ? lampTo : at + LAMP_TO_MS;
+        return at > 0 && now - at >= LAMP_FROM_MS && now < to && check == PASSED && !own && a.carries(Engine.ON_CAN);
+    }
+
+    /**
+     * The 0.7 s in which it really happens, see CarState.lampOutFrom(). On 12/28/2026 it was the button on the wheel that was let go in
+     * there, by "When the car starts: Everything off". So whatever the launcher does by itself does not go out then, and what somebody has
+     * tapped on a page waits for 1.1 s at most. A button that is held in the car goes at once, and whatever gives something back: when that
+     * makes the cable deaf the lamp's word may be missed, and then its computer is asked, see Codes.airBag().
+     */
+    private static volatile long lampFrom, lampTo, lampLost;
+    private static volatile boolean alone;
+    /** all codes of all computers: so long the cable hears nothing else */
+    private static final long LONG_MS = 400L, SHORT_MS = 50L;
+
+    /** Only the cable: what the car says while it sends is not heard by anybody. */
+    static boolean alone() {
+        return alone;
+    }
+
+    /** Nothing waits to go out: not the first questions after the check, no setting, nothing that was tapped. */
+    static boolean nothingWaits() {
+        return first.isEmpty() && queue.isEmpty();
+    }
+
+    /** The reader's thread. before: so long before it already. */
+    private static boolean lampOut(long now, long before) {
+        long from = lampFrom;
+        return alone && from > 0 && now >= from - before && now < lampTo;
+    }
+
+    /** Main thread: something that takes so many ms would still go on when that lamp goes out. */
+    static boolean lampSoon(long now, long takes) {
+        return alone && lampFrom > 0 && now + takes > lampFrom && now < lampTo;
+    }
+
+    /** when something went out last that was not one of the looks of Again */
+    private static volatile long otherAt;
+
+    static long otherAt() {
+        return otherAt;
+    }
+
+    /** Something is on its way to the body network. */
+    private static void wrote(long now, String f) {
+        wroteAt = now;
+        if (!Again.isLook(f)) otherAt = now;
+        if (lampOut(now, SHORT_MS)) lampLost = lampFrom;
+    }
 
     private static final Runnable runCheck = new Runnable() {
         @Override
@@ -285,8 +358,9 @@ final class Sender {
 
     private static void passed() {
         h.removeCallbacks(checkOver);
+        // with a new key and the same connection it has passed long ago
+        if (check != PASSED) Journal.note("send: the check passed");
         check = PASSED;
-        Journal.note("send: the check passed");
         if (!firstAsked) {
             firstAsked = true;
             unanswered.clear();
@@ -363,22 +437,38 @@ final class Sender {
         firstAsked = false;
         if (was) return;
         // as long as the car has something of ours, the check is tried on and on: it is one harmless question
-        boolean owes = owes(), more = tries < AGAIN_AFTER_MS.length || owes;
+        boolean owes = owes();
         // something is still on in the car: that does not wait for the usual time
+        long now = SystemClock.elapsedRealtime();
+        // a fault of long ago does not count any more: with it the fourth one of a whole day was the end until the next key
+        if (now - faultAt >= FORGET_MS) tries = 0;
+        faultAt = now;
+        boolean more = tries < AGAIN_AFTER_MS.length || owes;
         long after = owes ? SOON_MS[Math.min(soon++, SOON_MS.length - 1)] : AGAIN_AFTER_MS[Math.min(tries, AGAIN_AFTER_MS.length - 1)];
         Journal.warn("send: stopped " + (more ? "for " + after / 1000 + " s" : "until the next key-on") + ": " + why);
         h.removeCallbacks(tryAgain);
+        givenUp = !more;
         if (!more) return;
         if (!owes) tries++;
         h.postDelayed(tryAgain, after);
     }
 
+    /** longer than the longest of the waits, so that one fault after the other still comes to an end */
+    private static final long FORGET_MS = 600000L;
+    private static long faultAt = -FORGET_MS;
     /** with something of ours still on in the car the check is tried again after these times, and it begins at once */
     private static final long[] SOON_MS = {300L, 700L, 1500L, 3000L, 5000L, 10000L, 60000L};
     private static int soon;
 
     private static boolean owes() {
         return owedBefore || heldBefore != null || engineBefore != null;
+    }
+
+    private static boolean givenUp;
+
+    /** One fault after the other: nothing goes out any more until the next key. */
+    static boolean untilKey() {
+        return faulted && givenUp;
     }
 
     private static final Runnable tryAgain = new Runnable() {
@@ -443,6 +533,12 @@ final class Sender {
             showNote();
         }
         if (what == null) Job.sentAll(frame);
+        if (Amp.SOURCE_ON.equals(frame)) Amp.sent();
+        // only now it is a reset, whichever page has asked for it
+        if (OIL_RESET.equals(frame)) {
+            ServiceLog.oilReset();
+            OilReset.sent();
+        }
         if (Codes.READ_ALL.equals(frame)) Codes.out();
         if (!(what instanceof Held.Message)) return;
         if (((Held.Message) what).home == engine) {
@@ -500,6 +596,9 @@ final class Sender {
 
     /** The key was really turned: said by the radio, or by the car as a change of the key's position. */
     static void newKey() {
+        Said.newKey();
+        Warn.newKey();
+        Amp.newKey();
         firstAsked = false;
         h.removeCallbacks(tryAgain);
         tries = soon = 0;
@@ -556,7 +655,7 @@ final class Sender {
 
     /** At the end of the line, what is not in it yet. */
     private static void line(java.util.Collection<String> l) {
-        for (String f : l) if (!queue.contains(f)) queue.add(f);
+        for (String f : l) if (!queue.contains(f) && !first.contains(f)) queue.add(f);
     }
 
     /** Before the line. One that waits further back comes forward. */
@@ -581,13 +680,18 @@ final class Sender {
 
     /** One of a Tech 2's requests; false when it cannot go out now. */
     static boolean tech(String frame) {
-        if (!may() || !isTech(frame) || !CarLink.talking()) return false;
+        if (!isTech(frame) || !techNow()) return false;
         // given up once and asked for again: clearing a computer that did not answer the first time
         if (frame.equals(dropped)) dropped = null;
         // the launcher's own button, with its own rules, also when a job has said the same before
         if (frame.equals(jobFrame)) jobFrame = null;
         ahead(frame);
         return true;
+    }
+
+    /** Main thread: a message of a page can go out now. */
+    static boolean techNow() {
+        return may() && CarLink.talking();
     }
 
     /** One message of a job, see JobList.isBody(): false when it cannot go out now. */
@@ -669,7 +773,7 @@ final class Sender {
 
     /** The adapter in the radio's harness sets the amplifier to its own idea now and then: ours go out again. */
     private static void ampChanged(String bytes) {
-        if (!bytes.startsWith("8A 94 80 ") || !may() || !isRadio(bytes)) return;
+        if (!bytes.startsWith("8A 94 80 ") || !may() || !isRadio(bytes) || bytes.equals(Amp.SOURCE_ON)) return;
         if (SystemClock.elapsedRealtime() - radioSentAt < OWN_MS) return;
         for (String f : Sound.all()) if (f.equals(bytes)) return;
         if (overrides >= OVERRIDES_PER_KEY) return;
@@ -682,8 +786,22 @@ final class Sender {
         h.postDelayed(radioAll, CORRECT_MS);
     }
 
+    /** "Source on", as the radio says it to the amplifier. False when it cannot go out now. */
+    static boolean ampOn() {
+        if (!may() || !CarLink.talking()) return false;
+        ahead(Amp.SOURCE_ON);
+        return true;
+    }
+
+    /** Somebody else was faster, or the key was turned: what was meant for before does not go out any more. */
+    static void ampNot() {
+        first.remove(Amp.SOURCE_ON);
+        if (Amp.SOURCE_ON.equals(retry)) retry = null;
+    }
+
     static boolean oilLifeReset() {
         if (!may() || !CarLink.talking()) return false;
+        if (OIL_RESET.equals(dropped)) dropped = null;
         radio(OIL_RESET);
         askTries = 0;
         askedAt = 0;
@@ -707,6 +825,9 @@ final class Sender {
     /** what a job wants to say now; it says one thing at a time */
     private static volatile String jobFrame;
     private static long wroteAt;
+    /** when something went out that is more than one of the launcher's questions: what came of it is known a moment later */
+    private static long saidAt = -10000L;
+    private static final long COMES_MS = 3000L;
     /** given up by the screen: not sent and not tried again, until somebody asks for the same again */
     private static volatile String dropped;
 
@@ -749,6 +870,7 @@ final class Sender {
             held.letGo(why);
             engine.letGo(why);
         }
+        alone = !own && a.carries(Engine.ON_CAN);
         a.live(showing || owed != 0 || held.quick());
         a.eager(Asks.any() || engine.busy());
         if (showing) showCheck(now);
@@ -778,13 +900,13 @@ final class Sender {
                 if (went == BusAdapter.LATER) return null;
                 if (went == BusAdapter.BROKEN) return ++writeFails >= WRITE_FAILS ? "it takes nothing we write" : null;
                 writeFails = 0;
-                wroteAt = now;
+                wrote(now, show);
                 flying = SHOW;
                 showWent(now, show);
                 return null;
             }
             Held.Message m = may && (held.busy() || held.owes()) ? held.next(now, Car.moving(), rolls(), Ear.rpm(now)) : null;
-            if (m != null) return hand(a, m, now);
+            if (m != null && !(m.canWait() && lampOut(now, SHORT_MS))) return hand(a, m, now);
         }
         // what the engine computer holds, whatever else is held: it lets go by itself when nobody says anything for five seconds
         if (may) engineOwed();
@@ -800,12 +922,16 @@ final class Sender {
         String again = retry;
         // what a job says goes before the questions of a start, which take ten seconds with the cable
         String job = jobFrame;
-        String f = again != null ? again : job != null && queue.contains(job) ? job : first.peek();
+        String f = again != null ? again : job != null && queue.contains(job) ? job : front(now, a);
+        // also what somebody has tapped, for a second at most
+        boolean due = check == PASSED && lampOut(now, LONG_MS);
+        if (due && f != null && !f.equals(job)) f = null;
         boolean his = f != null;
         // while all of the car's computers answer nothing of our own goes out: the cable would not hear them
         if (f == null && !Asks.stillNow(now)) {
-            f = queue.peek();
-            if (f == null && !lane) f = idle.peek();
+            boolean ends = due || lampEnds(a, now);
+            f = ends ? null : queue.peek();
+            if (f == null && !lane && !ends) f = idle.peek();
         }
         if (f != null && again != null && now < retryAt) {
             a.home(now);
@@ -842,9 +968,11 @@ final class Sender {
         if (went == BusAdapter.LATER) return null;
         if (went == BusAdapter.BROKEN) return ++writeFails >= WRITE_FAILS ? "it takes nothing we write" : null;
         writeFails = 0;
-        wroteAt = now;
+        wrote(now, f);
         flying = null;
         selfOut = JobList.SELF_TEST.equals(f);
+        if (Codes.READ_ALL.equals(f)) Codes.went = true;
+        if (!isRead(f)) saidAt = now;
         done(again, f);
         if (isRadio(f)) {
             radioSentAt = now;
@@ -860,6 +988,12 @@ final class Sender {
             questions[questionAt] = now;
             questionAt = (questionAt + 1) % questions.length;
         }
+        return null;
+    }
+
+    /** What somebody waits for. How full the battery is the launcher asks by itself, and that can wait until the car has said what it says only once. */
+    private static String front(long now, BusAdapter a) {
+        for (String f : first) if (!f.equals(VOLTAGE) || !(Asks.stillNow(now) || lampEnds(a, now))) return f;
         return null;
     }
 
@@ -912,7 +1046,7 @@ final class Sender {
         if (onCan(m.text)) over = m;
         else {
             writeFails = 0;
-            wroteAt = now;
+            wrote(now, m.text);
             flying = m;
         }
         m.home.went(now, m);
@@ -947,7 +1081,7 @@ final class Sender {
         if (went == BusAdapter.BROKEN) return "it takes nothing we write";
         if (onCan(f)) Sender.over = ASK;
         else {
-            wroteAt = now;
+            wrote(now, f);
             flying = ASK;
         }
         Asks.went(f, now);
@@ -1300,7 +1434,7 @@ final class Sender {
 
     /** The reader's thread: the car stands, nothing is held or owed, and nobody waits for anything: the adapter may be changed now. */
     static boolean nothingOn() {
-        return !showing && owed == 0 && !held.busy() && !held.owes() && !engine.busy() && !engine.owes() && first.isEmpty() && orders.isEmpty() && !Job.busy() && !Codes.reading && !rolls();
+        return SystemClock.elapsedRealtime() - saidAt >= COMES_MS && retry == null && !showing && owed == 0 && !held.busy() && !held.owes() && !engine.busy() && !engine.owes() && first.isEmpty() && orders.isEmpty() && !Job.busy() && !Codes.reading && !rolls();
     }
 
     /** Anything says that the car moves, however slowly: its speed, the GPS, or its wheels while a job looks at them. */
@@ -1369,10 +1503,17 @@ final class Sender {
     /** Why nothing can go out now, in words for the screen, or null. */
     static String sendNot() {
         if (!connected) return Same.NO_CAR;
-        if (!allowed) return "Sending to the car is off. It is in Settings, System.";
-        if (CarLink.parked) return "The key is off.";
-        if (!CarLink.talking()) return "The car sleeps. Turn the key on.";
+        if (!allowed) return OFF;
+        if (CarLink.parked) return KEY_OFF;
+        if (!CarLink.talking()) return SLEEPS;
         return check != PASSED ? NOT_READY : null;
+    }
+
+    static final String OFF = "Sending to the car is off. It is in Settings, System.", KEY_OFF = "The key is off.", SLEEPS = "The car sleeps. Turn the key on.";
+
+    /** It is one of these, and not something the car has said. */
+    static boolean isWhy(String s) {
+        return s.equals(Same.NO_CAR) || s.equals(OFF) || s.equals(KEY_OFF) || s.equals(SLEEPS) || s.equals(NOT_READY);
     }
 
     /** Why it did not go out just now, in words. */
@@ -1428,10 +1569,23 @@ final class Sender {
         synchronized (pace) {
             if (!showing) return;
             showOver = why;
+            h.post(tellShow);
             endAgain();
             showing = false;
         }
     }
+
+    private static final Runnable showToldLong = new Runnable() {
+        @Override
+        public void run() {
+            showOver = "";
+        }
+    }, tellShow = new Runnable() {
+        @Override
+        public void run() {
+            Said.keep(showToldLong);
+        }
+    };
 
     private static void endAgain() {
         synchronized (pace) {
@@ -1677,6 +1831,11 @@ final class Sender {
         return isHold(on) && held.turnTo(o, on);
     }
 
+    /** The i-th message of the same one goes out once more. False: it is over. */
+    static boolean heldAgain(Held.Op o, int i) {
+        return held.again(o, i);
+    }
+
     /** What it holds now is on the wire. */
     static boolean heldSent(Held.Op o) {
         return held.sent(o);
@@ -1785,6 +1944,7 @@ final class Sender {
             @Override
             public void run() {
                 Job.notOut(f, Trial.MOVES);
+                if (OIL_RESET.equals(f)) OilReset.moves();
             }
         });
     }

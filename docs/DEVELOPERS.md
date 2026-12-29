@@ -32,8 +32,8 @@ factory. Don't put a banking app or your main Google account on it.
 You need Python 3.8 or newer, a JDK (17 or newer) and the Android SDK with one platform and one build-tools. No Gradle.
 
 ```
-python build.py --public the launcher     build/radio/cts-v1-launcher-3.0.1.apk
-python build.py phone    the phone app    build/phone/ctsv-notify-3.0.1.apk
+python build.py --public the launcher     build/radio/cts-v1-launcher-3.0.2.apk
+python build.py phone    the phone app    build/phone/ctsv-notify-3.0.2.apk
 python test.py           the tests, on your computer, without a radio or a car
 ```
 

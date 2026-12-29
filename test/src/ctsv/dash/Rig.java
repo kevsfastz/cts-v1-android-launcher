@@ -73,6 +73,10 @@ final class Rig {
         /** a module that thinks: it hears every frame of ours, and is asked at every turn whether it has something to say */
         java.util.function.Consumer<String> module;
 
+        /** the brake computer's packet about its mode, for all cars without a brake computer of their own */
+        static final String LAMPS = "6C 40 F1 2A 01 13", LAMPS_OFF = "6C F1 40 6A 13 10 10 00 00 00 00";
+        static final String MODE = "6C 28 F1 2A 01 21", MODE_ON = "6C F1 28 6A 21 00 06 00 C0 A0 00";
+
         Device() {
             answers.put("49 FE F1 06", "28 FF 40 06 07 0A 0A");
             answers.put("C9 72 F1 08", "C8 73 40 08 05 50");
@@ -89,6 +93,8 @@ final class Rig {
             answers.put("89 1A F1 10", "88 1B 10 10 0D C9");
             answers.put("C9 82 F1 12", "A8 83 10 12 33");
             answers.put("A9 84 F1 03", "68 85 28 03 00");
+            answers.put(MODE, MODE_ON);
+            answers.put(LAMPS, LAMPS_OFF);
             // what is asked again next to the engine's values: the key is on, everything is closed
             answers.put("6C 40 F1 2A 01 10", "6C F1 40 6A 10 80 7B 07 00 00 00");
             answers.put("6C 42 F1 2A 01 10", "6C F1 42 6A 10 00 00 7B 00 00 00");
@@ -682,6 +688,7 @@ final class Rig {
         Fans.end("");
         Trial.stop("");
         Sender.engineClosed("another test");
+        Codes.forget();
         Job.shelf = null;
         CarLink.parked = false;
         quiet = false;
@@ -712,6 +719,7 @@ final class Rig {
             public void traction(int state) {
                 events.add("traction " + state);
                 Car.traction = state;
+                AtStart.mode();
             }
 
             @Override
@@ -737,6 +745,12 @@ final class Rig {
             @Override
             public void key(int position) {
                 KeyOff.position(position);
+                Amp.key(position);
+            }
+
+            @Override
+            public void airBagUnsure() {
+                Codes.airBag();
             }
 
             @Override
@@ -777,6 +791,7 @@ final class Rig {
                 if (Signals.isPrivate(f)) return;
                 if (!mine) Ear.heard(f, SystemClock.now);
                 main(() -> {
+                    Sender.missed(car);
                     if (!mine) car.frame(f, SystemClock.now);
                     Sender.heard(f, Signals.hex(f));
                     Codes.heard(Signals.hex(f));

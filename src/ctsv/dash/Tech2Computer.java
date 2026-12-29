@@ -69,15 +69,19 @@ final class Tech2Computer extends Deck.Screen {
 
     /** A row with a name, a line under it, and a chevron at its end. */
     static void row(Canvas c, float y, float high, String name, float size, String line, boolean down) {
+        row(c, y, high, name, size, line, down, true);
+    }
+
+    private static void row(Canvas c, float y, float high, String name, float size, String line, boolean down, boolean opens) {
         Ink.tile(c, 40f, y, 944f, high, down ? Ink.DOWN : Ink.PLAIN);
         if (line.isEmpty()) Ink.left(c, name, 70f, y + high / 2f + size * 0.34f, size, 300, 106, Ink.NAME);
         else {
             // in a lower row both stand a little closer
             float up = (78f - high) * 0.5f;
             Ink.fit(c, name, 70f, y + 34f - up * 0.8f, size, 20f, 300, 106, Ink.NAME, 820f);
-            Ink.fit(c, line, 70f, y + 61f - up * 1.3f, 20f, 16f, 300, 100, Ink.QUIET, 820f);
+            Ink.fit(c, line, 70f, y + 61f - up * 1.3f, 20f, 18f, 300, 100, Ink.QUIET, 820f);
         }
-        Ink.chevron(c, 958f, y + high / 2f, 18f);
+        if (opens) Ink.chevron(c, 958f, y + high / 2f, 18f);
     }
 
     @Override
@@ -90,9 +94,9 @@ final class Tech2Computer extends Deck.Screen {
             int i = rows[k];
             float y = top + k * step;
             boolean can = can(i);
-            if (!can) c.saveLayerAlpha(40f, y, 984f, y + H, 82);
-            row(c, y, H, NAME[i], five ? 28f : 30f, lines[i], can && body.spot(40f, y, 944f, H, i));
-            boolean codes = i == 1 && state.codes > 0;
+            if (!can) c.saveLayerAlpha(40f, y, 984f, y + H, Tech2Start.PALE);
+            row(c, y, H, NAME[i], five ? 28f : 30f, lines[i], can && body.spot(40f, y, 944f, H, i), can);
+            boolean codes = i == 1 && state.kind >= Tech2.BEFORE;
             if (many[i] > 0 || (i == 1 && state.kind == Tech2.NONE)) {
                 String n = String.valueOf(many[i]);
                 Ink.right(c, n, 932f, y + 49f, 30f, 300, 118, codes ? Ui.WHITE : Ink.VALUE);
@@ -102,7 +106,7 @@ final class Tech2Computer extends Deck.Screen {
         }
         Book.Computer b = book == null ? null : book.computer(computer);
         // "GM calls it the Radio" says nothing
-        if (b != null && !five && !b.gm.equalsIgnoreCase(b.name)) Ink.fit(c, "GM calls it the " + b.gm + ".", 40f, 484f, 20f, 16f, 300, 100, Ink.QUIET, 944f);
+        if (b != null && !five && !b.gm.equalsIgnoreCase(b.name)) Ink.fit(c, "GM calls it the " + b.gm + ".", 40f, 484f, 20f, 18f, 300, 100, Ink.QUIET, 944f);
     }
 
     @Override

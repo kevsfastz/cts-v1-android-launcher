@@ -81,6 +81,8 @@ final class CarLink {
         Car.oilLife = (float) car.oilLifePct;
         Car.mpgInst = (float) car.economyMpg(now);
         Car.lateralG = (float) car.sideG();
+        // the number of now, not the one it came with
+        if (car.batteryLow() && Warn.on(Warn.BATTERY_LOW)) Warn.set(Warn.BATTERY_LOW, true, String.format(java.util.Locale.US, "%.1f V", car.volts));
         startVolts();
     }
 
@@ -116,6 +118,11 @@ final class CarLink {
             startV = (float) car.startVolts;
             Prefs.of(app).edit().putFloat("startVolts", startV).putLong("startVoltsAt", startWall).apply();
         }
+        // the engine was started before the radio knew the date
+        if (startOf != 0 && !Today.known(startWall) && Today.known()) {
+            startWall = Today.now() - (SystemClock.elapsedRealtime() - startOf);
+            Prefs.of(app).edit().putLong("startVoltsAt", startWall).apply();
+        }
         return startV;
     }
 
@@ -126,6 +133,11 @@ final class CarLink {
 
     static void again() {
         if (car != null && open) car.again();
+    }
+
+    /** It is plugged in, and Android has not allowed it: that is asked once for each time it is plugged in. */
+    static boolean notAllowed() {
+        return !open && reader != null && reader.asked != null;
     }
 
     // ---------- start, power ----------
@@ -167,7 +179,8 @@ final class CarLink {
         AtStart.sweep = Boolean.TRUE.equals(all.get("startSweep"));
         StayOn.minutes = StayOn.picked(all.get("stayOnMin"));
         // what this start has had already is kept with the number of the radio's own start: after that one it is a new day
-        final int boot = android.provider.Settings.Global.getInt(app.getContentResolver(), "boot_count", 0) * (AtStart.BITS + 1);
+        final int boot = boot() * (AtStart.BITS + 1);
+        warningsNoted(all.get("warnOn"));
         AtStart.store = new AtStart.Store() {
             @Override
             public int done() {
@@ -285,8 +298,8 @@ final class CarLink {
         power(c, on, "Settings");
     }
 
-    /** Takes our adapter off the USB in good order before its power goes. */
-    private static final String DETACH = "for d in /sys/bus/usb/devices/1-*; do grep -qE '^(2341|0403)$' $d/idVendor 2>/dev/null && [ -e $d/remove ] && echo 1 > $d/remove; done; sleep 2\n";
+    /** Takes our adapter off the USB in good order before its power goes, see also power(). */
+    private static final String DETACH = "for d in /sys/bus/usb/devices/1-*; do grep -qE '^(2341|0403)$' $d/idVendor 2>/dev/null && [ -e $d/remove ] && echo 1 > $d/remove; done\n";
 
     /** The USB socket's 5 V follow the key, so the box does not empty the battery. */
     static void power(Context c, boolean on, String why) {
@@ -299,11 +312,14 @@ final class CarLink {
         long now = SystemClock.elapsedRealtime();
         if (!on) {
             KeyOff.radio(!switchedOff);
+            GaugePast.left();
             if (!parked) parkedAt = now;
         }
         if (on && !parked && now - poweredAt < 15000L) return;
         // without a box the USB socket is none of our business
         if (!Prefs.of(app).getBoolean("boxSeen", false)) {
+            // with the cable alone the car's own word about the key is often from before the connection
+            if (on && parked) Sender.newKey();
             parked = !on;
             if (on && reader != null) reader.wake();
             return;
@@ -312,11 +328,21 @@ final class CarLink {
         String want = RootJob.mark(app, "usbwant", on ? "on" : "off");
         String head = "[ \"$(cat " + want + ")\" = " + (on ? "on" : "off") + " ] || { echo " + (on ? "on" : "off") + "-not-wanted > $STATE; exit; }\n";
         // the radio's own key signal: a new drive, whatever went wrong in the last one
-        if (on && parked) Sender.newKey();
+        if (on && parked) {
+            Sender.newKey();
+            warningsOver();
+        }
         parked = !on;
         Journal.note("box: power " + (on ? "on" : "off") + " (" + why + ")");
         if (!on) {
-            RootJob.run(app, "usboff", head + DETACH + "dumpsys usb set-port-roles otg sink device\necho off > $STATE", "off", why, 7000L);
+            // The key may be on again by then: on 12/28/2026, 16:34:05, the power went away 0.8 s after it, and the box was gone for seven seconds.
+            // So it waits first and looks once more, and the job for "on" does not wait longer than this one takes
+            RootJob.run(app, "usboff", "sleep 2\n" + head + DETACH + "sleep 1\ndumpsys usb set-port-roles otg sink device\necho off > $STATE", "off", why, 9000L, new RootJob.Done() {
+                @Override
+                public void on(String state) {
+                    if ("off".equals(state)) Journal.note("box: its USB power is off");
+                }
+            });
             return;
         }
         poweredAt = now;
@@ -387,14 +413,21 @@ final class CarLink {
         BusLog.connected(true);
     }
 
+    private static final String SLEPT = "the unit slept";
+
     private static void closed(String why) {
         open = false;
         Sender.disconnected();
         AtStart.lost("the car is not connected any more");
         CarMenu.forget(Same.NO_CAR);
+        Drl.forget(Same.NO_CAR);
         settle();
         OilWatch.reset();
         car.forget();
+        if (parked || why.equals(SLEPT)) {
+            warningsOver();
+            GaugePast.left();
+        }
         Fluids.lost();
         Journal.note("box: let go: " + why);
         BusLog.connected(false);
@@ -409,10 +442,14 @@ final class CarLink {
         }
         Miles.heard(f);
         long now = SystemClock.elapsedRealtime();
+        Sender.missed(car);
         String name = mine ? null : car.frame(f, now);
         String bytes = Signals.hex(f);
         int key = f.length > 3 ? Signals.key(f[1], f[2], f[3]) : 0;
-        if (!mine && (key == Signals.RPM || key == Signals.OIL_PRESSURE)) OilWatch.look(car.oilKpa / 6.89476, car.rpm);
+        if (!mine && (key == Signals.RPM || key == Signals.OIL_PRESSURE)) OilWatch.look(car);
+        if (!mine && key == Signals.RPM) GaugeFeed.past(car.rpmShown(), now);
+        // the car's own word that its key is off, also while another app is in front
+        if (car.engineOff()) GaugePast.left();
         if (key == Signals.OIL_LIFE) ServiceLog.oilLife(car.oilLifePct);
         BusLog.add(bytes, f, name);
         Sender.heard(f, bytes);
@@ -429,7 +466,8 @@ final class CarLink {
         Sender.quiet();
         // a loose plug looks the same: only the key's position, or the radio's own key signal, make a new start of it
         AtStart.lost("the car is not heard any more");
-        CarMenu.forget("The car sleeps. Turn the key on and open this page again.");
+        CarMenu.forget(Sender.SLEEPS);
+        Drl.forget(Sender.why());
         settle();
     }
 
@@ -455,15 +493,63 @@ final class CarLink {
         tripAt = SystemClock.elapsedRealtime();
     }
 
+    private static String noted = "";
+
+    /** What is on is known after a restart of the launcher too, as long as the radio is the same and nobody has heard that the key was off. */
+    private static void noteWarnings() {
+        String s = car == null ? "" : car.standing();
+        if (s.equals(noted)) return;
+        noted = s;
+        Prefs.of(app).edit().putString("warnOn", s.isEmpty() ? "" : boot() + "/" + System.currentTimeMillis() + "/" + s).apply();
+    }
+
+    private static int boot() {
+        return android.provider.Settings.Global.getInt(app.getContentResolver(), "boot_count", 0);
+    }
+
+    private static void warningsNoted(Object kept) {
+        String[] w = kept instanceof String ? ((String) kept).split("/") : new String[0];
+        if (w.length != 3 || !w[0].equals("" + boot()) || !w[1].matches("\\d{1,15}")) return;
+        noted = w[2];
+        // the radio has ended the launcher after the key was off: that is over
+        if (LastRun.byKey()) {
+            noteWarnings();
+            return;
+        }
+        // it was in this start of the radio: more than that is a clock that was set right in between
+        long up = SystemClock.elapsedRealtime();
+        car.stood(w[2], Math.max(0, Math.min(up, System.currentTimeMillis() - Long.parseLong(w[1]))), up);
+    }
+
+    /** The key is off: what was on is over, and is said again when it is still so. */
+    private static void warningsOver() {
+        if (car == null) return;
+        car.over();
+        noteWarnings();
+    }
+
     private static final CarState.Events TELL = new CarState.Events() {
         @Override
         public void warning(String text, boolean on) {
             Warn.set(text, on, on && text.equals(Warn.BATTERY_LOW) ? String.format(java.util.Locale.US, "%.1f V", car.volts) : "");
+            noteWarnings();
         }
 
         @Override
         public void warningDropped(String text) {
             Warn.drop(text);
+            noteWarnings();
+        }
+
+        @Override
+        public void warningBefore(String text, long ago) {
+            // the driver has been told when it came: it only stands in the list again
+            Warn.list(text, "was on at " + Warn.clock(SystemClock.elapsedRealtime() - ago));
+        }
+
+        @Override
+        public void warningsKept() {
+            noteWarnings();
         }
 
         @Override
@@ -480,6 +566,7 @@ final class CarLink {
         @Override
         public void traction(int state) {
             Car.setTraction(state);
+            AtStart.mode();
         }
 
         @Override
@@ -510,6 +597,12 @@ final class CarLink {
         @Override
         public void key(int position) {
             KeyOff.position(position);
+            Amp.key(position);
+        }
+
+        @Override
+        public void airBagUnsure() {
+            Codes.airBag();
         }
 
         @Override
@@ -565,7 +658,7 @@ final class CarLink {
     static void engineSaid(int rpm, int oil, int coolant) {
         if (!open || car == null) return;
         car.engineSaid(rpm, oil, coolant, SystemClock.elapsedRealtime());
-        OilWatch.look(car.oilKpa / 6.89476, car.rpm);
+        OilWatch.look(car);
     }
 
     /** The car has said that it moves, however slowly. */
@@ -698,6 +791,8 @@ final class CarLink {
             }
             asked = null;
             holds = true;
+            // the box may be gone since: then the other thread wants the cable, and looks here right after it has said so
+            if (!mine()) return false;
             gone = null;
             BusAdapter a = new ObdLinkAdapter(UsbPort.open(usb, d, ObdLinkAdapter.BAUD), sink, true);
             if (!a.begin()) {
@@ -775,8 +870,9 @@ final class CarLink {
 
     private static final class Reader extends Thread {
         private static final long RETRY_MS = 1000L, RETRY_MOST_MS = 15000L;
-        /** an adapter that says nothing at all is opened again; so is one that lost the car */
-        private static final long SILENT_MS = 5000L, DEAF_MS = 10000L, DEAF_COLD_MS = 30000L, DEAF_MOST_MS = 60000L, SLEPT_MS = 2000L;
+        private static final long SLEPT_MS = 2000L;
+        /** whether it is time to open the adapter again */
+        private final Deaf deaf = new Deaf();
         /** after this long without an adapter the USB socket is switched off and on, a few times at most */
         private static final long MISSING_MS = 20000L, RESET_GAP_MS = 60000L;
         private static final int RESETS = 3;
@@ -786,7 +882,7 @@ final class CarLink {
         volatile String gone;
 
         private String said = "", asked;
-        private long missingSince = -1, resetAt = -RESET_GAP_MS, sleptWhenMissing = -1, patience = DEAF_COLD_MS;
+        private long missingSince = -1, resetAt = -RESET_GAP_MS, sleptWhenMissing = -1;
         private int resets;
 
         private volatile long carAt;
@@ -833,6 +929,7 @@ final class CarLink {
                     BusAdapter a = null;
                     String name = null;
                     try {
+                        if (parked) deaf.newKey();
                         // a cable in the other USB socket keeps its power with the key off: it is left alone until the next key-on
                         UsbDevice d = parked ? null : find();
                         if (d != null) {
@@ -1014,7 +1111,7 @@ final class CarLink {
                 }
             });
             final String why = readUntilLost(a, name);
-            if (withBox && why.startsWith(SILENT)) dumb = name;
+            if (withBox && why.startsWith(Deaf.SILENT)) dumb = name;
             try {
                 a.close();
             } catch (RuntimeException ignored) {
@@ -1030,35 +1127,31 @@ final class CarLink {
         /** Reads and writes until there is a reason to let go, and returns the reason. */
         private String readUntilLost(BusAdapter a, String name) {
             final long openedAt = SystemClock.elapsedRealtime(), sleptAtOpen = slept();
-            long heardAt = openedAt, checkAt = openedAt + 2000L, limit = patience;
-            boolean anything = false;
+            long checkAt = openedAt + 2000L;
+            deaf.opened(openedAt);
             try {
                 while (true) {
                     long now = SystemClock.elapsedRealtime();
                     if (name.equals(gone)) return "unplugged";
                     // what the engine said last must not stand there at the next key-on
                     // a light show and a held button get their last messages out before that: the power of the box still takes a moment to go
-                    if (parked && !(Sender.showUnfinished() && now - parkedAt < 700L)) return "the key is off";
+                    if (parked && !(Sender.showUnfinished() && now - parkedAt < 700L)) {
+                        deaf.newKey();
+                        return "the key is off";
+                    }
                     if (slept() - sleptAtOpen >= SLEPT_MS) {
-                        patience = DEAF_MS;
-                        return "the unit slept";
+                        deaf.slept();
+                        return SLEPT;
                     }
                     // with the key off nothing goes out, however long its power takes to go
                     String broken = Sender.turn(a, now, talking(now) && (!parked || Sender.showUnfinished()));
                     if (broken != null) return broken;
-                    anything |= a.poll(now);
+                    boolean any = a.poll(now);
                     now = SystemClock.elapsedRealtime();
                     String lost = a.lost();
                     if (lost != null) return lost;
-                    if (!anything && !quiet && now - openedAt >= SILENT_MS) return SILENT + SILENT_MS / 1000 + " s";
-                    if (talking(now)) {
-                        heardAt = now;
-                        limit = DEAF_MS;
-                        patience = DEAF_COLD_MS;
-                    } else if (anything && !quiet && now - heardAt >= limit) {
-                        patience = Math.min(limit * 2, DEAF_MOST_MS);
-                        return "nothing from the car in " + limit / 1000 + " s, and no word that the bus sleeps";
-                    }
+                    String over = deaf.over(now, any, quiet, talking(now), !withBox);
+                    if (over != null) return over + a.about();
                     if (now >= checkAt) {
                         checkAt = now + 2000L;
                         if (!usb.getDeviceList().containsKey(name)) return "no longer on the USB";
@@ -1069,8 +1162,6 @@ final class CarLink {
                 return "reading failed: " + e;
             }
         }
-
-        private static final String SILENT = "it said nothing in ";
 
         boolean talking(long now) {
             return !quiet && carAt > 0 && now - carAt < 3000L;
@@ -1094,7 +1185,7 @@ final class CarLink {
             resetAt = up;
             Journal.note("box: missing for " + (up - missingSince) / 1000 + " s, USB socket off and on (" + resets + " of " + RESETS + ")");
             RootJob.run(app, "usbreset", "[ \"$(cat " + RootJob.path(app, "usbwant") + ")\" = off ] && { echo reset-not-wanted > $STATE; exit; }\n"
-                    + DETACH + "dumpsys usb set-port-roles otg sink device\nsleep 3\n"
+                    + DETACH + "sleep 2\ndumpsys usb set-port-roles otg sink device\nsleep 3\n"
                     + "dumpsys usb set-port-roles otg source host\necho reset > $STATE", "reset", "box missing", 10000L);
         }
 

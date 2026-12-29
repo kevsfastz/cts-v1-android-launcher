@@ -179,6 +179,12 @@ final class CarTest {
     private static long sentAt;
     /** what went wrong, in words, or "" */
     static String said = "";
+    private static final Runnable toldLong = new Runnable() {
+        @Override
+        public void run() {
+            said = "";
+        }
+    };
 
     static Item now() {
         return now;
@@ -208,6 +214,7 @@ final class CarTest {
         if (now == null) return;
         Sender.letGo(op, why);
         if (!why.isEmpty()) said = "Stopped: " + why + ".";
+        Said.keep(toldLong);
         look.run();
     }
 
@@ -242,6 +249,7 @@ final class CarTest {
             if (now != null && !Sender.holding(op)) {
                 String why = op.why();
                 if (!why.isEmpty() && said.isEmpty()) said = "Stopped: " + why + ".";
+                Said.keep(toldLong);
                 if (now.state == WAITING) now.state = NOT_SENT;
                 now = null;
             }
@@ -260,6 +268,7 @@ final class CarTest {
         if (no != null) {
             i.state = NOT_SENT;
             said = no;
+            Said.keep(toldLong);
             return;
         }
         said = "";

@@ -58,7 +58,9 @@ final class PhoneTests {
         colors();
         list();
         versions();
+        asleep();
         wrongCode();
+        slow();
         strangers();
         replaced();
         anotherCode();
@@ -158,7 +160,7 @@ final class PhoneTests {
             this.car = car;
             this.phone = phone;
             Car.demo = false;
-            Warn.on.clear();
+            WarnTests.clean();
             Car.open = 0;
             Car.rangeMi = Float.NaN;
             CarLink.parked = false;
@@ -366,6 +368,12 @@ final class PhoneTests {
     }
 
     private static void codeText() throws Exception {
+        // c10: beside the engine, now and after it was kept: in the words of the radio
+        String quiet = "{\"c\":\"U1040\",\"m\":\"Engine\",\"now\":false,\"q\":\"Old\"}", seats = quiet.replace("Engine", "Seats");
+        same("the engine has only a non-critical one", "Only non-critical/Only non-critical", Handset.engineSays("{\"from\":2,\"silent\":[],\"list\":[" + quiet + "]}"));
+        same("the engine has none", "No codes/No codes", Handset.engineSays("{\"from\":2,\"silent\":[],\"list\":[" + seats + "]}"));
+        same("the engine did not answer", "No answer/No answer", Handset.engineSays("{\"from\":2,\"silent\":[\"Engine\"],\"list\":[" + seats + "]}"));
+        same("an older radio does not say who answered", "/", Handset.engineSays("{\"from\":2,\"list\":[" + seats + "]}"));
         java.util.Calendar c = java.util.Calendar.getInstance();
         c.set(2026, java.util.Calendar.DECEMBER, 24, 13, 52, 0);
         JSONObject j = new JSONObject().put("from", 14).put("list", new JSONArray()
@@ -374,8 +382,8 @@ final class PhoneTests {
                 .put(code("B9999", "Engine", "not a code", true))
                 .put(code("B1327", "Amplifier XXXXXXXXXXXXXXXXX", "", false))
                 .put(code("C0242", "ABS", "says XXXXXXXXXXXXXXXXX here", false)));
-        String want = "CTS-V trouble codes, read Dec 24, 2026, 1:52 PM\nAt the time of the scan\nP0446 Engine: Evaporative Emissions (EVAP) Vent System Performance\n"
-                + "From before\nU1064 Dash module: Lost communication with a module\nB1327 Amplifier ...: No description for this code yet\nC0242 ABS: says ... here\nAnd 1 code the app could not read\n";
+        String want = "CTS-V trouble codes, read Dec 24, 2026, 1:52 PM\nEngine, at the time of the scan\nP0446 Engine: Evaporative Emissions (EVAP) Vent System Performance\n"
+                + "Old\nU1064 Dash module: Lost communication with a module\nB1327 Amplifier ...: No description for this code yet\nC0242 ABS: says ... here\nAnd 1 code the app could not read\n";
         same("the text to copy", want, Handset.codeText(j, c.getTimeInMillis()));
         same("the same after it was kept", want, Handset.codeSaved(j, c.getTimeInMillis()));
         same("no list at all is not a car without codes", -1, Handset.lost("{\"from\":3}"));
@@ -497,7 +505,8 @@ final class PhoneTests {
         check(w + "live", t.until(t.phone::live, 3000) && t.phone.known());
         // the rig's car answers: battery 13.60 V, oil life 242, fuel 51; nobody has said an average economy
         same(w + "the values", "20 --mi 13.6 95", t.phone.now());
-        same(w + "nothing said about the doors", "Doors and trunk: --", t.phone.state());
+        // the car has said nothing about its doors; with the cable alone they are looked at once after the key
+        same(w + "the doors", tool ? "Doors and trunk are closed" : "Doors and trunk: --", t.phone.state());
         same(w + "the engine runs", "engine", t.phone.how());
         t.standing();
         check(w + "parked: " + t.phone.how(), t.until(() -> t.phone.how().equals("parked"), 3000));
@@ -508,8 +517,10 @@ final class PhoneTests {
         Units.metric = true;
         check(w + "kilometers: " + t.phone.now(), t.until(() -> t.phone.now().contains(" 299km "), 1500));
         Units.metric = false;
-        Warn.on.add("CHANGE ENGINE OIL");
-        check(w + "amber", t.until(() -> t.phone.amber("oil"), 1500) && !t.phone.amber("fuel") && !t.phone.amber("volts"));
+        // what is not critical is not amber there either
+        Warn.set("CHANGE ENGINE OIL", true, "");
+        Warn.set("FUEL LEVEL LOW", true, "");
+        check(w + "amber", t.until(() -> t.phone.amber("fuel"), 1500) && !t.phone.amber("oil") && !t.phone.amber("volts"));
 
         // made-up numbers stay on the radio
         Car.demo = true;
@@ -1044,6 +1055,21 @@ final class PhoneTests {
         same("codes told: who answered, and who did not", "2 " + (Codes.MODULES.length - 2), codes.optInt("from") + " " + codes.optJSONArray("silent").length());
         check("codes told: by name: " + codes, codes.optJSONArray("silent").toString().contains("Airbag") && !codes.optJSONArray("silent").toString().contains("Engine"));
         check("codes told: the screen has nothing to do with it", !onScreen[0]);
+        // in the order of the radio's own page: the engine first, and what is non-critical last, also when it is there now
+        java.util.function.Consumer<String> one = t.car.device.module;
+        t.car.device.module = f -> {
+            if (f.equals(Codes.READ_ALL)) for (String a : new String[]{"6C F1 89 59 D0 00 02", "6C F1 A6 59 98 50 02", "6C F1 99 59 93 27 10", "6C F1 A4 59 93 27 10", "6C F1 28 59 40 45 10", "6C F1 10 59 04 55 10"}) t.car.device.hear(a);
+        };
+        t.run(12000);
+        same("codes told: read again", "yes", t.ask("codes"));
+        StringBuilder order = new StringBuilder();
+        for (String x : t.phone.codes().split("\n")) if (x.matches("[PCBU]\\d.*")) order.append(x, 0, 5).append(' ');
+            else if (x.matches("At the.*|Old|Non.*|Engine, .*")) order.append("| ").append(x).append(": ");
+        same("codes told: the engine first, and the order of the radio's own page", "| Engine, old codes: P0455 | Old: C0045 | Non-critical: B1850 U1000 B1327 B1327 ", order.toString());
+        same("codes told: what is non-critical stands in the lines of the radio's own page", "Seat position sensor, lumbar, forward and back: Seats B1850 x1 | Satellite radio: The factory radio was taken out. U1000 x1"
+                + " | Low voltage, in 2 computers: A weak or disconnected battery leaves these. B1327 x2", t.phone.lines());
+        same("codes told: and kept like that", t.phone.codes(), t.phone.kept());
+        t.car.device.module = one;
         // now nobody answers
         out.clear();
         answer[0] = false;
@@ -1128,6 +1154,111 @@ final class PhoneTests {
         check("both new: messages come", n.until(() -> n.toOldParts.contains("n Hello"), 3000));
         check("both new: a word nobody knows breaks nothing", n.phone.here() && n.phone.commands.contains("of tomorrow"));
         n.end();
+    }
+
+    /** The phone sleeps in a pocket and says nothing by itself: it is asked, and the line stays. What came while it was down all the same is not lost. */
+    private static void asleep() throws Exception {
+        ServerSocket ss = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
+        List<String> heard = Collections.synchronizedList(new ArrayList<String>());
+        Handset.old(ss, key, heard);
+        Table t = new Table(false);
+        t.connect(ss.getLocalPort());
+        check("asleep: connected", t.until(() -> t.toOldParts.contains("n Hello"), 5000));
+        t.skip(44000);
+        pause(100);
+        same("asleep: not asked before 45 seconds", 1, heard.size());
+        t.skip(1100);
+        check("asleep: then it is", real(() -> heard.size() == 2) && heard.get(1).equals("{\"t\":\"ping\"}"));
+        t.skip(45100);
+        check("asleep: and again", real(() -> heard.size() == 3));
+        t.end();
+        ss.close();
+
+        // the phone answers at once. Its own word comes only every 20 seconds, on a clock that stands still while it sleeps
+        Handset phone = new Handset();
+        phone.open(key);
+        real(() -> phone.port() > 0);
+        Socket s = new Socket(InetAddress.getLoopbackAddress(), phone.port());
+        Wire radio = new Wire(new DataInputStream(s.getInputStream()), new DataOutputStream(s.getOutputStream()), key, true);
+        radio.write("{\"t\":\"hello\",\"v\":3,\"car\":1}");
+        radio.read();
+        long at = System.nanoTime();
+        radio.write("{\"t\":\"ping\"}");
+        same("asleep: it answers", "ping", new JSONObject(radio.read()).optString("t"));
+        check("asleep: at once", System.nanoTime() - at < 10000000000L && phone.commands.isEmpty());
+        s.close();
+        phone.close();
+
+        // the line is down for a moment
+        Table n = new Table(false);
+        n.phone.posted("k0", "Nobody was here yet");
+        n.connect();
+        n.radioGone();
+        check("gap: gone", n.until(() -> !n.phone.radio(), 5000));
+        n.phone.posted("k1", "One");
+        n.phone.posted("k2", "Two");
+        n.phone.posted("k2", "Two, longer");
+        n.phone.posted("k3", "Read on the phone");
+        n.phone.cleared("k3");
+        n.skip(20000);
+        n.connect();
+        check("gap: they come with the next connection: " + n.toOldParts, n.until(() -> n.toOldParts.contains("n Two, longer"), 5000));
+        n.phone.posted("k4", "Three");
+        check("gap: and then the new ones", n.until(() -> n.toOldParts.contains("n Three"), 5000));
+        same("gap: each once, and nothing else", "[n One, n Two, longer, n Three]", n.toOldParts.toString());
+        // too late: what came three minutes ago would only surprise
+        n.radioGone();
+        check("gap: gone again", n.until(() -> !n.phone.radio(), 5000));
+        n.phone.posted("k5", "Old");
+        n.skip(121000);
+        n.phone.posted("k6", "Long after the radio");
+        n.connect();
+        n.phone.posted("k7", "Now");
+        check("gap: the new one", n.until(() -> n.toOldParts.contains("n Now"), 5000));
+        check("gap: not the old ones: " + n.toOldParts, !n.toOldParts.contains("n Old") && !n.toOldParts.contains("n Long after the radio"));
+        // c15: the radio is back just when somebody asks whether it will be
+        n.phone.between("k8", "In between");
+        check("gap: back in that moment, and it is not lost", n.until(() -> n.toOldParts.contains("n In between"), 5000));
+        // c14: the line hangs, and meanwhile one is read on the phone and another one gets longer
+        java.util.concurrent.CountDownLatch line = n.phone.hangs();
+        n.phone.posted("k9", "Read meanwhile");
+        n.phone.posted("k10", "Four");
+        n.phone.posted("k11", "Five");
+        n.radioGone();
+        check("gap: gone once more", n.until(() -> !n.phone.radio(), 5000));
+        n.phone.cleared("k9");
+        n.phone.posted("k10", "Four, longer");
+        line.countDown();
+        pause(200);
+        n.connect();
+        check("gap: what waited for the line comes: " + n.toOldParts, n.until(() -> n.toOldParts.contains("n Five") && n.toOldParts.contains("n Four, longer"), 5000));
+        n.phone.posted("k12", "Last");
+        check("gap: the last one", n.until(() -> n.toOldParts.contains("n Last"), 5000));
+        check("gap: not what was read, and not what it said before: " + n.toOldParts, !n.toOldParts.contains("n Read meanwhile") && !n.toOldParts.contains("n Four"));
+        n.end();
+    }
+
+    /** Somebody takes the line and says nothing: that says nothing about the code. Only who hangs up at once has another one. */
+    private static void slow() throws Exception {
+        int was = PhoneLink.strangerMs;
+        PhoneLink.strangerMs = 300;
+        PhoneLink.wrong = false;
+        Table t = new Table(false);
+        t.connect(answers((in, out) -> {
+        }));
+        check("slow: given up", real(() -> !t.link.isAlive()));
+        check("slow: the code is not blamed", !PhoneLink.wrong);
+        PhoneLink.strangerMs = was;
+        final ServerSocket ss = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
+        aside(() -> {
+            ss.accept().close();
+            return null;
+        });
+        t.connect(ss.getLocalPort());
+        check("hung up: it is", real(() -> !t.link.isAlive()) && PhoneLink.wrong);
+        ss.close();
+        PhoneLink.wrong = false;
+        t.end();
     }
 
     private static boolean idle(BooleanSupplier what) {
@@ -1840,6 +1971,12 @@ final class PhoneTests {
 
         check("another app comes to the front of the launcher on any Android", !Front.behind(27, true) && !Front.behind(27, false) && !Front.behind(29, true) && !Front.behind(33, true));
         check("and from behind only before Android 10", Front.behind(29, false) && Front.behind(33, false) && !Front.behind(28, false));
+        // another version is on. Who has put it there is what Android 8.1, 9, 10 and 14 have said on 12/28/2026, each way tried
+        String me = "com.xygala.launcher";
+        check("Android has asked, for the launcher: it comes back", Front.updated(me, me, false));
+        check("it is there already", !Front.updated(me, me, true));
+        check("the radio's helper did it, and opens it itself", !Front.updated(null, me, false));
+        check("somebody has opened the file: Android's own page is in front", !Front.updated("com.android.packageinstaller", me, false) && !Front.updated("com.google.android.packageinstaller", me, false));
     }
 
     // ---------- trouble codes ----------
@@ -1858,12 +1995,12 @@ final class PhoneTests {
         check("codes: not read yet", t.phone.codes() == null);
         same("codes: read", "yes", t.ask("codes"));
         String text = t.phone.codes();
-        check("codes: now and before: " + text, text.contains("\nAt the time of the scan\nP0446 Engine: Evaporative Emission (EVAP) Vent System Performance\n   Fuel vapor vent. The vent path is blocked or restricted.\n"
-                + "From before\nU1064 Dash: Lost Communication With Dash Integration Module (DIM)\n   ") && text.contains("\nB0123 Rear body: No description for this code yet\n"));
-        same("codes: the part and what it means", "Fuel vapor vent/The vent path is blocked or restricted.", t.phone.first());
+        check("codes: now and before: " + text, text.contains("\nEngine, at the time of the scan\nP0446 Engine: Evaporative Emission (EVAP) Vent System Performance\n   EVAP vent. The vent path is blocked or restricted.\n"
+                + "Old\nB0123 Rear body: No description for this code yet\nNon-critical\nU1064 Dash: Lost Communication With Dash Integration Module (DIM)\n   "));
+        same("codes: the part and what it means", "EVAP vent/The vent path is blocked or restricted.", t.phone.first());
         // a radio from before the words, and a phone that kept such an answer
         String old = ctsv.notify.Handset.copied("{\"from\":2,\"list\":[{\"c\":\"P0446\",\"m\":\"Engine\",\"d\":\"EVAP vent\",\"now\":true}]}");
-        check("codes: an older radio sends only the name: " + old, old.endsWith("\nAt the time of the scan\nP0446 Engine: EVAP vent\n"));
+        check("codes: an older radio sends only the name: " + old, old.endsWith("\nEngine, at the time of the scan\nP0446 Engine: EVAP vent\n"));
         same("codes: kept with all its words", text, t.phone.kept());
         same("codes: who answered", 4, t.phone.answered());
         check("codes: of right now", t.phone.codesNow());

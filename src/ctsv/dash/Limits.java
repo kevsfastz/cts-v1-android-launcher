@@ -181,9 +181,20 @@ final class Limits {
         return level(null, value, v, rpm);
     }
 
+    /** While the starter turns and for five seconds after it the battery and the oil pressure have no color either, as the chime waits so long. */
+    static boolean settles(String value) {
+        return (value.equals(OIL) || value.equals(BATTERY)) && GaugePast.settles(android.os.SystemClock.elapsedRealtime());
+    }
+
+    /** The line under the two gauges of Performance. warnings: how many of the car's are on; worst: of what stands on the page. */
+    static String line(int warnings, int worst, double rpm, boolean known) {
+        return worst == 2 ? "CHECK GAUGES" : warnings > 0 ? warnings + (warnings == 1 ? " WARNING ON" : " WARNINGS ON") : worst == 1 ? "WATCH GAUGES" : rpm < 400 ? "ENGINE OFF"
+                : known ? "ALL SYSTEMS NORMAL" : "WAITING FOR THE ENGINE";
+    }
+
     /** The same for one gauge that may have limits of its own: they count first. */
     static int level(Range here, String value, double v, double rpm) {
-        if (Double.isNaN(v) || (value.equals(OIL) && !(rpm >= 400))) return 0;
+        if (Double.isNaN(v) || settles(value) || (value.equals(OIL) && !(rpm >= 400))) return 0;
         Range r = here != null ? at(here, value, rpm) : of(value, rpm);
         return r == null ? 0 : r.level(v);
     }

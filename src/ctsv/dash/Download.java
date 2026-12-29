@@ -18,6 +18,13 @@ final class Download {
         void at(int percent);
     }
 
+    /** It is not the internet: the radio's storage is full. */
+    static final class NoRoom extends IOException {
+        NoRoom(String why) {
+            super(why);
+        }
+    }
+
     private static HttpURLConnection open(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
@@ -92,7 +99,7 @@ final class Download {
         try {
             long want = c.getContentLength(), got = 0;
             if (want > most) throw new IOException("too big: " + want);
-            if (want > 0 && to.getAbsoluteFile().getParentFile().getUsableSpace() < 3 * want) throw new IOException("no room for " + want);
+            if (want > 0 && to.getAbsoluteFile().getParentFile().getUsableSpace() < 3 * want) throw new NoRoom("no room for " + want);
             MessageDigest d;
             try {
                 d = MessageDigest.getInstance("SHA-256");
@@ -114,6 +121,7 @@ final class Download {
                     int at = want > 0 ? (int) (got * 100 / want) : 0;
                     if (p != null && at != told) p.at(told = at);
                 }
+                o.getFD().sync();
             } finally {
                 o.close();
             }

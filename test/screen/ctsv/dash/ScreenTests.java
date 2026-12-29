@@ -138,6 +138,7 @@ final class ScreenTests {
         part("the copy", ScreenTests::copy);
         part("back to normal", ScreenTests::back);
         part("how often it is drawn", ScreenTests::drawn);
+        part("hands that glide", ScreenTests::glides);
         part("trying the light", ScreenTests::tries);
         part("swiping", ScreenTests::swipes);
         part("a name", ScreenTests::name);
@@ -164,6 +165,10 @@ final class ScreenTests {
         part("a radio with 1 GB", ScreenTests::little);
         part("lists of the gauges fade", ScreenTests::fade);
         Tech2ScreenTests.all();
+        CodeScreenTests.all();
+        SettingsScreenTests.all();
+        ButtonTests.all();
+        part("the radar", RadarScreenTests::all);
         same("nothing was drawn at a place that is not a number", "[]", android.graphics.Canvas.odd.toString());
         System.out.println(bad == 0 ? "ALL " + good + " CHECKS PASSED" : bad + " OF " + (good + bad) + " CHECKS FAILED");
         System.exit(bad == 0 ? 0 : 1);
@@ -372,7 +377,9 @@ final class ScreenTests {
         float seen = (l.getHeight() - last.topAt()) / (float) last.getHeight();
         check("there are more than are seen: " + l.getChildCount() + " of " + l.getCount(), l.getChildCount() < l.getCount());
         check("the last one is cut in half: " + seen, seen > 0.35f && seen < 0.7f);
-        check("My own stands apart: " + (own.topAt() - l.topAt() - l.getHeight()), own.topAt() - l.topAt() - l.getHeight() >= 30 && own.topAt() + own.getHeight() <= 408);
+        // what is drawn of it: the 20 px above take the finger too
+        int apart = own.topAt() + 20 - l.topAt() - l.getHeight();
+        check("My own stands apart: " + apart, apart >= 30 && own.topAt() + own.getHeight() <= 408);
         check("and it says what for: " + s.says(), s.says().contains("NOT IN THE LIST?") && s.says().contains("My own"));
         // the bar: at the top, and further down when the list has been moved
         java.awt.image.BufferedImage i = s.picture();
@@ -382,7 +389,12 @@ final class ScreenTests {
         i = s.picture();
         check("and at the lower one: " + light(i, x, 114) + " " + light(i, x, 380), light(i, x, 114) < 60 && light(i, x, 380) > 150);
         // the last maker can be picked, and so can his own
-        s.tap(130, 130 + 58 * 4);
+        // what was measured with the scale of the other one is gone with it, hunt 53
+        GaugePast past = GaugePast.of(Book.WIDEBAND);
+        past.lowest = 14.7f;
+        past.highest = 15.2f;
+        s.tap(130, 392);
+        check("no lowest and no highest of another scale: " + GaugePast.of(Book.WIDEBAND).lowest, GaugePast.of(Book.WIDEBAND) != past && GaugePast.of(Book.WIDEBAND).lowest != 14.7f);
         same("the last of the makers", WidebandSet.ID[WidebandSet.ID.length - 2], WidebandSet.id(WidebandSet.read(Prefs.now)));
         s.tap(130, 486);
         same("his own", Wideband.OWN, WidebandSet.id(WidebandSet.read(Prefs.now)));
@@ -588,6 +600,51 @@ final class ScreenTests {
             long was = s.drew;
             s.run(3000);
             same(id + ": nothing changes, nothing is drawn", 0L, s.drew - was);
+        }
+    }
+
+    /** A hand is drawn when it has gone a pixel. It is where it belongs as soon as before, and then it stands still. */
+    private static void glides() {
+        float most = 0f;
+        for (float tau : new float[]{0.12f, 0.25f, 0.4f}) for (float left = 1.01f; left < 700f; left *= 1.07f) {
+            long ms = Glide.rest(left, tau);
+            check("rests " + ms + " ms with " + left + " pixels to go", ms >= 0 && ms <= Glide.MOST_MS);
+            if (ms > 0) most = Math.max(most, left * Gauges.ease(ms / 1000f, tau));
+        }
+        check("while it rests it would have gone " + most + " pixels", most > 0.9f && most <= Glide.STEP + 0.001f);
+        for (long now = 1000; now < 1100; now++) for (long ms = 17; ms <= Glide.MOST_MS; ms++) {
+            long b = Glide.beat(now, ms);
+            check("a beat at " + now + " for " + ms + ": " + b, b >= 17 && b <= ms && (b == ms || (now + b) % 33 == 0));
+        }
+        same("almost there: no hurry", (long) Glide.MOST_MS, Glide.rest(0.3f, 0.4f));
+        same("far to go: the very next picture", 0L, Glide.rest(300f, 0.4f));
+        for (GaugeStyle st : new GaugeStyle[]{GaugeStyle.ROUND, GaugeStyle.NEEDLE, GaugeStyle.BAR}) {
+            Screen s = on("main", new FakePrefs());
+            GaugePages.Page p = own(s, "Hand " + st.name, "", "oil");
+            p.places.get(0).style(st.key);
+            s.a.mine.save();
+            s.run(4000);
+            final long[] at = {SystemClock.now};
+            s.car = () -> {
+                if (SystemClock.now - at[0] < 1000) return;
+                at[0] = SystemClock.now;
+                Car.oilPsi = Car.oilPsi == 41 ? 42 : 41;
+            };
+            View.count.clear();
+            s.run(10000);
+            int n = View.drawn("GaugeBoard$Hand");
+            check(st.name + " goes one psi up and down, drawn " + n + " times in ten seconds", n > 40 && n < 260);
+            s.car = () -> {
+            };
+            Car.oilPsi = 70;
+            s.run(1300);
+            View.count.clear();
+            s.run(3500);
+            check(st.name + " comes to rest: " + View.drawn("GaugeBoard$Hand"), View.drawn("GaugeBoard$Hand") < 40);
+            long was = s.drew;
+            s.run(2000);
+            same(st.name + " stands: nothing is drawn", 0L, s.drew - was);
+            Car.oilPsi = 42;
         }
     }
 
@@ -1325,7 +1382,9 @@ final class ScreenTests {
                         }
                         for (String side : new String[]{"yellowAt", "redAt"}) for (String b : new String[]{"less", "more"}) {
                             View w = (View) get(l, side), q = (View) get(w, b);
-                            row.add(new float[]{w.leftAt() + q.leftAt(), w.leftAt() + q.leftAt() + q.getWidth()});
+                            // as it is drawn: a finger finds it also a little beside it
+                            float round = (Float) get(q, "around");
+                            row.add(new float[]{w.leftAt() + q.leftAt() + round, w.leftAt() + q.leftAt() + q.getWidth() - round});
                         }
                         row.sort((c, d) -> Float.compare(c[0], d[0]));
                         for (int i = 1; i < row.size(); i++) if (row.get(i)[0] < row.get(i - 1)[1] + 4f) why += " " + Math.round(row.get(i - 1)[1]) + " to " + Math.round(row.get(i)[0]);
@@ -1370,6 +1429,17 @@ final class ScreenTests {
         return ((List<?>) get(o, list)).get(i);
     }
 
+    /** The color of the largest text that says this. */
+    private static String color(Screen s, String says) {
+        String is = "nowhere in " + s.says();
+        float size = 0;
+        for (Object[] t : s.texts()) if (t[0].equals(says) && (Float) t[7] > 0.02f && (Float) t[4] > size) {
+            size = (Float) t[4];
+            is = Integer.toHexString((Integer) t[9]);
+        }
+        return is;
+    }
+
     private static void big() {
         Screen s = on("main", new FakePrefs());
         s.tap(512, 280);
@@ -1394,6 +1464,42 @@ final class ScreenTests {
         s.run(300);
         check("and to the other: " + s.says(), s.says().contains("−0.02"));
         Car.lateralG = 0;
+        s.a.mine.closeAll();
+        s.run(1000);
+        // the engine is started while it stands there: its reading is judged with the engine speed of now, not with the one the page was opened at
+        s = on("main", new FakePrefs());
+        Car.rpm = 0;
+        Car.oilPsi = 0;
+        s.run(400);
+        s.tap(512, 280);
+        s.run(600);
+        same("0 psi of an engine that is off is no trouble", Integer.toHexString(Ui.WHITE), color(s, "0"));
+        Car.rpm = 850;
+        s.run(400);
+        Car.oilPsi = 3;
+        s.run(6000);
+        same("3 psi at idle is red", Integer.toHexString(Car.HOT_RED), color(s, "3"));
+        Car.rpm = 0;
+        s.run(400);
+        same("and white again once the engine is off", Integer.toHexString(Ui.WHITE), color(s, "3"));
+        // the lowest keeps the color it had: 22 psi were fine at idle, and at 3,500 rpm the oil has 48
+        Car.rpm = 850;
+        Car.oilPsi = 40;
+        s.run(7000);
+        GaugePast.of("oil").again();
+        Car.oilPsi = 22;
+        s.run(3000);
+        Car.oilPsi = 48;
+        Car.rpm = 3500;
+        s.run(3000);
+        same("the lowest of an idling engine at 3,500 rpm: " + s.says(), Integer.toHexString(Ui.WHITE), color(s, "22"));
+        Car.oilPsi = 12;
+        s.run(3000);
+        Car.oilPsi = 25;
+        Car.rpm = 850;
+        s.run(3000);
+        same("and a low one at speed stays red at idle: " + s.says(), Integer.toHexString(Car.HOT_RED), color(s, "12"));
+        Car.oilPsi = 42;
         s.a.mine.closeAll();
         s.run(1000);
         // the reading goes: no point says that this is now

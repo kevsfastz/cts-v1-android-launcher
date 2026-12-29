@@ -59,6 +59,7 @@ final class WeatherPage implements Weather.Listener {
         // he may have just allowed it
         if (Weather.mayKnow) Gps.start(a);
         Weather.page(true);
+        Weather.close(p == wide ? Weather.zoom() : 0);
         fill();
     }
 
@@ -92,12 +93,24 @@ final class WeatherPage implements Weather.Listener {
         else gone();
     }
 
+    /** The key goes off, the radio sleeps, or it is short of memory: nothing of the radar stays. */
+    void sleeps() {
+        RadarView.drop();
+        Weather.sleeps();
+    }
+
+    void little() {
+        RadarView.little();
+        Weather.little();
+    }
+
     void left(LauncherActivity.Page old, LauncherActivity.Page now) {
         if (has(old) && !has(now)) gone();
     }
 
     private void gone() {
         for (RadarView v : new RadarView[]{radar, near, far}) v.run(false, false);
+        far.pause(false);
         Weather.page(false);
         RadarView.drop();
     }
@@ -117,6 +130,7 @@ final class WeatherPage implements Weather.Listener {
                 back();
             }
         });
+        h.tall();
         p.v.addView(h, Ui.at(0f, 0f, 1024f, 96f));
         p.pieces.add(h);
         return h;
@@ -152,18 +166,13 @@ final class WeatherPage implements Weather.Listener {
 
     private void build() {
         left = new View(a) {
-            private final Paint now = Ui.paint(132f, 200, 118, Ui.WHITE, Paint.Align.LEFT), words = Ui.paint(34f, 300, 106, Ui.WHITE, Paint.Align.LEFT), line = Ui.paint(21f, 300, 106, 0xffc9d0d8, Paint.Align.LEFT),
-                    when = Parts.label(Paint.Align.CENTER), temp = Ui.paint(34f, 250, 118, Ui.WHITE, Paint.Align.CENTER), rain = Ui.paint(18f, 300, 100, 0xff9da0a4, Paint.Align.CENTER), small = Parts.label(Paint.Align.LEFT),
+            private final Paint now = Ui.paint(132f, 200, 118, Ui.WHITE, Paint.Align.LEFT), words = Ui.paint(34f, 300, 106, Ui.WHITE, Paint.Align.LEFT), line = Ui.paint(24f, 300, 106, 0xffc9d0d8, Paint.Align.LEFT),
+                    when = Parts.label(Paint.Align.CENTER), temp = Ui.paint(34f, 250, 118, Ui.WHITE, Paint.Align.CENTER), rain = Ui.paint(20f, 300, 100, 0xff9da0a4, Paint.Align.CENTER), small = Parts.label(Paint.Align.LEFT),
                     none = Ui.paint(52f, 250, 118, Ui.WHITE, Paint.Align.LEFT), al = Ui.paint(24f, 300, 106, 0xffd5d7da, Paint.Align.LEFT), fill = new Paint();
-
-            {
-                small.setColor(0xff6d757f);
-            }
 
             private void words(Canvas c, String s, float x, float y, float w, Paint p, float size) {
                 p.setTextSize(size);
-                float is = p.measureText(s);
-                if (is > w) p.setTextSize(Math.max(size * 0.6f, size * w / is * 0.985f));
+                for (float now = size; p.measureText(s) > w && now > size * 0.6f; p.setTextSize(now -= 0.5f)) ;
                 c.drawText(Parts.fit(s, p, w), x, y, p);
                 p.setTextSize(size);
             }
@@ -177,11 +186,11 @@ final class WeatherPage implements Weather.Listener {
                 if (!known()) {
                     boolean out = Weather.outside();
                     c.drawText(out ? "No weather here" : "No weather yet", 38f, 214f, none);
-                    c.drawText(out ? Weather.why() : Weather.why().isEmpty() ? "One moment..." : Weather.offline() && Today.known() && !Double.isNaN(Weather.lat()) ? "It shows up when the radio has internet." : Weather.why(), 40f, 256f, line);
-                    if (!Weather.mayKnow && Double.isNaN(Weather.lat())) c.drawText("Tap to allow it.", 40f, 290f, line);
+                    c.drawText(out ? Weather.why() : Weather.why().isEmpty() ? "One moment..." : Weather.offline() && Today.known() && !Double.isNaN(Weather.lat()) ? "It shows up when the radio has internet." : Weather.why(), 40f, 258f, line);
+                    if (!Weather.mayKnow && Double.isNaN(Weather.lat())) c.drawText("Tap to allow it.", 40f, 294f, line);
                     return;
                 }
-                boolean old = Weather.offline() || Weather.trouble() || Weather.lost();
+                boolean old = Weather.offline() || Weather.trouble() || Weather.lost() || Weather.old();
                 int save = old ? c.saveLayerAlpha(0f, 90f, 1024f, 512f, 140) : c.save();
                 Weather.Hour n = Weather.now();
                 if (n != null) {
@@ -190,7 +199,7 @@ final class WeatherPage implements Weather.Listener {
                     float x = Math.max(270f, 34f + now.measureText(t) + 24f);
                     words(c, plain(n.words), x, 166f, 552f - x, words, 34f);
                     String feels = Double.isNaN(n.feelsF) || Math.round(n.feelsF) == Math.round(n.tempF) ? "" : "Feels like " + deg(n.feelsF) + ". ";
-                    words(c, feels + wind(n), x, 204f, 552f - x, line, 21f);
+                    words(c, feels + wind(n), x, 204f, 552f - x, line, 24f);
                 }
                 fill.setColor(0x24ffffff);
                 c.drawRect(40f, 246f, 524f, 247f, fill);
@@ -221,14 +230,14 @@ final class WeatherPage implements Weather.Listener {
         });
         add(page, says, 40f, 160f, 484f, 150f);
         head = head(page, "Weather");
-        alerts = new Seg(a, 1.44f, "All", "Serious only", "Off");
+        alerts = new Seg(a, 1.6f, "All", "Serious only", "Off");
         alerts.pick = new Seg.Pick() {
             @Override
             public void on(int i) {
                 Weather.choice(CHOICE[i]);
             }
         };
-        add(page, alerts, 160f, 440f, 364f, 60f);
+        add(page, alerts, 160f, 434f, 364f, 72f);
         radar = new RadarView(a, 420f, 372f);
         radar.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -238,12 +247,11 @@ final class WeatherPage implements Weather.Listener {
         });
         add(page, radar, 564f, 96f, 420f, 372f);
         time = new View(a) {
-            private final Paint l = Parts.label(Paint.Align.LEFT), t = Ui.paint(18f, 300, 100, 0xff9da0a4, Paint.Align.RIGHT);
+            private final Paint l = Parts.label(Paint.Align.LEFT), t = Ui.paint(20f, 300, 100, 0xffb9c0c8, Paint.Align.RIGHT);
 
             @Override
             protected void onDraw(Canvas c) {
                 c.scale(Ui.s, Ui.s);
-                l.setColor(0xff6d757f);
                 Parts.label(c, "RADAR", 0f, 22f, l);
                 c.drawText(radar.when(), 420f, 22f, t);
             }
@@ -257,7 +265,7 @@ final class WeatherPage implements Weather.Listener {
         boolean lost = Weather.lost(), old = Weather.offline() && !lost, had = known();
         for (int i = 0; i < CHOICE.length; i++) if (CHOICE[i] == Weather.choice()) alerts.set(i);
         String why = Weather.why();
-        if (had && (lost || old || Weather.trouble()) && Weather.freshAt() > 0) head.line((lost ? "Waiting for the GPS. " : !old ? "The weather service does not answer. " : Today.known() ? "No internet. " : "The radio's clock is wrong. ") + "This is from " + RadarView.day(Weather.freshAt())
+        if (had && (lost || old || Weather.trouble() || Weather.old()) && Weather.freshAt() > 0) head.line((lost ? Weather.noGps() + " " : !old && !Weather.trouble() ? "" : !old ? "The weather service does not answer. " : Today.known() ? "No internet. " : "The radio's clock is wrong. ") + "This is from " + RadarView.day(Weather.freshAt())
                 + RadarView.clock(Weather.freshAt()) + ".", AMBER);
         else head.line(had || why.isEmpty() ? "Where the car is now" : "");
         left.invalidate();
@@ -269,7 +277,9 @@ final class WeatherPage implements Weather.Listener {
             v.invalidate();
         }
         time.invalidate();
-        wideHead.say(far.when(), 984f);
+        // the time of each picture stands beside the button; here only that it doesn't get any newer
+        wideHead.say(Weather.oldRadar() ? far.when() : "", 984f);
+        fillKeys();
         if (a.cur == details) fillDetails();
     }
 
@@ -277,6 +287,70 @@ final class WeatherPage implements Weather.Listener {
 
     private Parts.Head wideHead;
     private RadarView far;
+
+    private Key plus, minus, play;
+    private View time2;
+
+    /** A round button on the map, in the look of the launcher's other round ones, on dark so that no rain takes its sign away. 92 for the finger: it is used while driving. */
+    private static final class Key extends View {
+        static final float SIZE = 92f, ROUND = 32f;
+        static final int PLUS = 0, MINUS = 1, PAUSE = 2, PLAY = 3;
+        private int sign;
+        private final Paint ground = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x4dffffff), line = Ui.stroke(3f, Ui.TEXT), solid = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path tri = new android.graphics.Path();
+
+        Key(android.content.Context c, int sign, final Runnable does) {
+            super(c);
+            this.sign = sign;
+            ground.setColor(0xe60b1014);
+            solid.setColor(Ui.TEXT);
+            line.setStrokeCap(Paint.Cap.ROUND);
+            tri.moveTo(-8f, -13f);
+            tri.lineTo(14f, 0f);
+            tri.lineTo(-8f, 13f);
+            tri.close();
+            setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    does.run();
+                }
+            });
+        }
+
+        void set(int sign, boolean can) {
+            if (sign == this.sign && can == isEnabled()) return;
+            this.sign = sign;
+            setEnabled(can);
+            invalidate();
+        }
+
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            c.scale(Ui.s, Ui.s);
+            c.translate(SIZE / 2f, SIZE / 2f);
+            c.drawCircle(0f, 0f, ROUND, ground);
+            fill.setColor(isPressed() ? 0x33ffffff : 0x14ffffff);
+            c.drawCircle(0f, 0f, ROUND, fill);
+            c.drawCircle(0f, 0f, ROUND - 0.5f, edge);
+            // no further step, or nothing to run through: it is still there, and pale
+            line.setAlpha(isEnabled() ? 255 : 70);
+            solid.setAlpha(isEnabled() ? 255 : 70);
+            if (sign == PLAY) c.drawPath(tri, solid);
+            else if (sign == PAUSE) {
+                c.drawLine(-7f, -11f, -7f, 11f, line);
+                c.drawLine(7f, -11f, 7f, 11f, line);
+            } else {
+                c.drawLine(-12f, 0f, 12f, 0f, line);
+                if (sign == PLUS) c.drawLine(0f, -12f, 0f, 12f, line);
+            }
+        }
+    }
 
     private void buildWide() {
         far = new RadarView(a, 944f, 416f);
@@ -287,7 +361,72 @@ final class WeatherPage implements Weather.Listener {
             }
         });
         add(wide, far, 40f, 96f, 944f, 416f);
+        // a finger that just misses a button does not close the map
+        View strip = new View(a);
+        strip.setClickable(true);
+        add(wide, strip, 868f, 96f, 116f, 416f);
+        plus = new Key(a, Key.PLUS, new Runnable() {
+            @Override
+            public void run() {
+                zoom(1);
+            }
+        });
+        add(wide, plus, 884f, 104f, Key.SIZE, Key.SIZE);
+        minus = new Key(a, Key.MINUS, new Runnable() {
+            @Override
+            public void run() {
+                zoom(-1);
+            }
+        });
+        add(wide, minus, 884f, 196f, Key.SIZE, Key.SIZE);
+        time2 = new View(a) {
+            private final Paint t = Ui.paint(26f, 300, 106, Ui.WHITE, Paint.Align.RIGHT), band = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.RectF r = new android.graphics.RectF();
+
+            @Override
+            protected void onDraw(Canvas c) {
+                String s = RadarView.at();
+                if (s.isEmpty()) return;
+                c.scale(Ui.s, Ui.s);
+                float w = getWidth() / Ui.s, is = t.measureText(s);
+                band.setColor(RadarView.BAND);
+                r.set(w - is - 28f, 0f, w, 44f);
+                c.drawRoundRect(r, 10f, 10f, band);
+                c.drawText(s, w - 14f, 31f, t);
+            }
+        };
+        add(wide, time2, 684f, 436f, 200f, 44f);
+        play = new Key(a, Key.PAUSE, new Runnable() {
+            @Override
+            public void run() {
+                far.pause(!far.paused());
+                fillKeys();
+            }
+        });
+        add(wide, play, 884f, 412f, Key.SIZE, Key.SIZE);
+        far.turned = new Runnable() {
+            @Override
+            public void run() {
+                time2.invalidate();
+            }
+        };
         wideHead = head(wide, "Weather");
+    }
+
+    private void zoom(int by) {
+        int to = Weather.zoom() + by;
+        if (to < 0 || to >= RainMap.STEPS) return;
+        Weather.zoom(to);
+        fillKeys();
+    }
+
+    private void fillKeys() {
+        boolean map = Weather.noRadar().isEmpty() || RadarView.shows();
+        for (View v : new View[]{plus, minus, play, time2}) v.setVisibility(map ? View.VISIBLE : View.INVISIBLE);
+        plus.set(Key.PLUS, Weather.zoom() < RainMap.STEPS - 1);
+        minus.set(Key.MINUS, Weather.zoom() > 0);
+        play.set(far.paused() ? Key.PLAY : Key.PAUSE, far.plays());
+        time2.invalidate();
     }
 
     // ---------- one warning ----------
@@ -347,7 +486,7 @@ final class WeatherPage implements Weather.Listener {
                 boolean shape = one.shape != null && !over;
                 c.drawText(shape ? "The " + (one.serious() ? "red" : "yellow") + " outline on the map." : Parts.fit(one.area, text, 484f), 40f, 410f, text);
                 double lat = Weather.lat(), lng = Weather.lng();
-                if (Double.isNaN(lat) || over || Weather.lost()) return;
+                if (Double.isNaN(lat) || over || Weather.lost() || one.shape == null && !Weather.asked()) return;
                 // the place is rounded to a kilometer: closer than that nobody can say on which side of the line it is
                 double mi = one.away(lat, lng);
                 c.drawText(mi == 0 ? "You are inside it." : mi < 1.5 ? "You are at its edge." : "You are " + ServiceLog.distance(mi).replace(" mi", " miles") + " from it.", 40f, 440f, here);
@@ -434,6 +573,7 @@ final class WeatherPage implements Weather.Listener {
         }
         Warn.weatherLeft(there);
         a.alertLook();
+        a.stormNote();
         if (inFront && has(a.cur)) fill();
     }
 

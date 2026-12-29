@@ -37,9 +37,26 @@ final class GaugeScale {
 
     /** 0 normal, 1 yellow, 2 red. The oil pressure of an engine that stands has no color. */
     static int level(GaugeValue v, Limits.Range own, double x, double rpm) {
+        return Limits.settles(v.limits) ? 0 : was(v, own, x, rpm);
+    }
+
+    /** The same for a reading of before, with the engine speed it had then. */
+    private static int was(GaugeValue v, Limits.Range own, double x, double rpm) {
         if (Double.isNaN(x) || !v.scale() || v.limits.equals(Limits.OIL) && !(rpm >= 400)) return 0;
         Limits.Range r = range(v, own, rpm);
         return r == null ? 0 : r.level(x);
+    }
+
+    /** The lowest one since the start. The oil pressure: as bad as it ever was at its moment, not as it would be with the engine speed of now. */
+    static int lowest(GaugeValue v, Limits.Range own, GaugePast p) {
+        int l = was(v, own, p.lowest, p.lowestRpm);
+        if (!v.id.equals(GaugeValue.OIL)) return l;
+        Limits.Range r = range(v, own, p.tightRpm);
+        return r == null || Float.isNaN(p.tight) ? l : Math.max(l, p.tight < r.redLow ? 2 : p.tight < r.yellowLow ? 1 : 0);
+    }
+
+    static int highest(GaugeValue v, Limits.Range own, GaugePast p) {
+        return was(v, own, p.highest, p.highestRpm);
     }
 
     /**

@@ -112,7 +112,8 @@ final class CarControlsPage {
                 look();
             }
         });
-        column.addView(p, Ui.in(x, y, 132f, 64f));
+        p.at(x, y, 132f, 64f);
+        column.addView(Ui.in(p));
         pill[what] = p;
     }
 

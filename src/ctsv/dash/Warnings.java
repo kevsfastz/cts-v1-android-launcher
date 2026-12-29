@@ -53,4 +53,9 @@ final class Warnings {
     }
 
     static final int AIR_BAG_LAMP = 0x94, ABS_LAMP = 0x95;
+
+    /** what is over in a moment, or is asked for: the traction mode, the headlamps, "engaged", "ready" and the battery saver */
+    static boolean passes(int id) {
+        return id == TRACTION_OFF || id == COMPETITIVE || id == STABILITY_OFF || id == HEADLAMPS || id == STABILITY_ENGAGED || id == 0xD4 || id == 0xB3;
+    }
 }

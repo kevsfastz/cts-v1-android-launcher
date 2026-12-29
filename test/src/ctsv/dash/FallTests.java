@@ -778,6 +778,16 @@ final class FallTests {
         }
         check("three in a row are three in a row", crashed.loop());
 
+        // the home screen never came, because the launcher stood still while it was built: that is told, seen or not
+        Runs stuck = new Runs();
+        stuck.begin(null, -1, new Runs.Now(T, 20000, "5", v3, 100));
+        stuck.hung = true;
+        Runs next = again(stuck);
+        e = next.begin(stuck.note(T, 26000), -1, new Runs.Now(T + 9000, 29000, "5", v3, 101));
+        next.looked();
+        same("one that stood still is no quiet end", "the radio closed it after the page had stopped answering, in its first minute / In the last 7 days: closed by the radio 1 time, by a crash 0 times, started 2 times",
+                e.words() + " / " + again(next).counts(T + 9000));
+
         // he had it in front: then the radio did close it
         Runs seen = new Runs();
         seen.begin(null, -1, new Runs.Now(T, 20000, "5", v3, 100));

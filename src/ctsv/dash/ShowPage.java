@@ -138,9 +138,18 @@ final class ShowPage {
         if (!demo) Sender.showEnd(why);
         car.set(0);
         over = why;
+        Said.keep(toldLong);
         Journal.note("light show: off" + (why.isEmpty() ? "" : ", " + why));
         fill();
     }
+
+    private final Runnable toldLong = new Runnable() {
+        @Override
+        public void run() {
+            over = "";
+            if (a.cur == page) fill();
+        }
+    };
 
     private final Runnable look = new Runnable() {
         @Override

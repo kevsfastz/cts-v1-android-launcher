@@ -50,12 +50,12 @@ final class Parts {
     // ---------- the top of a page ----------
 
     /** The title of a page that was opened from another one, the line under it, and what there is to say on the right. */
-    static final class Head extends View {
+    static final class Head extends View implements Spots.Has {
         private final Runnable back;
         private String title, line = "", say = "";
         /** 0 = none: a dot in front of the line, which is white then */
         private int dot;
-        private float sayTo = 984f;
+        private float sayTo = 984f, low = 76f;
         private boolean down;
         private final Paint tp = Ui.paint(24f, 250, 118, 0xfff2f3f4, Paint.Align.LEFT), lp = Ui.paint(21f, 300, 106, 0xffc9d0d8, Paint.Align.LEFT),
                 sp = Ui.paint(21f, 300, 106, 0xffc9d0d8, Paint.Align.RIGHT), way = Ui.stroke(2f, 0xfff2f3f4), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -65,6 +65,11 @@ final class Parts {
             this.title = title;
             this.back = back;
             way.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        /** The way back is used while driving: 92 for the finger. */
+        void tall() {
+            low = 92f;
         }
 
         void title(String s) {
@@ -115,8 +120,14 @@ final class Parts {
             c.drawText(line, dot != 0 ? 66f : 40f, 85.8f, lp);
         }
 
+        @Override
+        public void spots(Spots to) {
+            float w = 66f + tp.measureText(title);
+            to.add("back", 42f, 28f, w - 42f, 24f, 0f, 0f, w + 24f, 76f);
+        }
+
         private boolean on(MotionEvent e) {
-            return e.getY() < 76f * Ui.s && e.getX() < (66f + tp.measureText(title) + 24f) * Ui.s;
+            return e.getY() < low * Ui.s && e.getX() < (66f + tp.measureText(title) + 24f) * Ui.s;
         }
 
         @Override
@@ -144,8 +155,8 @@ final class Parts {
 
     // ---------- buttons ----------
 
-    /** A button that takes a second tap: it says so, and the time for it runs out under it. The view is 8 higher than the button. */
-    static final class Sure extends View {
+    /** A button that takes a second tap: it says so, and the time for it runs out under it. */
+    static final class Sure extends View implements Spots.Has {
         interface Host {
             /** the first tap: what the second one does belongs into the message line; false = the second one came, or the time is over */
             void asks(boolean on);
@@ -158,6 +169,8 @@ final class Parts {
         private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x33ffffff), tp, tpOn;
         private final RectF r = new RectF();
         private long until;
+        /** above it, and under it with the 8 for the time, the finger finds it too */
+        private float above, below = 8f;
 
         Sure(Context c, String text, float size, Host host) {
             super(c);
@@ -172,6 +185,20 @@ final class Parts {
                     tapped();
                 }
             });
+        }
+
+        /** Drawn there, and as high for the finger as it needs. */
+        FrameLayout.LayoutParams at(float x, float y, float w, float h) {
+            float[] f = Spots.finger(x, y, w, h);
+            above = y - f[1];
+            below = Math.max(8f, f[1] + f[3] - y - h);
+            return Ui.at(x, y - above, w, above + h + below);
+        }
+
+        @Override
+        public void spots(Spots to) {
+            float w = getWidth() / Ui.s, h = getHeight() / Ui.s;
+            to.add(text, 0f, above, w, h - above - below, 0f, 0f, w, h);
         }
 
         private void tapped() {
@@ -216,7 +243,8 @@ final class Parts {
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
             boolean on = until != 0;
-            float w = getWidth() / Ui.s, h = getHeight() / Ui.s - 8f;
+            float w = getWidth() / Ui.s, h = getHeight() / Ui.s - above - below;
+            c.translate(0f, above);
             r.set(0.5f, 0.5f, w - 0.5f, h - 0.5f);
             bg.setColor(on ? Ui.alpha(Theme.cur.glow, 0.28f) : isPressed() ? 0x24ffffff : 0x0dffffff);
             edge.setColor(on ? Theme.cur.acc : 0x33ffffff);
@@ -232,7 +260,9 @@ final class Parts {
     }
 
     /** Plus or minus in a circle. Held, it goes on five times a second. */
-    static final class Round extends View {
+    static final class Round extends View implements Spots.Has {
+        /** as large as it is drawn; the view around it is what takes the finger */
+        private static final float ACROSS = 64f;
         private final boolean plus;
         private final Runnable step;
         private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x33ffffff), sign = Ui.stroke(2.5f, 0xffe9ebed);
@@ -256,12 +286,18 @@ final class Parts {
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
-            float m = getWidth() / Ui.s / 2f, l = m * 0.34f;
+            float m = getWidth() / Ui.s / 2f, round = ACROSS / 2f - 0.5f, l = ACROSS / 2f * 0.34f;
             bg.setColor(down ? 0x24ffffff : 0x0dffffff);
-            c.drawCircle(m, m, m - 0.5f, bg);
-            c.drawCircle(m, m, m - 0.5f, edge);
+            c.drawCircle(m, m, round, bg);
+            c.drawCircle(m, m, round, edge);
             c.drawLine(m - l, m, m + l, m, sign);
             if (plus) c.drawLine(m, m - l, m, m + l, sign);
+        }
+
+        @Override
+        public void spots(Spots to) {
+            float all = getWidth() / Ui.s, in = (all - ACROSS) / 2f;
+            if (isEnabled()) to.add(plus ? "plus" : "minus", in, in, ACROSS, ACROSS, 0f, 0f, all, all);
         }
 
         @Override
@@ -290,7 +326,7 @@ final class Parts {
     // ---------- a long list ----------
 
     /** Rows under the finger. At its lower end it fades out, and a bar on the right says where one is. The view is as wide as the page. */
-    abstract static class Roll extends View {
+    abstract static class Roll extends View implements Spots.Has {
         private static final float FADE = 28f;
         final float row;
         private final OverScroller s;
@@ -362,6 +398,19 @@ final class Parts {
             if (!s.computeScrollOffset()) return;
             y = s.getCurrY() / 10f;
             postInvalidateOnAnimation();
+        }
+
+        /** Which of them can be tapped: all, if nobody says something else. */
+        boolean taps(int i) {
+            return true;
+        }
+
+        @Override
+        public void spots(Spots to) {
+            for (int i = 0; i < count(); i++) {
+                float at = i * row - y;
+                if (taps(i) && at > -0.5f && at + row < high() + 0.5f) to.add("row " + i, 40f, at, 944f, row, 30f, at, 964f, row);
+            }
         }
 
         private int at(MotionEvent e) {
@@ -446,17 +495,20 @@ final class Parts {
             this.field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_VARIATION_PERSON_NAME | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             this.field.setTypeface(Ui.face(300, 106));
             this.field.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size + 1f) * Ui.s);
-            this.field.setPadding(Ui.px(16f), 0, Ui.px(h + 2f), 0);
-            on.addView(this.field, Ui.at(x + w - field, y, field, h));
+            // the words end where the cross takes the finger: a tap to correct the last of them would empty it all
+            this.field.setPadding(Ui.px(16f), 0, Ui.px(Spots.FINGER), 0);
+            on.addView(this.field, this.field.at(x + w - field, y, field, h));
+            final float high = h;
             final View cross = new View(c) {
                 private final Paint line = Ui.stroke(1.8f, 0xffc9d0d8);
 
                 @Override
                 protected void onDraw(Canvas canvas) {
                     canvas.scale(Ui.s, Ui.s);
-                    float m = getWidth() / Ui.s / 2f, r = 6.5f;
-                    canvas.drawLine(m - r, m - r, m + r, m + r, line);
-                    canvas.drawLine(m - r, m + r, m + r, m - r, line);
+                    // at the end of the box, and around it is what takes the finger
+                    float m = getWidth() / Ui.s - high / 2f, n = getHeight() / Ui.s / 2f, r = 6.5f;
+                    canvas.drawLine(m - r, n - r, m + r, n + r, line);
+                    canvas.drawLine(m - r, n + r, m + r, n - r, line);
                 }
             };
             cross.setContentDescription("Empty the name");
@@ -467,7 +519,7 @@ final class Parts {
                     keep();
                 }
             });
-            on.addView(cross, Ui.at(x + w - h, y, h, h));
+            on.addView(cross, Ui.at(x + w - Spots.FINGER, y - (Spots.FINGER - h) / 2f, Spots.FINGER, Spots.FINGER));
             this.field.onChange = new Runnable() {
                 @Override
                 public void run() {
@@ -527,7 +579,7 @@ final class Parts {
             page.setFocusableInTouchMode(true);
             page.setDefaultFocusHighlightEnabled(false);
             setHint(hint);
-            setHintTextColor(0xff7d858e);
+            setHintTextColor(0xff9da0a4);
             setTextColor(0xffffffff);
             setTextSize(TypedValue.COMPLEX_UNIT_PX, 22f * Ui.s);
             setTypeface(Ui.face(300, 106));
@@ -563,6 +615,15 @@ final class Parts {
         }
 
         private boolean plain;
+        /** so much over and under the box takes the finger too */
+        private float around;
+
+        /** The box stands there. */
+        FrameLayout.LayoutParams at(float x, float y, float w, float h) {
+            around = Math.max(0f, (Spots.FINGER - h) / 2f);
+            box(isFocused());
+            return Ui.at(x, y - around, w, h + 2f * around);
+        }
 
         /** Without a box: the number stands in the page like any other, and can be tapped. */
         void plain() {
@@ -575,7 +636,13 @@ final class Parts {
             GradientDrawable d = new GradientDrawable();
             d.setColor(used ? 0x17ffffff : 0x0fffffff);
             d.setStroke(Math.max(1, Ui.px(used ? 1.6f : 1f)), used ? Theme.cur.acc : 0x4dffffff);
-            setBackground(d);
+            setBackground(new android.graphics.drawable.InsetDrawable(d, 0, Ui.px(around), 0, Ui.px(around)) {
+                /** or Android would take the room for the words from it */
+                @Override
+                public boolean getPadding(android.graphics.Rect p) {
+                    return false;
+                }
+            });
         }
 
         @Override

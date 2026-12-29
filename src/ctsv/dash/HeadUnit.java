@@ -35,10 +35,15 @@ final class HeadUnit {
         return false;
     }
 
+    /** looking for it takes longer than asking it, and the page that watches for reverse gear asks up to twenty times a second */
+    private static volatile java.lang.reflect.Method get;
+
     /** One of Android's system properties, "" when it is not set. */
     static String prop(String name) {
         try {
-            return (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, name, "");
+            java.lang.reflect.Method m = get;
+            if (m == null) get = m = Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class);
+            return (String) m.invoke(null, name, "");
         } catch (Throwable t) {
             return "";
         }
@@ -54,9 +59,15 @@ final class HeadUnit {
         return Settings.System.getInt(c.getContentResolver(), REVERSE_SOUND, 0) == 1;
     }
 
-    static void soundInReverse(Context c, boolean on) {
+    /** Why the radio's helper did not do something: this very radio can, another one may have no helper at all. */
+    static String helpNot(Context c) {
+        return RadioKind.same(c) ? "Did not work. Try again." : Same.NOT_ALLOWED;
+    }
+
+    /** done hears null when the radio did not take it. Not on the main thread. */
+    static void soundInReverse(Context c, boolean on, RootJob.Done done) {
         RootJob.run(c, "reverse", "settings put system " + REVERSE_SOUND + " " + (on ? 1 : 0) + "\necho \"reverse $(settings get system "
-                + REVERSE_SOUND + ")\" > $STATE", "reverse " + (on ? 1 : 0), "Settings");
+                + REVERSE_SOUND + ")\" > $STATE", "reverse " + (on ? 1 : 0), "Settings", 4000L, done);
     }
 
     private static final String BACKGROUND_GPS = "location_background_throttle_package_whitelist";

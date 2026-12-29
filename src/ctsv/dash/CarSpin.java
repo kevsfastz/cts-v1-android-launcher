@@ -82,6 +82,8 @@ final class CarSpin extends View {
 
     /** the other sides of the car, still to be read */
     private Runnable rest;
+    /** it is at it, or through */
+    private volatile boolean begun;
 
     private void readAll() {
         final int mine = round;
@@ -91,9 +93,11 @@ final class CarSpin extends View {
                 readFull(0);
             }
         });
+        begun = false;
         rest = new Runnable() {
             @Override
             public void run() {
+                begun = true;
                 for (int k = 1; k <= N / 2; k++) {
                     if (mine != round) return;
                     read(k);
@@ -102,13 +106,13 @@ final class CarSpin extends View {
                 if (!Room.little) loader.post(fill);
             }
         };
-        // the way to Service and Tires goes over this page: nobody turns the car then
-        loader.postDelayed(rest, Room.little ? 1500 : 0);
+        // the way to Service, Tires and Traction goes over this page: nobody turns the car then
+        loader.postDelayed(rest, 1500);
     }
 
     /** He wants to turn it now. */
     private void hurry() {
-        if (rest == null || !Room.little) return;
+        if (rest == null) return;
         loader.removeCallbacks(rest);
         loader.post(rest);
         rest = null;
@@ -346,9 +350,14 @@ final class CarSpin extends View {
         // Android says VISIBLE to every view of the window when the launcher comes back from another app, also to those of a page that is
         // not open: nobody needs 72 pictures then, and the player that was just left may be ended for them
         boolean seen = isShown();
+        // left before they were read: then nobody needs them, and whoever comes back waits as long as the first time
+        if (rest != null && !begun) loader.removeCallbacks(rest);
         if (seen) {
             removeCallbacks(release);
-            if (!released) return;
+            if (!released) {
+                if (rest != null && !begun) loader.postDelayed(rest, 1500);
+                return;
+            }
             released = false;
             Journal.debug("car pictures read");
             readAll();

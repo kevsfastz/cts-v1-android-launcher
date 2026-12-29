@@ -27,7 +27,7 @@ final class PhoneSound {
     void play(String id) {
         File f = PhoneLink.sound(id);
         if (f == null) {
-            waiting.put(id, System.currentTimeMillis());
+            waiting.put(id, android.os.SystemClock.elapsedRealtime());
             PhoneLink.send(new PhoneNotes.JSONObjectB().p("t", "getsnd").p("id", 0).p("snd", id).j);
             return;
         }
@@ -36,7 +36,7 @@ final class PhoneSound {
 
     void arrived(String id) {
         Long t = waiting.remove(id);
-        if (t != null && System.currentTimeMillis() - t < 3000) {
+        if (t != null && android.os.SystemClock.elapsedRealtime() - t < 3000) {
             File f = PhoneLink.sound(id);
             if (f != null) playFile(f);
         }
@@ -48,7 +48,7 @@ final class PhoneSound {
         AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         try {
-            if (am != null) {
+            if (am != null && !MusicGuard.stopsOthers(c)) {
                 focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(aa).build();
                 am.requestAudioFocus(focus);
             }

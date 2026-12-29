@@ -360,6 +360,8 @@ final class JobTests {
         r.run(320000, true);
         check(w + "nothing is on in the engine: " + (old != null ? old.on : e.on) + owed[0], (old != null ? old.on : e.on).isEmpty() && owed[0] == null);
         check(w + "nor in the body: " + b.m.valves + b.note[0], b.m.valves.isEmpty() && !b.m.fobs && !b.m.learns && b.note[0] == null && !Sender.holding());
+        // only the launcher itself still looks at a door now and then
+        for (int i = 0; i < 50 && Asks.any(); i++) r.run(100, true);
         check(w + "nobody asks", !Asks.any() && !Job.busy() && !Trial.on() && Fans.on() == Fans.OFF);
         // and everything works, after a turn of the key at the latest: three real faults in a drive are enough for the launcher
         key(b, false, 3000);
@@ -405,6 +407,7 @@ final class JobTests {
             this.r = r;
             before = r.device.module;
             r.device.module = this;
+            r.device.answers.remove(Rig.Device.MODE);
             blocks.put("40 80", "FF FF 01 0E 93 00");
             blocks.put("40 82", "FF FF 01 27 93 00");
             blocks.put("40 83", "F0 F0 40 80 80 00");
@@ -1092,7 +1095,7 @@ final class JobTests {
         int bus = count(b.r.device.onBus, JobList.PEDAL_1);
         j = Job.begin(new PedalJob());
         j.choose(0);
-        check(w + "it says nothing: " + j.said, b.until(j, Job.STOPPED, 12000) && j.said.endsWith(Same.NO_ANSWER));
+        check(w + "it says nothing: " + j.said, b.until(j, Job.STOPPED, 12000) && j.said.endsWith(Same.NO_ANSWER_ON));
         same(w + "tried three times", 3, count(b.r.device.onBus, JobList.PEDAL_1) - bus);
         b.over(w);
     }

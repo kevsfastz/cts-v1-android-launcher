@@ -5,9 +5,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.os.SystemClock;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -23,6 +21,8 @@ final class Tech2Watch extends Deck.Screen {
     private Widgets.Pill record;
     private int points;
     private String saved = "";
+    /** the file of the recording that goes on */
+    private String name = "";
 
     Tech2Watch(List<Book.Value> values) {
         this.values = new ArrayList<Book.Value>(values);
@@ -53,6 +53,7 @@ final class Tech2Watch extends Deck.Screen {
             public void run() {
                 if (!on || a.cur != deck.page || tape.on()) return;
                 saved = "";
+                name = Keep.tableName(Today.stamp("yyyy-MM-dd HH.mm.ss"));
                 tape.start(SystemClock.elapsedRealtime());
                 deck.look();
             }
@@ -69,7 +70,6 @@ final class Tech2Watch extends Deck.Screen {
     private void stop() {
         if (!tape.on()) return;
         String length = Tape.clock(tape.length(SystemClock.elapsedRealtime()));
-        String name = new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.US).format(new Date()) + ".csv";
         String no = Keep.table(name, tape.stop());
         saved = no == null ? "Saved " + length + " in Download, Tech 2" : no;
     }
@@ -78,7 +78,10 @@ final class Tech2Watch extends Deck.Screen {
     long look() {
         reads.want(values, EVERY_MS);
         long now = SystemClock.elapsedRealtime();
-        if (tape.take(reads, now)) points++;
+        if (tape.take(reads, now)) {
+            points++;
+            if (tape.keep()) Keep.soFar(name, tape.rows());
+        }
         if (tape.full()) stop();
         note = tape.on() ? "" : saved;
         sub = Car.demoNow() ? "" : reads.why();

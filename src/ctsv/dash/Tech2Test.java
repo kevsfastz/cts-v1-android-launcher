@@ -17,6 +17,7 @@ final class Tech2Test extends Deck.Screen {
     private List<Book.Value> watch = new ArrayList<Book.Value>();
     private Widgets.Pill go;
     private String moves;
+    private Book.Test of;
 
     Tech2Test(Book.Test test) {
         run = new TestRun(test);
@@ -36,19 +37,23 @@ final class Tech2Test extends Deck.Screen {
         go.weight(400);
         Book b = Tech2.book();
         if (b != null) watch = run.watch(b);
+        of = b == null ? null : run.test;
     }
 
     @Override
     long look() {
         run.look();
+        // the car has said its year since: its book has other readings
+        if (of != run.test && Tech2.book() != null) watch = run.watch(Tech2.book());
+        of = run.test;
         int s = run.state();
         moves = s == TestRun.READY || s == TestRun.REFUSED ? run.moves() : null;
         reads.want(watch, EVERY_MS);
         boolean on = s == TestRun.STARTS || s == TestRun.RUNS;
         long rest = on || s == TestRun.ENDS ? 0 : run.rest();
         word(go, on || s == TestRun.ENDS ? "Stop" : rest > 0 ? "Ready again in " + (rest + 999) / 1000 + " s" : run.stays() ? TestRun.SWITCH_OFF : run.asks() ? Care.AGAIN : s == TestRun.REFUSED ? "Try again" : "Start",
-                !on && s != TestRun.ENDS && moves == null && rest == 0);
-        able(go, moves == null && s != TestRun.ENDS && rest == 0);
+                !on && s != TestRun.ENDS && moves == null && rest == 0 && !run.notHere());
+        able(go, moves == null && s != TestRun.ENDS && rest == 0 && !run.notHere());
         note = on ? "" : run.note;
         return run.asks() ? 40L : 100L;
     }
@@ -59,7 +64,7 @@ final class Tech2Test extends Deck.Screen {
         if (run.state() == TestRun.RUNS) b.append(run.left() / 100);
         if (moves != null) b.append(Tech2Job.speed());
         for (Book.Value v : watch) b.append(' ').append(reads.text(v));
-        return b.toString();
+        return b.append(reads.why()).toString();
     }
 
     @Override
@@ -122,22 +127,22 @@ final class Tech2Test extends Deck.Screen {
             Ink.left(c, x, 38f, y, size, 250, 118, Ui.WHITE);
             y += size * 1.23f;
         }
-        String ends = run.test.once ? "Happens once. Nothing to stop." : "It stops by itself after " + TestRun.seconds(run.seconds()) + ".";
+        String ends = run.ends();
         if (careful) {
             care(c);
             under(c, (run.needs() + " " + ends).trim());
-            if (run.untried()) Ink.fit(c, TestRun.UNTRIED, 540f, 484f, 20f, 16f, 300, 100, Ink.QUIET, 444f);
+            if (run.untried()) Ink.fit(c, TestRun.UNTRIED, 540f, 484f, 20f, 18f, 300, 100, Ink.QUIET, 444f);
             return;
         }
         Ink.left(c, ends, 40f, Math.max(310f, y + 4f), 21f, 300, 106, Ink.LINE);
-        if (!run.also.isEmpty()) Ink.fit(c, run.also, 40f, 344f, 21f, 16f, 400, 106, Ui.TEXT, 460f);
-        if (run.untried()) Ink.fit(c, TestRun.UNTRIED, run.also.isEmpty() ? 40f : 540f, run.also.isEmpty() ? 344f : 484f, 20f, 16f, 300, 100, Ink.QUIET, run.also.isEmpty() ? 460f : 444f);
+        if (!run.also.isEmpty()) Ink.fit(c, run.also, 40f, 344f, 21f, 18f, 400, 106, Ui.TEXT, 460f);
+        if (run.untried()) Ink.fit(c, TestRun.UNTRIED, run.also.isEmpty() ? 40f : 540f, run.also.isEmpty() ? 344f : 484f, 20f, 18f, 300, 100, Ink.QUIET, run.also.isEmpty() ? 460f : 444f);
         under(c, run.needs());
     }
 
     /** Under the button, no wider than it: what does not fit in one line that can be read stands in two. */
     private static void under(Canvas c, String s) {
-        float size = Ink.fits(s, 20f, 17f, 300, 100, 420f);
+        float size = Ink.fits(s, 20f, 18f, 300, 100, 420f);
         String[] l = Ink.wide(s, size, 300, 100) <= 420f ? new String[]{s} : Ink.lines(s, 18f, 300, 100, 420f, 2);
         for (int i = 0; i < l.length; i++) Ink.mid(c, l[i], 250f, l.length == 1 ? 484f : 478f + i * 23f, l.length == 1 ? size : 18f, 300, 100, Ink.QUIET);
     }
@@ -162,14 +167,17 @@ final class Tech2Test extends Deck.Screen {
             float y = 156f + i * 64f;
             String t = reads.text(v);
             float at = Ink.reading(c, t, Reads.unit(v, t), 984f, y + 42f, 30f, t.equals(Book.NONE) ? 0xff7f8892 : Ui.WHITE);
-            Ink.fit(c, v.name, 540f, y + 40f, 22f, 16f, 300, 106, Ink.SOFT, at - 16f - 540f);
+            Ink.two(c, v.name, 540f, y + 40f, 22f, 18f, 300, 106, Ink.SOFT, at - 16f - 540f);
             Ink.rule(c, 540f, y + 63f, 444f);
         }
+        // not one of them comes: then it stands there why
+        String[] why = Ink.lines(reads.why(), 20f, 300, 100, 444f, 2);
+        for (int i = 0; i < why.length; i++) Ink.left(c, why[i], 540f, 156f + watch.size() * 64f + 28f + i * 25f, 20f, 300, 100, Ink.LINE);
     }
 
     /** The small mark on what only GM can do anything with. */
     static void forGm(Canvas c, float right, float base) {
-        Ink.caps(c, "FOR GM", right - Ink.capsWide("FOR GM", 13f), base, 13f, 0xff7f8892);
+        Ink.caps(c, "FOR GM", right - Ink.capsWide("FOR GM", 18f), base, 18f, 0xff7f8892);
     }
 
     /** All tests of one computer. Nothing starts here. */

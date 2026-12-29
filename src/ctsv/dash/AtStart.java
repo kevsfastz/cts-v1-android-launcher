@@ -56,7 +56,7 @@ final class AtStart {
     /** all of them */
     static final int BITS = 15;
     private static final long LOOK_MS = 200L, SWEEP_MS = 5000L, SWEEP_WITHIN_MS = 20000L, SETTLE_MS = 2000L, WITHIN_MS = 45000L, SAID_MS = 500L, LISTEN_MS = 1700L,
-            SEEN_MS = 2000L;
+            SEEN_MS = 2000L, HOLD_MS = 5100L, TAPS_MS = 2500L;
 
     private static final Handler h = new Handler(Looper.getMainLooper());
     private static long keyAt = -1, engineAt = -1, sweepAt;
@@ -66,6 +66,37 @@ final class AtStart {
     private static volatile long listenUntil;
     /** how the traction mode of this start went, in words, or "" */
     static String said = "";
+    private static final Runnable toldLong = new Runnable() {
+        @Override
+        public void run() {
+            said = "";
+        }
+    };
+
+    private static void tell(String how) {
+        said = how;
+        toldAt = SystemClock.elapsedRealtime();
+        if (!how.isEmpty()) Said.keep(toldLong);
+    }
+
+    /** The brake computer has said later what it was not heard saying, see Traction.found(). */
+    static void found(String was, String is) {
+        if (said.equals(was)) tell(is);
+    }
+
+    private static long toldAt;
+    /** a sentence about the button on the wheel comes a moment before the car says what that did */
+    private static final long SAME_MS = 3000L;
+
+    /** The owner has picked something else for the start: how the last one went is over. */
+    static void picks() {
+        if (!going) said = "";
+    }
+
+    /** The same when the car goes to another mode later on. */
+    static void mode() {
+        if (SystemClock.elapsedRealtime() - toldAt >= SAME_MS) picks();
+    }
 
     /**
      * The brake computer says its mode twice, one second after the engine has started, and never again by itself. A cable does
@@ -88,6 +119,7 @@ final class AtStart {
         if (position == RUN || position == CRANK) {
             if (keyAt < 0 && (done() & KEYED) == 0) {
                 did(KEYED);
+                said = "";
                 keyAt = SystemClock.elapsedRealtime();
                 look.run();
             }
@@ -167,7 +199,7 @@ final class AtStart {
         if (going) {
             if (Traction.want() >= 0) return true;
             going = false;
-            said = rolls() && !Traction.said.isEmpty() ? droveOff(true) : Traction.said;
+            tell(rolls() && !Traction.said.isEmpty() ? droveOff(true) : Traction.said);
         }
         if (sweeping != null) {
             if (Sender.holding(sweeping)) return true;
@@ -178,6 +210,7 @@ final class AtStart {
         if (needles && ready && !rolls() && (engineAt < 0 || now - engineAt >= SETTLE_MS)) {
             did(SWEPT);
             sweeping = Sender.hold(SWEEP, SWEEP_END, 0, SWEEP_MS, true);
+            if (sweeping != null) sweeping.byItself();
             if (sweeping == null && store != null) store.done(done() & ~SWEPT);
             sweepAt = now;
             return true;
@@ -187,12 +220,13 @@ final class AtStart {
         if (rolls()) {
             // nothing changes under somebody who drives
             did(SET);
-            said = droveOff(false);
+            tell(droveOff(false));
             return needles;
         }
         if (now - engineAt >= WITHIN_MS) {
             // too late to change something under a driver who does not expect it any more
-            leave(CarLink.tractionSaidAt() < engineAt - SAID_MS ? "the car did not say its traction mode" : "it was not possible in time");
+            leave(CarLink.tractionSaidAt() < engineAt - SAID_MS ? "the car did not say its traction mode"
+                    : host != null && !host.free() ? "the launcher was not in front" : "it was not possible in time");
             return needles;
         }
         // what it said before the engine ran is over
@@ -203,6 +237,8 @@ final class AtStart {
         }
         // nobody has heard yet that it stands: that is not known then, and not taken for granted
         if (!ready || Traction.want() >= 0 || CarLink.stands() <= 0) return true;
+        // the button is not held while the air bag lamp goes out: before that, when it is through by then, or after it
+        if (Sender.lampSoon(now, mode == Car.STABILITY_OFF ? HOLD_MS : TAPS_MS)) return true;
         did(SET);
         going = true;
         Traction.atStart(mode);
@@ -221,7 +257,7 @@ final class AtStart {
 
     private static void leave(String why) {
         did(SET);
-        said = "Left alone: " + why + ".";
+        tell("Left alone: " + why + ".");
         Journal.note("at start: traction " + said);
     }
 }

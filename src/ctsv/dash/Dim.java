@@ -115,6 +115,11 @@ final class Dim {
         }
     };
 
+    /** Without this right the slider changes nothing. */
+    static boolean can(Context c) {
+        return Settings.System.canWrite(c);
+    }
+
     private static void apply(String why) {
         if (app == null || !NIGHT.known()) return;
         if (!Settings.System.canWrite(app)) {

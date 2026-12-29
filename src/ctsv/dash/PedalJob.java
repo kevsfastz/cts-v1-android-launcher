@@ -152,7 +152,7 @@ final class PedalJob extends Job {
             @Override
             void no(String why) {
                 Sender.giveBack(JobList.BRAKE_BACK);
-                over("The brake computer did not take the second step. " + why + (why.equals(Same.NO_ANSWER) ? "" : " Begin again."));
+                over("The brake computer did not take the second step. " + why + (Same.isNoAnswer(why) ? "" : " Begin again."));
             }
         });
     }

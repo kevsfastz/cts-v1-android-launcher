@@ -19,8 +19,8 @@ B0042	Driver Frontal Deployment Loop Stage 2 Resistance Low	Driver airbag, stage
 B0043	Driver Frontal Deployment Loop Stage 2 Voltage Out of Range	Driver airbag, stage 2	Its wires are shorted to ground or to voltage.
 B0044	Driver Frontal Deployment Loop Stage 2 Open	Driver airbag, stage 2	Its circuit is open, or the resistance in it is too high.
 B0045	Left Front Side Deployment Loop Voltage Out of Range	Left front side airbag	Its wires are shorted to ground or to voltage.
-B0051	Deployment Commanded	The airbags were fired	The airbag computer has seen a crash that was hard enough to fire them.
-B0053	Deployment Commanded With Loop DTCs Present	The airbags were fired	The airbag computer has seen a crash that was hard enough to fire them, and there were other airbag codes at that time.
+B0051	Deployment Commanded	Airbags deployed	The airbag computer has seen a crash that was hard enough to fire them.
+B0053	Deployment Commanded With Loop DTCs Present	Airbags deployed	The airbag computer has seen a crash that was hard enough to fire them, and there were other airbag codes at that time.
 B0057	Right Front Pretensioner Deployment Loop Resistance Low	Right front seat belt tensioner	The resistance in its circuit is too low.
 B0058	Right Front Pretensioner Deployment Loop Open	Right front seat belt tensioner	Its circuit is open, or the resistance in it is too high.
 B0059	Right Front Pretensioner Deployment Loop Voltage Out of Range	Right front seat belt tensioner	Its wires are shorted to ground or to voltage.
@@ -58,7 +58,7 @@ B0419	Temperature Control 2 Circuit Range	Temperature door motor of the heater a
 B0424	Temperature Control 2 Feedback Circuit	Temperature door motor of the heater and A/C	The climate control gets a wrong position signal from it.
 B0665	Service Antilock Brake System (ABS) Indicator Circuit	Wire of the ABS light	The voltage on the wire between the brake computer and the ABS light does not fit what the light should do.
 B0996	Vehicle Electronic Control Unit (ECU) VIN Check Error	Theft system	It checks the VIN again after the battery was disconnected.
-B1000	Electronic Control Unit (ECU) Performance	This computer itself	It has found a fault inside itself.
+B1000	Electronic Control Unit (ECU) Performance	Internal computer fault	The computer has found a fault inside itself.
 B1001	Option Configuration Error	Setup of a computer	The ID that a computer keeps does not match the car. A new OnStar module also sets it until it has been set up.
 B1004	Keep Alive Memory (KAM) Reset	Memory of this computer was reset	GM: this is normal after the battery was disconnected.
 B1007	EEPROM Write Error	Memory of this computer	It wrote something down, and three times it read back something else.
@@ -253,7 +253,7 @@ P0057	HO2S Heater Control Circuit Low Voltage Bank 2 Sensor 2	Oxygen sensor, ban
 P0058	HO2S Heater Control Circuit High Voltage Bank 2 Sensor 2	Oxygen sensor, bank 2, sensor 2	It has a heater so that it works soon after the start. The voltage on the heater wire is too high.
 P0059	HO2S Internal Heater Resistance Bank 2 Sensor 1	Oxygen sensor, passenger side, before the converter	It has a heater so that it works soon after the start. The resistance of the heater is wrong.
 P0060	HO2S Heater Resistance Bank 2 Sensor 2	Oxygen sensor, passenger side, after the converter	It has a heater so that it works soon after the start. The resistance of the heater is wrong.
-P0068	Throttle Body Airflow Performance	Throttle and air	The throttle position does not match the air the engine takes in. The engine can go into reduced power.
+P0068	Throttle Body Airflow Performance	Throttle body air flow	The throttle position does not match the air the engine takes in. The engine can go into reduced power.
 P0101	Mass Air Flow (MAF) Sensor Performance	Air flow sensor (MAF)	It measures the air going into the engine. It does not match what the other sensors say.
 P0102	Mass Air Flow (MAF) Sensor Circuit Low Frequency	Air flow sensor (MAF)	It measures the air going into the engine. Its signal is too low.
 P0103	Mass Air Flow (MAF) Sensor Circuit High Frequency	Air flow sensor (MAF)	It measures the air going into the engine. Its signal is too high.
@@ -336,7 +336,7 @@ P0305	Cylinder 5 Misfire Detected	Misfire, cylinder 5	This cylinder does not bur
 P0306	Cylinder 6 Misfire Detected	Misfire, cylinder 6	This cylinder does not burn right.
 P0307	Cylinder 7 Misfire Detected	Misfire, cylinder 7	This cylinder does not burn right.
 P0308	Cylinder 8 Misfire Detected	Misfire, cylinder 8	This cylinder does not burn right.
-P0315	Crankshaft Position (CKP) System Variation Not Learned	Crankshaft learn	The engine computer has not learned the small differences of the crankshaft sensor. It needs that to find misfires.
+P0315	Crankshaft Position (CKP) System Variation Not Learned	Crank relearn	The engine computer has not learned the small differences of the crankshaft sensor. It needs that to find misfires.
 P0318	Rough Road Sensor Circuit	Rough road sensor	Its wires have a fault.
 P0324	Knock Sensor (KS) Module Performance	Knock sensors	They listen for engine knock. The part of the engine computer that reads them has a fault.
 P0325	Knock Sensor (KS) Circuit Bank 1	Knock sensor, driver side	It listens for engine knock. Its wires are open, or shorted together.
@@ -372,26 +372,26 @@ P0392	Exhaust Camshaft Position (CMP) Sensor Circuit Low Voltage Bank 2	Exhaust 
 P0393	Exhaust Camshaft Position (CMP) Sensor Circuit High Voltage Bank 2	Exhaust camshaft sensor, bank 2	It tells the engine computer where the camshaft is. Its signal is too high.
 P0420	Catalyst System Low Efficiency Bank 1	Catalytic converter, driver side	It cleans the exhaust. It no longer does that well enough.
 P0430	Catalyst System Low Efficiency Bank 2	Catalytic converter, passenger side	It cleans the exhaust. It no longer does that well enough.
-P0442	Evaporative Emission (EVAP) System Small Leak Detected	Small fuel vapor leak	The fuel vapor system keeps gas fumes from getting out. It has a small leak. Check the gas cap first.
-P0443	Evaporative Emission (EVAP) Purge Solenoid Control Circuit	Fuel vapor purge valve	It lets fuel vapor into the engine. Its wire has a fault.
-P0446	Evaporative Emission (EVAP) Vent System Performance	Fuel vapor vent	The vent path is blocked or restricted.
-P0449	Evaporative Emission (EVAP) Vent Solenoid Control Circuit	Fuel vapor vent valve	It opens the fuel vapor system to the outside air. Its wire has a fault.
+P0442	Evaporative Emission (EVAP) System Small Leak Detected	Small EVAP leak	The fuel vapor system keeps gas fumes from getting out. It has a small leak. Check the gas cap first.
+P0443	Evaporative Emission (EVAP) Purge Solenoid Control Circuit	EVAP purge valve	It lets fuel vapor into the engine. Its wire has a fault.
+P0446	Evaporative Emission (EVAP) Vent System Performance	EVAP vent	The vent path is blocked or restricted.
+P0449	Evaporative Emission (EVAP) Vent Solenoid Control Circuit	EVAP vent valve	It opens the fuel vapor system to the outside air. Its wire has a fault.
 P0451	Fuel Tank Pressure (FTP) Sensor Performance	Fuel tank pressure sensor	It measures the pressure in the fuel vapor system. It does not come back to zero as it should.
 P0452	Fuel Tank Pressure (FTP) Sensor Circuit Low Voltage	Fuel tank pressure sensor	It measures the pressure in the fuel vapor system. Its signal is too low.
 P0453	Fuel Tank Pressure (FTP) Sensor Circuit High Voltage	Fuel tank pressure sensor	It measures the pressure in the fuel vapor system. Its signal is too high.
 P0454	Fuel Tank Pressure (FTP) Sensor Circuit Intermittent	Fuel tank pressure sensor	It measures the pressure in the fuel vapor system. Its signal jumped during the leak test.
-P0455	Evaporative Emission (EVAP) System Large Leak Detected	Large fuel vapor leak	The fuel vapor system keeps gas fumes from getting out. It has a large leak, or it holds no vacuum. Check the gas cap first.
-P0458	Evaporative Emission (EVAP) Purge Solenoid Control Circuit Low Voltage	Fuel vapor purge valve	It lets fuel vapor into the engine. The voltage on its wire is too low.
-P0459	Evaporative Emission (EVAP) Purge Solenoid Control Circuit High Voltage	Fuel vapor purge valve	It lets fuel vapor into the engine. The voltage on its wire is too high.
+P0455	Evaporative Emission (EVAP) System Large Leak Detected	Large EVAP leak	The fuel vapor system keeps gas fumes from getting out. It has a large leak, or it holds no vacuum. Check the gas cap first.
+P0458	Evaporative Emission (EVAP) Purge Solenoid Control Circuit Low Voltage	EVAP purge valve	It lets fuel vapor into the engine. The voltage on its wire is too low.
+P0459	Evaporative Emission (EVAP) Purge Solenoid Control Circuit High Voltage	EVAP purge valve	It lets fuel vapor into the engine. The voltage on its wire is too high.
 P0461	Fuel Level Sensor Performance	Fuel level sensor	It tells how much gas is in the tank. Its reading does not change as it should.
 P0462	Fuel Level Sensor Circuit Low Voltage	Fuel level sensor	It tells how much gas is in the tank. Its signal is too low.
 P0463	Fuel Level Sensor Circuit High Voltage	Fuel level sensor	It tells how much gas is in the tank. Its signal is too high.
 P0464	Fuel Level Sensor Circuit Intermittent	Fuel level sensor	It tells how much gas is in the tank. Its reading changed while the engine was off.
 P0480	Cooling Fan Relay 1 Control Circuit	Cooling fan relay, low speed	Its control wire is open.
 P0481	Cooling Fan Relay 2 Control Circuit	Cooling fan relay, high speed	Its control wire is open.
-P0496	Evaporative Emission (EVAP) System Flow During Non-Purge	Fuel vapor flow	The engine pulls on the fuel vapor system while the purge valve should be closed.
-P0498	Evaporative Emission (EVAP) Vent Solenoid Control Circuit Low Voltage	Fuel vapor vent valve	It opens the fuel vapor system to the outside air. The voltage on its wire is too low.
-P0499	Evaporative Emission (EVAP) Vent Solenoid Control Circuit High Voltage	Fuel vapor vent valve	It opens the fuel vapor system to the outside air. The voltage on its wire is too high.
+P0496	Evaporative Emission (EVAP) System Flow During Non-Purge	EVAP flow	The engine pulls on the fuel vapor system while the purge valve should be closed.
+P0498	Evaporative Emission (EVAP) Vent Solenoid Control Circuit Low Voltage	EVAP vent valve	It opens the fuel vapor system to the outside air. The voltage on its wire is too low.
+P0499	Evaporative Emission (EVAP) Vent Solenoid Control Circuit High Voltage	EVAP vent valve	It opens the fuel vapor system to the outside air. The voltage on its wire is too high.
 P0500	Vehicle Speed Sensor (VSS) Circuit	Vehicle speed sensor	It sits on the transmission and tells how fast the car goes. Its wires have a fault.
 P0502	Vehicle Speed Sensor (VSS) Circuit Low Voltage	Vehicle speed sensor	It sits on the transmission and tells how fast the car goes. The engine computer saw no speed.
 P0503	Vehicle Speed Sensor (VSS) Circuit Intermittent	Vehicle speed sensor	It sits on the transmission and tells how fast the car goes. Its signal comes and goes.
@@ -492,7 +492,7 @@ P1011	Intake Camshaft Position (CMP) Actuator Park Position Bank 1	Camshaft adju
 P1012	Exhaust Camshaft Position (CMP) Actuator Park Position Bank 1	Camshaft adjuster, exhaust, bank 1	The camshaft did not go back to its rest position.
 P1013	Intake Camshaft Position (CMP) Actuator Park Position Bank 2	Camshaft adjuster, intake, bank 2	The camshaft did not go back to its rest position.
 P1014	Exhaust Camshaft Position (CMP) Actuator Park Position Bank 2	Camshaft adjuster, exhaust, bank 2	The camshaft did not go back to its rest position.
-P1101	Intake Air Flow System Performance	Air into the engine	The measured air does not match what the other sensors say.
+P1101	Intake Air Flow System Performance	Intake air flow	The measured air does not match what the other sensors say.
 P1111	Intake Air Temperature (IAT) Sensor Circuit Intermittent High Voltage (GM, 2005)	Intake air temperature sensor	It measures how warm the air going into the engine is. Now and then it says far too cold.
 P1112	Intake Air Temperature (IAT) Sensor Circuit Intermittent Low Voltage (GM, 2005)	Intake air temperature sensor	It measures how warm the air going into the engine is. Now and then it says far too hot.
 P1114	Engine Coolant Temperature (ECT) Sensor Circuit Intermittent Low Voltage (GM, 2005)	Coolant temperature sensor	It measures how warm the engine is. Now and then it says far too hot.
@@ -591,9 +591,9 @@ P2195	HO2S Signal Biased Lean Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	It
 P2196	HO2S Signal Biased Rich Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	It keeps saying rich: too much fuel for the air.
 P2197	HO2S Signal Biased Lean Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	It keeps saying lean: too much air for the fuel.
 P2198	HO2S Signal Biased Rich Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	It keeps saying rich: too much fuel for the air.
-P2227	Barometric Pressure (BARO) Sensor Performance	Outside air pressure sensor	It measures the pressure of the outside air. Its reading does not make sense.
-P2228	Barometric Pressure (BARO) Sensor Circuit Low Voltage	Outside air pressure sensor	It measures the pressure of the outside air. Its signal is too low.
-P2229	Barometric Pressure (BARO) Sensor Circuit High Voltage	Outside air pressure sensor	It measures the pressure of the outside air. Its signal is too high.
+P2227	Barometric Pressure (BARO) Sensor Performance	Barometric pressure sensor	It measures the pressure of the outside air. Its reading does not make sense.
+P2228	Barometric Pressure (BARO) Sensor Circuit Low Voltage	Barometric pressure sensor	It measures the pressure of the outside air. Its signal is too low.
+P2229	Barometric Pressure (BARO) Sensor Circuit High Voltage	Barometric pressure sensor	It measures the pressure of the outside air. Its signal is too high.
 P2231	HO2S Signal Circuit Shorted to Heater Circuit Bank 1 Sensor 1	Oxygen sensor, bank 1, sensor 1	Its signal wire is shorted to the wire of its heater.
 P2232	HO2S Signal Circuit Shorted to Heater Circuit Bank 1 Sensor 2	Oxygen sensor, bank 1, sensor 2	Its signal wire is shorted to the wire of its heater.
 P2234	HO2S Signal Circuit Shorted to Heater Circuit Bank 2 Sensor 1	Oxygen sensor, bank 2, sensor 1	Its signal wire is shorted to the wire of its heater.
@@ -635,69 +635,69 @@ P2763	Torque Converter Clutch (TCC) Pressure Control (PC) Solenoid Control Circu
 P2764	Torque Converter Clutch (TCC) Pressure Control (PC) Solenoid Control Circuit Low Voltage	Automatic transmission	The voltage on the pressure valve of the torque converter clutch is too low.
 P2A01	HO2S Performance Bank 1 Sensor 2	Oxygen sensor, driver side, after the converter	Its voltage does not go as low or as high as it should.
 P2A04	HO2S Performance Bank 2 Sensor 2	Oxygen sensor, passenger side, after the converter	Its voltage does not go as low or as high as it should.
-U0001	High Speed CAN Communication Bus	Fast network	Some of the computers talk over it. One of them could not send its messages.
-U0016	DTC U0016 (GM, 2004)	No word from the engine computer	A computer waits for its messages and got none for 5 seconds.
-U0040	DTC U0040 (GM, 2004)	No word from the brake computer	A computer waits for its messages and got none for 5 seconds.
-U0064	DTC U0064 (GM, 2004)	No word from the dash module	A computer waits for its messages and got none for 5 seconds.
-U0066	DTC U0066 (GM, 2004)	No word from the rear module	A computer waits for its messages and got none for 5 seconds.
-U0073	GMLAN Hardware Failure	Fast network	Some of the computers talk over it. The part of one of them that does this has a fault.
-U0088	DTC U0088 (GM, 2004)	No word from the airbag computer	A computer waits for its messages and got none for 5 seconds.
-U0096	DTC U0096 (GM, 2004)	No word from the instrument cluster	A computer waits for its messages and got none for 5 seconds.
-U0100	Lost Communication With ECM/PCM	No word from the engine computer	A computer waits for its messages on the fast network and got none.
-U0101	Lost Communication With TCM	No word from the transmission computer	A computer waits for its messages on the fast network and got none.
-U0107	Lost Communication With Throttle Actuator Control Module	No word from the throttle module	The engine computer waits for its messages and got none.
-U0121	Lost Communication With Antilock Brake System (ABS) Control Module	No word from the brake computer	A computer waits for its messages on the fast network and got none.
-U0128	DTC U0128 (GM, 2004)	No word from the radio	A computer waits for its messages and got none for 5 seconds.
-U0129	DTC U0129 (GM, 2004)	No word from the amplifier	A computer waits for its messages and got none for 5 seconds.
-U0134	DTC U0134 (GM, 2004)	No word from the antenna module	A computer waits for its messages and got none for 5 seconds.
-U0135	DTC U0135 (GM, 2004)	No word from the TV antenna module	A computer waits for its messages and got none for 5 seconds.
-U0144	DTC U0144 (GM, 2004)	No word from the phone	A computer waits for its messages and got none for 5 seconds.
-U0151	DTC U0151 (GM, 2004)	No word from the OnStar module	A computer waits for its messages and got none for 5 seconds.
-U0153	DTC U0153 (GM, 2004)	No word from the climate control	A computer waits for its messages and got none for 5 seconds.
-U0160	DTC U0160 (GM, 2004)	No word from the driver door	A computer waits for its messages and got none for 5 seconds.
-U0161	DTC U0161 (GM, 2004)	No word from the passenger door	A computer waits for its messages and got none for 5 seconds.
-U0162	DTC U0162 (GM, 2004)	No word from the left rear door	A computer waits for its messages and got none for 5 seconds.
-U0163	DTC U0163 (GM, 2004)	No word from the right rear door	A computer waits for its messages and got none for 5 seconds.
-U0164	DTC U0164 (GM, 2004)	No word from the driver door switches	A computer waits for its messages and got none for 5 seconds.
-U0166	DTC U0166 (GM, 2004)	No word from the memory seat	A computer waits for its messages and got none for 5 seconds.
-U0192	DTC U0192 (GM, 2004)	No word from the theft system	A computer waits for its messages and got none for 5 seconds.
-U1000	Class 2 Data Link Malfunction	No word from another computer	A computer waits for a message and does not know from whom. GM: look at the other codes first.
-U1001	DTC U1001 (GM, 2004)	No word from another computer	A computer waits for its messages and got none for 5 seconds.
-U1016	Lost Communication With Engine Control Module (ECM)	No word from the engine computer	A computer waits for its messages and got none for 5 seconds.
-U1040	Lost Communication With Electronic Brake Control Module (EBCM)	No word from the brake computer	A computer waits for its messages and got none for 5 seconds.
-U1064	Lost Communication With Dash Integration Module (DIM)	No word from the dash module	A computer waits for its messages and got none for 5 seconds.
-U1066	Lost Communication With Rear Integrating Module (RIM)	No word from the rear module	A computer waits for its messages and got none for 5 seconds.
-U1073	DTC U1073	Fast network	A computer tried more than 7 times to talk on it and could not.
-U1088	Lost Communication With Sensing and Diagnostic Module (SDM)	No word from the airbag computer	A computer waits for its messages and got none for 5 seconds.
-U1096	Lost Communication With Instrument Panel Cluster (IPC)	No word from the instrument cluster	A computer waits for its messages and got none for 5 seconds.
-U1100	DTC U1100	No word from another computer	A computer waits for its messages on the fast network and got none.
-U1101	DTC U1101	No word from another computer	A computer waits for its messages on the fast network and got none.
-U1128	Lost Communication With Radio	No word from the radio	A computer waits for its messages and got none for 5 seconds.
-U1129	Lost Communication With Audio Amplifier (AMP)	No word from the amplifier	A computer waits for its messages and got none for 5 seconds.
-U1134	Lost Communication With Radio Antenna Module (ARS)	No word from the antenna module	A computer waits for its messages and got none for 5 seconds.
-U1135	Lost Communication With Television Antenna Module	No word from the TV antenna module	A computer waits for its messages and got none for 5 seconds.
-U1137	Lost Communication With Digital Radio Receiver (DRR)	No word from the satellite radio	A computer waits for its messages and got none for 5 seconds.
-U1144	DTC U1144 (GM, 2004)	No word from the phone	A computer waits for its messages and got none for 5 seconds.
-U1151	Lost Communication With Vehicle Communications Interface Module (VCIM) (OnStar)	No word from the OnStar module	A computer waits for its messages and got none for 5 seconds.
-U1153	Lost Communication With HVAC Control Module	No word from the climate control	A computer waits for its messages and got none for 5 seconds.
-U1160	Lost Communication With Driver Door Module (DDM)	No word from the driver door	A computer waits for its messages and got none for 5 seconds.
-U1161	Lost Communication With Front Passenger Door Module (FPDM)	No word from the passenger door	A computer waits for its messages and got none for 5 seconds.
-U1162	Lost Communication With Left Rear Door Module (LRDM)	No word from the left rear door	A computer waits for its messages and got none for 5 seconds.
-U1163	Lost Communication With Right Rear Door Module (RRDM)	No word from the right rear door	A computer waits for its messages and got none for 5 seconds.
-U1164	Lost Communication With Driver Door Switch Assembly (DDSA)	No word from the driver door switches	A computer waits for its messages and got none for 5 seconds.
-U1166	Lost Communication With Memory Seat Module (MSM)	No word from the memory seat	A computer waits for its messages and got none for 5 seconds.
-U1192	Lost Communication With Vehicle Theft Deterrent (VTD)	No word from the theft system	A computer waits for its messages and got none for 5 seconds.
-U1254	DTC U1254 (GM, 2004)	No word from another computer	A computer waits for its messages and got none for 5 seconds.
-U1255	Lost Communications (GM, 2005)	No word from another computer	A computer waits for a message and does not know from whom. GM: look at the other codes first.
-U1300	Class 2 Data Link Low	Data wire of the car	Most computers of the car talk over one wire. There was nothing on it, and its voltage stayed low.
-U1301	Class 2 Data Link High	Data wire of the car	Most computers of the car talk over one wire. There was nothing on it, and its voltage stayed high.
-U1305	Class 2 Data Link Low or High	Data wire of the car	Most computers of the car talk over one wire. There was nothing on it, and its voltage stayed low or high.
+U0001	High Speed CAN Communication Bus	High speed CAN bus	Some of the computers talk over it. One of them could not send its messages.
+U0016	DTC U0016 (GM, 2004)	Lost communication with the engine computer	A computer waits for its messages and got none for 5 seconds.
+U0040	DTC U0040 (GM, 2004)	Lost communication with the brake computer	A computer waits for its messages and got none for 5 seconds.
+U0064	DTC U0064 (GM, 2004)	Lost communication with the dash module	A computer waits for its messages and got none for 5 seconds.
+U0066	DTC U0066 (GM, 2004)	Lost communication with the rear module	A computer waits for its messages and got none for 5 seconds.
+U0073	GMLAN Hardware Failure	High speed CAN bus	Some of the computers talk over it. The part of one of them that does this has a fault.
+U0088	DTC U0088 (GM, 2004)	Lost communication with the airbag computer	A computer waits for its messages and got none for 5 seconds.
+U0096	DTC U0096 (GM, 2004)	Lost communication with the instrument cluster	A computer waits for its messages and got none for 5 seconds.
+U0100	Lost Communication With ECM/PCM	Lost communication with the engine computer	A computer waits for its messages on the fast network and got none.
+U0101	Lost Communication With TCM	Lost communication with the transmission computer	A computer waits for its messages on the fast network and got none.
+U0107	Lost Communication With Throttle Actuator Control Module	Lost communication with the throttle module	The engine computer waits for its messages and got none.
+U0121	Lost Communication With Antilock Brake System (ABS) Control Module	Lost communication with the brake computer	A computer waits for its messages on the fast network and got none.
+U0128	DTC U0128 (GM, 2004)	Lost communication with the radio	A computer waits for its messages and got none for 5 seconds.
+U0129	DTC U0129 (GM, 2004)	Lost communication with the amplifier	A computer waits for its messages and got none for 5 seconds.
+U0134	DTC U0134 (GM, 2004)	Lost communication with the antenna module	A computer waits for its messages and got none for 5 seconds.
+U0135	DTC U0135 (GM, 2004)	Lost communication with the TV antenna module	A computer waits for its messages and got none for 5 seconds.
+U0144	DTC U0144 (GM, 2004)	Lost communication with the phone	A computer waits for its messages and got none for 5 seconds.
+U0151	DTC U0151 (GM, 2004)	Lost communication with the OnStar module	A computer waits for its messages and got none for 5 seconds.
+U0153	DTC U0153 (GM, 2004)	Lost communication with the climate control	A computer waits for its messages and got none for 5 seconds.
+U0160	DTC U0160 (GM, 2004)	Lost communication with the driver door	A computer waits for its messages and got none for 5 seconds.
+U0161	DTC U0161 (GM, 2004)	Lost communication with the passenger door	A computer waits for its messages and got none for 5 seconds.
+U0162	DTC U0162 (GM, 2004)	Lost communication with the left rear door	A computer waits for its messages and got none for 5 seconds.
+U0163	DTC U0163 (GM, 2004)	Lost communication with the right rear door	A computer waits for its messages and got none for 5 seconds.
+U0164	DTC U0164 (GM, 2004)	Lost communication with the driver door switches	A computer waits for its messages and got none for 5 seconds.
+U0166	DTC U0166 (GM, 2004)	Lost communication with the memory seat	A computer waits for its messages and got none for 5 seconds.
+U0192	DTC U0192 (GM, 2004)	Lost communication with the theft system	A computer waits for its messages and got none for 5 seconds.
+U1000	Class 2 Data Link Malfunction	Lost communication with another computer	A computer waits for a message and does not know from whom. GM: look at the other codes first.
+U1001	DTC U1001 (GM, 2004)	Lost communication with another computer	A computer waits for its messages and got none for 5 seconds.
+U1016	Lost Communication With Engine Control Module (ECM)	Lost communication with the engine computer	A computer waits for its messages and got none for 5 seconds.
+U1040	Lost Communication With Electronic Brake Control Module (EBCM)	Lost communication with the brake computer	A computer waits for its messages and got none for 5 seconds.
+U1064	Lost Communication With Dash Integration Module (DIM)	Lost communication with the dash module	A computer waits for its messages and got none for 5 seconds.
+U1066	Lost Communication With Rear Integrating Module (RIM)	Lost communication with the rear module	A computer waits for its messages and got none for 5 seconds.
+U1073	DTC U1073	High speed CAN bus	A computer tried more than 7 times to talk on it and could not.
+U1088	Lost Communication With Sensing and Diagnostic Module (SDM)	Lost communication with the airbag computer	A computer waits for its messages and got none for 5 seconds.
+U1096	Lost Communication With Instrument Panel Cluster (IPC)	Lost communication with the instrument cluster	A computer waits for its messages and got none for 5 seconds.
+U1100	DTC U1100	Lost communication with another computer	A computer waits for its messages on the fast network and got none.
+U1101	DTC U1101	Lost communication with another computer	A computer waits for its messages on the fast network and got none.
+U1128	Lost Communication With Radio	Lost communication with the radio	A computer waits for its messages and got none for 5 seconds.
+U1129	Lost Communication With Audio Amplifier (AMP)	Lost communication with the amplifier	A computer waits for its messages and got none for 5 seconds.
+U1134	Lost Communication With Radio Antenna Module (ARS)	Lost communication with the antenna module	A computer waits for its messages and got none for 5 seconds.
+U1135	Lost Communication With Television Antenna Module	Lost communication with the TV antenna module	A computer waits for its messages and got none for 5 seconds.
+U1137	Lost Communication With Digital Radio Receiver (DRR)	Lost communication with the satellite radio	A computer waits for its messages and got none for 5 seconds.
+U1144	DTC U1144 (GM, 2004)	Lost communication with the phone	A computer waits for its messages and got none for 5 seconds.
+U1151	Lost Communication With Vehicle Communications Interface Module (VCIM) (OnStar)	Lost communication with the OnStar module	A computer waits for its messages and got none for 5 seconds.
+U1153	Lost Communication With HVAC Control Module	Lost communication with the climate control	A computer waits for its messages and got none for 5 seconds.
+U1160	Lost Communication With Driver Door Module (DDM)	Lost communication with the driver door	A computer waits for its messages and got none for 5 seconds.
+U1161	Lost Communication With Front Passenger Door Module (FPDM)	Lost communication with the passenger door	A computer waits for its messages and got none for 5 seconds.
+U1162	Lost Communication With Left Rear Door Module (LRDM)	Lost communication with the left rear door	A computer waits for its messages and got none for 5 seconds.
+U1163	Lost Communication With Right Rear Door Module (RRDM)	Lost communication with the right rear door	A computer waits for its messages and got none for 5 seconds.
+U1164	Lost Communication With Driver Door Switch Assembly (DDSA)	Lost communication with the driver door switches	A computer waits for its messages and got none for 5 seconds.
+U1166	Lost Communication With Memory Seat Module (MSM)	Lost communication with the memory seat	A computer waits for its messages and got none for 5 seconds.
+U1192	Lost Communication With Vehicle Theft Deterrent (VTD)	Lost communication with the theft system	A computer waits for its messages and got none for 5 seconds.
+U1254	DTC U1254 (GM, 2004)	Lost communication with another computer	A computer waits for its messages and got none for 5 seconds.
+U1255	Lost Communications (GM, 2005)	Lost communication with another computer	A computer waits for a message and does not know from whom. GM: look at the other codes first.
+U1300	Class 2 Data Link Low	Class 2 data link	Most computers of the car talk over one wire. There was nothing on it, and its voltage stayed low.
+U1301	Class 2 Data Link High	Class 2 data link	Most computers of the car talk over one wire. There was nothing on it, and its voltage stayed high.
+U1305	Class 2 Data Link Low or High	Class 2 data link	Most computers of the car talk over one wire. There was nothing on it, and its voltage stayed low or high.
 U1500	Inter-device Dedicated Bus 1	OnStar module	It has a fault inside.
 U1713	Loss of Driver Window Motor to Door Module High Speed Communication	Driver window	The window motor and the door computer do not hear each other. That is needed for one touch up.
 U1714	Loss of Driver Door Module to Window Motor Normal Speed Communication	Driver window	The window motor and the door computer do not hear each other. That is needed for one touch up.
 U1715	Loss of Right Front Passenger Window Motor to Door Module High Speed Communication	Passenger window	The window motor and the door computer do not hear each other. That is needed for one touch up.
 U1716	Loss of Right Front Passenger Door Module to Window Motor Normal Speed Communication	Passenger window	The window motor and the door computer do not hear each other. That is needed for one touch up.
-U2100	DTC U2100 (GM, 2004)	Fast network	The engine and transmission computers talk over it. One of them tried for more than 5 seconds and could not.
+U2100	DTC U2100 (GM, 2004)	High speed CAN bus	The engine and transmission computers talk over it. One of them tried for more than 5 seconds and could not.
 U2102	DTC U2102 (GM, 2004)	Engine computer	It has not been set up for this car.
-U2106	DTC U2106 (GM, 2004)	Fast network	The engine and transmission computers talk over it. One of them tried for more than 5 seconds and could not.
+U2106	DTC U2106 (GM, 2004)	High speed CAN bus	The engine and transmission computers talk over it. One of them tried for more than 5 seconds and could not.
 U2153	Navigation Electronic Control Unit (ECU) - VICS Communication Circuit	Navigation radio	It gets no answer from its traffic information module.

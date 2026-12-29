@@ -79,7 +79,7 @@ final class FobJob extends Job {
             if (lock && unlock) press();
             else if (timeIsUp()) {
                 ended();
-                over("The keyless entry computer did not say that it is ready. Is the key on? Nothing was changed that we know of.");
+                over("The keyless entry computer did not say that it is ready. Is the key on? Try every fob: it is not known whether something was changed.");
             }
         } else if (phase == FOB) {
             if (lock && unlock) {
@@ -87,7 +87,7 @@ final class FobJob extends Job {
                 works("Fob " + fob + " is known now.", "", GOOD_MS);
             } else if (timeIsUp()) {
                 phase = AGAIN;
-                waits("Fob " + fob + " was not learned.", "", "Try again", STOP);
+                waits("Nothing was heard from fob " + fob + ". It may be learned all the same.", "", "Try again", STOP);
             }
         } else if (phase == GOOD && timeIsUp()) {
             if (fob == count) {

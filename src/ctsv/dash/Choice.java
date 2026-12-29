@@ -9,7 +9,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /** One out of two to four words, as in the settings, for a page of its own: k says how much larger than there. */
-final class Choice extends View {
+final class Choice extends View implements Spots.Has {
     private final String[] words;
     private final Widgets.Tap tap;
     private final Paint on, off, fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = Ui.stroke(1f, 0x4dffffff);
@@ -29,7 +29,7 @@ final class Choice extends View {
         off = Ui.paint(12.5f * k, 300, 106, 0xffc9cbce, Paint.Align.CENTER);
         x = new float[words.length + 1];
         // as wide as the heavier letters, so nothing moves when another one is chosen
-        for (int i = 0; i < words.length; i++) x[i + 1] = x[i] + on.measureText(words[i]) + 22f * k;
+        for (int i = 0; i < words.length; i++) x[i + 1] = x[i] + Math.max(Spots.FINGER, on.measureText(words[i]) + 22f * k);
     }
 
     float wide() {
@@ -71,6 +71,12 @@ final class Choice extends View {
             c.drawText(words[i], 1f + (x[i] + x[i + 1]) / 2f, top + h / 2f - (fm.ascent + fm.descent) / 2f, p);
         }
         c.drawRoundRect(r, round, round, line);
+    }
+
+    @Override
+    public void spots(Spots to) {
+        float all = getHeight() / Ui.s, top = (all - high()) / 2f;
+        for (int i = 0; i < words.length; i++) to.add(words[i], x[i], top, x[i + 1] - x[i], high(), x[i], 0f, x[i + 1] - x[i], all);
     }
 
     @Override

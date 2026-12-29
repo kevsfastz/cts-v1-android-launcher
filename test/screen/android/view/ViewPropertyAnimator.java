@@ -29,6 +29,11 @@ public class ViewPropertyAnimator {
         return this;
     }
 
+    public ViewPropertyAnimator translationX(float x) {
+        v.tx = x;
+        return this;
+    }
+
     public ViewPropertyAnimator translationY(float y) {
         v.ty = y;
         return this;

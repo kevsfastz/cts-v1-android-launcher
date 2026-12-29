@@ -22,7 +22,9 @@ final class SearchBox extends FrameLayout {
         void typed(String words, boolean inUse);
     }
 
+    /** as high as it is drawn, and so much over and under it takes the finger too */
     private static final float HIGH = 46f;
+    static final float ROUND = (Spots.FINGER - HIGH) / 2f;
     private final Deck deck;
     private final Host host;
     private final float wide;
@@ -47,7 +49,7 @@ final class SearchBox extends FrameLayout {
                 else open();
             }
         };
-        addView(back, new LayoutParams(Ui.px(wide), Ui.px(HIGH)));
+        addView(back, new LayoutParams(Ui.px(wide), Ui.px(Spots.FINGER)));
         text = new EditText(c) {
             /** Back takes the keyboard away. With nothing typed the search is over with it, or its empty page would stay. */
             @Override
@@ -72,6 +74,7 @@ final class SearchBox extends FrameLayout {
         text.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         LayoutParams at = new LayoutParams(Ui.px(wide - 54f - 56f), Ui.px(HIGH));
         at.leftMargin = Ui.px(54f);
+        at.topMargin = Ui.px(ROUND);
         addView(text, at);
         text.addTextChangedListener(new TextWatcher() {
             @Override
@@ -106,13 +109,14 @@ final class SearchBox extends FrameLayout {
     private void pill(Canvas c, String hint) {
         boolean use = text.hasFocus();
         spot(0);
+        c.translate(0f, ROUND);
         Ink.round(c, 0.5f, 0.5f, wide - 1f, HIGH - 1f, 22.5f, use ? 0x17ffffff : 0x0dffffff);
         Ink.outline(c, 0f, 0f, wide, HIGH, 23f, use ? 1.6f : 1f, use ? Theme.cur.acc : 0x33ffffff);
         Ink.ring(c, 27f, 21f, 7.5f, 2f, Ink.VALUE);
         Ink.line(c, 2f, Ink.VALUE, 32.5f, 26.5f, 38.5f, 32.5f);
         if (words().isEmpty()) Ink.left(c, hint, use ? 62f : 54f, 30f, 20f, 300, 100, Ink.QUIET);
         else {
-            back.spot(wide - 56f, 0f, 56f, HIGH, 1);
+            back.spot(wide - Spots.FINGER, 0f, Spots.FINGER, Spots.FINGER, 1);
             float x = wide - 28f, y = 23f;
             Ink.line(c, 2f, Ink.VALUE, x - 6f, y - 6f, x + 6f, y + 6f);
             Ink.line(c, 2f, Ink.VALUE, x - 6f, y + 6f, x + 6f, y - 6f);
@@ -120,7 +124,7 @@ final class SearchBox extends FrameLayout {
     }
 
     private void spot(int id) {
-        back.spot(0f, 0f, wide, HIGH, id);
+        back.spot(0f, 0f, words().isEmpty() ? wide : wide - Spots.FINGER, Spots.FINGER, id);
     }
 
     String words() {

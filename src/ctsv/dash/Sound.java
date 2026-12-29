@@ -119,9 +119,14 @@ final class Sound {
         return new String[]{volumeFrame()};
     }
 
+    /** Muted when the driver has it at 0, and only then. */
+    static String mute() {
+        return volume == 0 ? "8A 94 80 93 80 00" : "8A 94 80 13 80 00";
+    }
+
     static String[] all() {
         ArrayList<String> out = new ArrayList<String>();
-        out.add(volume == 0 ? "8A 94 80 93 80 00" : "8A 94 80 13 80 00");
+        out.add(mute());
         out.add(volumeFrame());
         out.add(navFrame());
         out.add(fadeFrame());

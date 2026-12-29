@@ -1,8 +1,10 @@
 package ctsv.dash;
 
 import android.app.ActivityManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -59,6 +61,7 @@ final class MusicGuard {
     static void start(Context c, NowPlaying playing) {
         app = c.getApplicationContext();
         np = playing;
+        app.registerReceiver(fm, new IntentFilter("xy.android.radio.isplay"));
         allow();
         started();
         // the key went off before he was told
@@ -203,6 +206,67 @@ final class MusicGuard {
         if (pkg == null || trip == null || !seen || pkg.equals(trip.pkg) || MusicStays.shouldPlay(pkg, Config.MUSIC_APPS, true, film(pkg), false) && sounds(pkg)) end();
         if (pkg != null) opened = pkg;
     }
+
+    // ---------- the radio's own list of who makes the sound ----------
+
+    /**
+     * These radios keep a list of the apps that asked for the sound. When the next one asks, every app on it is force-stopped, where
+     * Android would only have it pause (NewkeypadMonitor.xy_kill_media_app in the radio's own code, read on 12/28/2026). An app gets off that
+     * list with the message Android's own AudioManager sends there whenever an app gives the sound back. So before somebody else gets the
+     * sound the players are taken off it: they pause then, and go on where they were. Only the players: the radio's own FM app does not
+     * hear when it loses the sound and has to stay on it. No other radio listens to this message.
+     * next: who gets the sound now, null = the launcher itself.
+     */
+    static void spare(String next) {
+        if (app != null) for (String p : there().keySet()) if (!p.equals(next)) off(p);
+    }
+
+    private static void off(String pkg) {
+        app.sendBroadcast(new Intent("xy.release.mediaappres").putExtra("pkgname", pkg));
+    }
+
+    /** The launcher has just asked for the sound itself. It comes off that list right away, or the next one to ask has the launcher stopped. */
+    static void asked() {
+        if (app != null) off(app.getPackageName());
+    }
+
+    /** Is this a radio with such a list? Its maker's code writes this number at every start. Then a short sound is played without asking: asking would end the radio's FM app too. */
+    static boolean stopsOthers(Context c) {
+        return Settings.Global.getInt(c.getContentResolver(), "xy_thirdapp_config_maxnum", 0) > 0;
+    }
+
+    /** The launcher opens this app: does it take the sound for itself? A map does not. */
+    static void opens(String pkg) {
+        if (pkg == null || !(LauncherActivity.unitPlays(pkg) || sounds(pkg) || film(pkg) || MusicStays.isFilm(pkg))) return;
+        waits = pkg.equals(FM) && np != null ? np.playingApp() : null;
+        spare(pkg);
+    }
+
+    // ---------- the music goes on when the radio is closed ----------
+
+    private static final String FM = "com.android.fmradio";
+    /** who played when the FM radio was opened from here */
+    private static String waits;
+
+    /** The FM app says when it begins and when it ends. Back closes it; with Home it plays on, and then nothing happens here. */
+    private static final BroadcastReceiver fm = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            h.removeCallbacks(goOn);
+            if (i.getIntExtra("isplay", 1) == 0) h.postDelayed(goOn, 1200L);
+        }
+    };
+
+    private static final Runnable goOn = new Runnable() {
+        @Override
+        public void run() {
+            String p = waits;
+            waits = null;
+            if (p == null || CarLink.parked || HeadUnit.reversing() || sound() || talks() || np.playerOf(p) != MusicStays.SILENT) return;
+            Journal.debug("music: the radio was closed, " + p + " goes on");
+            np.play(p);
+        }
+    };
 
     /** Has it to do with sound at all? */
     private static boolean sounds(String pkg) {

@@ -9,6 +9,7 @@ import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 
 import org.json.JSONObject;
@@ -21,6 +22,8 @@ final class Voice {
         void stopped(String why);
     }
 
+    /** why it stopped: the line to the phone is gone, or another one */
+    static final String NO_PHONE = "no phone";
     private static final int RATE = 16000;
     private final Context c;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -59,10 +62,13 @@ final class Voice {
         final AudioFocusRequest mine = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).build();
+        MusicGuard.spare(null);
         // it is the launcher that makes the music quiet now, not the music app
         MusicGuard.touched(null);
         if (am != null) am.requestAudioFocus(mine);
+        MusicGuard.asked();
         focus = mine;
+        final int line = PhoneLink.number();
         PhoneLink.send(new PhoneNotes.JSONObjectB().p("t", "sttStart").p("id", forId).p("rate", RATE).j);
         th = new Thread(new Runnable() {
             @Override
@@ -70,7 +76,7 @@ final class Voice {
                 String why = "done";
                 short[] buf = new short[RATE / 10];
                 byte[] bytes = new byte[buf.length * 2];
-                long t0 = System.currentTimeMillis(), lastVoice = 0;
+                long t0 = SystemClock.elapsedRealtime(), lastVoice = 0;
                 boolean spoke = false;
                 float noise = 300f;
                 try {
@@ -82,7 +88,7 @@ final class Voice {
                             break;
                         }
                         if (n == 0) {
-                            if (System.currentTimeMillis() - t0 > 20000) break;
+                            if (SystemClock.elapsedRealtime() - t0 > 20000) break;
                             continue;
                         }
                         double sum = 0;
@@ -92,7 +98,7 @@ final class Voice {
                             bytes[2 * i + 1] = (byte) ((buf[i] >> 8) & 0xff);
                         }
                         float rms = (float) Math.sqrt(sum / n);
-                        long now = System.currentTimeMillis();
+                        long now = SystemClock.elapsedRealtime();
                         if (now - t0 < 400) noise = Math.max(150f, Math.min(2000f, rms));
                         boolean voice = rms > noise * 2.2f + 250f;
                         if (voice) {
@@ -108,8 +114,12 @@ final class Voice {
                         });
                         try {
                             JSONObject j = new JSONObject().put("t", "au").put("id", forId).put("d", Base64.encodeToString(bytes, 0, n * 2, Base64.NO_WRAP));
-                            PhoneLink.send(j);
-                        } catch (Exception ignored) {
+                            // a phone that has come back meanwhile does not know that somebody speaks
+                            if (!PhoneLink.send(j, line)) {
+                                why = NO_PHONE;
+                                break;
+                            }
+                        } catch (org.json.JSONException ignored) {
                         }
                         if (spoke && now - lastVoice > 2500) {
                             why = "pause";

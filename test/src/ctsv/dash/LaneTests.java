@@ -23,6 +23,39 @@ final class LaneTests {
         firstThings();
         trouble();
         others();
+        looks();
+    }
+
+    /** Back from the shift light, and the car stands: the trunk is looked at at once, but the cable still listens between that and the doors. */
+    private static void looks() {
+        long least = Long.MAX_VALUE;
+        int trunk = 0;
+        for (int i = 0; i < 12; i++) {
+            Rig r = car();
+            r.talk = "88 29 10 02 00 00";
+            final ArrayList<Long> at = new ArrayList<Long>();
+            final int[] n = {0};
+            r.device.module = q -> {
+                if (!q.matches("6C (A[0-3] F1 2A 01 11|42 F1 2A 01 10)")) return;
+                at.add(SystemClock.now);
+                if (q.startsWith("6C 42")) n[0]++;
+            };
+            Page p = new Page();
+            Fast.shift(6200);
+            r.run(3000 + 290 * i, true);
+            for (double v = 2500; v < 6000; v += 2) {
+                rpm(r, v);
+                r.run(r.step, SystemClock.now % 100 < r.step);
+            }
+            check("near the shift point", Lane.in());
+            rpm(r, 900);
+            r.run(6000, true);
+            for (int k = 1; k < at.size(); k++) least = Math.min(least, at.get(k) - at.get(k - 1));
+            trunk += n[0];
+            p.stop();
+            r.device.module = null;
+        }
+        check("it listens between two looks after the shift light as well: " + least + " ms, the trunk " + trunk + " times", least >= Asks.APART_MS - 5 && trunk >= 24);
     }
 
     static void rpm(Rig r, double v) {

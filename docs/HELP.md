@@ -193,8 +193,9 @@ install the launcher fresh, connect your phone again and tap your car's color on
   happens, switch it off in **Settings**, **System**, **Phone link (ZLink)**.
 - **Weather.** It comes from the National Weather Service, so it only works in the United States. For it the radio sends where the car is, rounded to about a
   kilometer, and nothing about you. The radar and the roads under it come from the National Weather Service's map server and the Census Bureau: they only
-  hear which piece of the map, 430 miles wide. Storm alerts come set to **Serious only**, which asks every five minutes. You change it on the weather page or in **Settings**, **Options**, **Storm alerts**. On **Off** nothing is sent
-  unless you open the weather page. The place is never saved.
+  hear which piece of the map, 430 miles wide, or 200 or 100 when you zoom in. Once you've opened the page, the radar stays fresh in the background, one picture every
+  five minutes, until you turn the key off or haven't looked for half an hour. Storm alerts come set to **Serious only**, which asks every five minutes. You change it on the weather page or in **Settings**, **Options**, **Storm alerts**. On **Off** nothing is sent
+  unless you open the weather page. The place is never saved. The road maps are, up to 2 MB of them, so the map is there right away the next time.
 - **Don't put a banking app or your main Google account on this radio.** The way it left the factory, any app on it can do anything.
 - **The first word of navigation prompts is cut off?** Switch **Sound**, **Keep the first word of prompts** on.
 
@@ -206,7 +207,7 @@ Do it in this order. **Without steps 2 and 3 the radio could end up without any 
 
 1. Put back what you changed: **Sound**, **Keep the first word of prompts** off and **Audio in reverse** on Muted. **Settings**,
    **System**, **Phone link (ZLink)** on, and **Steering wheel buttons**, **Undo**.
-2. **Settings**, **Display**: the button has to say **Radio's own home screen: on**. If it says off, tap it and wait until it says on.
+2. **Settings**, **Display**, **Radio's own home screen**: the switch has to be on. If it's off, tap it and wait until it stays on.
 3. Open the radio's Android settings, **Apps & notifications**, **Default apps**, **Home app**, and pick the radio's own home screen. Press the
    Home button. It has to come up. If it does not, stop here.
 4. Open the radio's settings, the list of apps, **CTS-V**, then **Uninstall**.

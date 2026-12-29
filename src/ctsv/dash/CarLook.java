@@ -42,7 +42,7 @@ final class CarLook {
 
     static boolean have(int i) {
         if (i == 0) return true;
-        if (there[i] == 0) there[i] = new File(dir(i), "spin/000.webp").exists() ? 1 : 2;
+        if (there[i] == 0) there[i] = new File(dir(i), "spin/000.webp").length() > 0 ? 1 : 2;
         return there[i] == 1;
     }
 
@@ -111,7 +111,7 @@ final class CarLook {
     static File file(String name) {
         if (color == 0) return null;
         File f = new File(dir(color), name);
-        return f.exists() ? f : null;
+        return f.length() > 0 ? f : null;
     }
 
     /**

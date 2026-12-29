@@ -1339,9 +1339,14 @@ final class GateTests {
         check("the engine runs", c.rpmShown() > 800);
         c.frame(Signals.bytes("28 FF 40 06 00 0A 0A"), t + 5000);
         check("the key is off: nothing of before is shown", Double.isNaN(c.rpmShown()) && Double.isNaN(c.oilShown()));
+        // an answer that was still on its way from the engine's own network
+        c.engineSaid(800, 0x30, 0x7E, t + 5200);
+        check("an answer from before the key: " + c.rpmShown() + " " + c.oilShown(), Double.isNaN(c.rpmShown()) && Double.isNaN(c.oilShown()) && Double.isNaN(c.rpmSince(t + 5100)));
         c.frame(Signals.bytes("28 FF 40 06 07 0A 0A"), t + 6000);
         c.engineSaid(2000, 0x4A, 0x7E, t + 7000);
         check("packets: " + c.rpmShown() + " " + c.oilShown(), c.rpmShown() == 2000 && c.oilShown() == 0x4A * 4 && c.rpmSince(t + 6500) == 2000);
+        c.engineSaid(0, 0, 0x7E, t + 8000);
+        check("and it stands again: " + c.rpmShown(), c.rpmShown() == 0 && c.oilShown() == 0);
     }
 
     /** The brake computer says its traction mode in two messages, one right after the other. The cable may miss the first one. */
@@ -1355,6 +1360,23 @@ final class GateTests {
         check("a press: not known", !c.tractionKnown());
         c.frame(Signals.bytes("8A EA 28 20 9B 00"), t + 5000);
         check("the second word alone is enough", c.tractionKnown());
+        // competitive, on again without anybody hearing it, and off once more, of which one word is heard, the same as the last time
+        for (String word : new String[]{"8A EA 28 A0 9B 00", "8A EB 60 A0 9B 00", "8A EA 28 20 9B 00"}) {
+            final int[] mode = {0};
+            c = new CarState((CarState.Events) java.lang.reflect.Proxy.newProxyInstance(GateTests.class.getClassLoader(), new Class<?>[]{CarState.Events.class}, (proxy, m, a) -> {
+                if (m.getName().equals("traction")) mode[0] = (Integer) a[0];
+                return m.getReturnType() == boolean.class ? (Object) false : null;
+            }));
+            for (String f : new String[]{"88 2B 28 87", "8A EA 28 A0 9B 00", "8A EA 28 A0 E8 00"}) c.frame(Signals.bytes(f), t);
+            same("competitive", Car.COMPETITIVE, mode[0]);
+            c.tractionDoubt();
+            // it says that it is competitive again and again: that may be from before the press
+            c.frame(Signals.bytes("8A EA 28 A0 E8 00"), t + 5000);
+            check("not known", !c.tractionKnown());
+            c.frame(Signals.bytes(word), t + 9000);
+            same("the same word again: the one in between was missed", word.contains("A0 9B") ? Car.TC_OFF : Car.TC_ON, mode[0]);
+            check("and it is known", c.tractionKnown());
+        }
     }
 
     private static CarState.Events quietEvents() {

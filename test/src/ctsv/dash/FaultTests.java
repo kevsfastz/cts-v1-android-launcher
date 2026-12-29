@@ -27,6 +27,7 @@ final class FaultTests {
             half(kind);
             here(kind);
             lampTest(kind);
+            lampOut(kind);
         }
         for (int kind = 0; kind < 3; kind++) fansHere(kind);
         codesNextToFans();
@@ -514,6 +515,81 @@ final class FaultTests {
         s.stop();
         r.run(4000, true);
         LinkTests.clean(w, r);
+    }
+
+    /**
+     * The air bag lamp goes out about eight seconds after the key, and the car says so once and the cluster once more, 21 ms later. That is when
+     * the launcher asks for the battery and the oil life, and the cable hears nothing else then. Here the amplifier hears its settings first, so
+     * the questions come 1.4 s later than that.
+     */
+    private static void lampOut(int kind) {
+        String w = KIND[kind] + "the lamp goes out, ";
+        long pause = 0;
+        for (int late = 0; late <= 1700; late += late < 1350 ? 90 : 20) {
+            // the limits of the last one are over
+            SystemClock.now += 61000;
+            Rig r = LinkTests.car(kind);
+            LinkTests.Got g = new LinkTests.Got();
+            Asks.Sub s = Asks.watch(new String[]{Engine.ASK}, 100, g);
+            r.run(3000, true);
+            long key = lampOn(r);
+            int bus = r.device.onBus.size();
+            g.longest = 0;
+            upTo(r, key + 7950 + late);
+            r.device.hear("8A EA 58 20 94 01");
+            upTo(r, key + 7950 + late + 21);
+            r.device.hear("AA EB 60 20 94 01");
+            upTo(r, key + 20000);
+            pause = Math.max(pause, g.longest);
+            check(w + "no warning, " + late, !r.events.contains("warning " + Warn.AIR_BAG + " true"));
+            check(w + "the start's questions go out, " + late, r.device.onBus.subList(bus, r.device.onBus.size()).contains(Sender.VOLTAGE) && r.device.onBus.subList(bus, r.device.onBus.size()).contains(Sender.OIL_LIFE));
+            s.stop();
+        }
+        // it stays on: the warning comes as early as ever, and nothing waits for longer than nine seconds after it came on
+        SystemClock.now += 61000;
+        Rig r = LinkTests.car(kind);
+        LinkTests.Got g = new LinkTests.Got();
+        Asks.Sub s = Asks.watch(new String[]{Engine.ASK}, 100, g);
+        r.run(3000, true);
+        final long[] volts = {0};
+        long key = lampOn(r), warned = 0;
+        final java.util.function.Consumer<String> before = r.device.module;
+        r.device.module = f -> {
+            if (before != null) before.accept(f);
+            if (f.equals(Sender.VOLTAGE) && volts[0] == 0) volts[0] = SystemClock.now;
+        };
+        g.longest = 0;
+        while (SystemClock.now < key + 20000) {
+            r.run(20, SystemClock.now % 100 < 20);
+            if (warned == 0 && r.events.contains("warning " + Warn.AIR_BAG + " true")) warned = SystemClock.now;
+        }
+        System.out.println(w + "engine values pause for " + pause + " ms at most, for " + g.longest + " when it stays on; the warning after " + (warned - key) + " ms, the battery is asked for after " + (volts[0] - key));
+        check(w + "a fault is said: " + (warned - key), warned - key >= 13200 && warned - key <= 13700);
+        // with the cable the settings of the amplifier wait for the lamp as well, and go before it
+        check(w + "the battery: " + (volts[0] - key), volts[0] > 0 && volts[0] - key <= (kind == CABLE ? 12500 : 8500));
+        s.stop();
+    }
+
+    /** The key is turned off and on, and the lamp comes on 1.3 s later. Returns when the key came on. */
+    private static long lampOn(Rig r) {
+        // with the key off the engine computer says nothing, and whoever is asked says that it is off
+        String talk = r.talk, on = r.device.answers.get("6C 40 F1 2A 01 10");
+        r.talk = "48 33 28 2A 00";
+        r.device.answers.put("6C 40 F1 2A 01 10", "6C F1 40 6A 10 80 7B 03 00 00 00");
+        tell(r, "28 FF 40 06 03 00 0A");
+        r.run(3000, true);
+        r.events.clear();
+        r.talk = talk;
+        r.device.answers.put("6C 40 F1 2A 01 10", on);
+        tell(r, "28 FF 40 06 07 0A 0A");
+        long key = SystemClock.now;
+        upTo(r, key + 1300);
+        tell(r, "8A EA 58 A0 94 50");
+        return key;
+    }
+
+    private static void upTo(Rig r, long at) {
+        while (SystemClock.now < at) r.run(Math.min(r.step, at - SystemClock.now), SystemClock.now % 100 < r.step);
     }
 
     /** What the cable did not hear is asked for: a door, the trunk, the key, the speed, the headlamps. */

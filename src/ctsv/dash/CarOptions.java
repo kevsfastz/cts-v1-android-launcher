@@ -103,7 +103,7 @@ final class CarOptions {
 
     /** The car has just said this block. */
     static synchronized void said(String block, int[] data, long at) {
-        // every block of these has six bytes: one that is not whole is nothing to write from
+        // the Tech 2 knows them with six bytes. A 2006 has only three in 42 80 (12/26/2026): that one can be looked at, and is not written
         if (data.length != LENGTH) {
             said.remove(block);
             return;

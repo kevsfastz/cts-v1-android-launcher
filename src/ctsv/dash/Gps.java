@@ -42,6 +42,8 @@ final class Gps {
                 @Override
                 public void onLocationChanged(Location l) {
                     Weather.at(l.getLatitude(), l.getLongitude());
+                    // the satellites know the date the radio has lost with its power
+                    if (!Today.known()) Clock.gps(l.getTime(), l.getElapsedRealtimeNanos() / 1000000L);
                     if (!l.hasSpeed()) return;
                     speed = l.getSpeed() * 2.23694f;
                     speedAt = SystemClock.elapsedRealtime();
@@ -54,10 +56,13 @@ final class Gps {
 
                 @Override
                 public void onProviderEnabled(String provider) {
+                    Weather.gpsOff = false;
                 }
 
+                // also right at the start, when it is off by then
                 @Override
                 public void onProviderDisabled(String provider) {
+                    Weather.gpsOff = true;
                 }
             }, Looper.getMainLooper());
             on = true;

@@ -82,6 +82,11 @@ final class ServicePage {
         p.pieces.add(v);
     }
 
+    private void add(LauncherActivity.Page p, Sure v, float x, float y, float w, float h) {
+        p.v.addView(v, v.at(x, y, w, h));
+        p.pieces.add(v);
+    }
+
     private Widgets.Pill pill(LauncherActivity.Page p, String text, float x, float y, float w, float h, float size, Runnable r) {
         Widgets.Pill v = a.pillIn(p.v, p.pieces, text, x, y, w, h, r);
         v.big(size);
@@ -119,6 +124,10 @@ final class ServicePage {
 
     /** Once a second while one of the pages is in front. */
     void feed() {
+        if (a.cur == main && told.over(said)) {
+            said = "";
+            fill(main);
+        }
         if (a.cur == main && Math.round(Car.oilLife) != oil) top.invalidate();
         if (a.cur == main && (Math.round(Miles.last()) != rowsMile || !Today.day().equals(rowsDay))) fill(main);
         if (a.cur != done || entry != null || !day.isEmpty() && hadMiles) return;
@@ -146,6 +155,7 @@ final class ServicePage {
     private long rowsMile;
     private String rowsDay = "";
     private String said = "";
+    private final Said.Watch told = new Said.Watch();
     private int oil = -1;
 
     /** One thing as it stands there: worked out once, and not for every picture while the list moves. */
@@ -185,6 +195,11 @@ final class ServicePage {
             addView(in, Ui.full());
         }
 
+        /** Drawn there; what takes the finger is as high as it needs. */
+        FrameLayout.LayoutParams at(float x, float y, float w, float h) {
+            return in.at(x, y, w, h);
+        }
+
         boolean isAsking() {
             return asking;
         }
@@ -194,9 +209,12 @@ final class ServicePage {
         }
     }
 
+    static final String NO_MILES = "No miles yet";
+
     private void buildMain() {
         top = new View(a) {
-            private final Paint label = Parts.label(Paint.Align.LEFT), big = Ui.paint(64f, 250, 118, Ui.WHITE, Paint.Align.LEFT), hint = Ui.paint(17f, 300, 104, 0xff9da0a4, Paint.Align.LEFT), fill = new Paint();
+            private final Paint label = Parts.label(Paint.Align.LEFT), big = Ui.paint(64f, 250, 118, Ui.WHITE, Paint.Align.LEFT), hint = Ui.paint(18f, 300, 100, 0xff9da0a4, Paint.Align.LEFT),
+                    odometer = Ui.paint(25f, 300, 106, 0xffd5d7da, Paint.Align.LEFT), none = Ui.paint(20f, 300, 100, 0xff9da0a4, Paint.Align.LEFT), fill = new Paint();
 
             @Override
             protected void onDraw(Canvas c) {
@@ -207,6 +225,10 @@ final class ServicePage {
                 String n = known ? String.valueOf(oil) : "--";
                 c.drawText(n, 38f, 178f, big);
                 if (known) Parts.label(c, "%", 38f + big.measureText(n) + 10f, 178f, label);
+                // beside the title, left of the tag of the traction mode. What every entry gets: it stands here also while there is none yet
+                double mi = Miles.last();
+                boolean heard = !Double.isNaN(mi);
+                c.drawText(heard ? miles(mi) : NO_MILES, 178f, 48f, heard ? odometer : none);
                 fill.setColor(0xff1a1e24);
                 c.drawRect(190f, 150f, 790f, 162f, fill);
                 if (known) {
@@ -248,8 +270,8 @@ final class ServicePage {
                 resetOil();
             }
         });
-        add(main, reset, 828f, 128f, 156f, 64f);
-        list = new Parts.Roll(a, 58f) {
+        add(main, reset, 828f, 128f, 156f, 56f);
+        list = new Parts.Roll(a, Spots.FINGER) {
             private final Paint name = Ui.paint(24f, 300, 106, 0xffdfe1e4, Paint.Align.LEFT), when = Ui.paint(20f, 300, 100, 0xff9da0a4, Paint.Align.LEFT), left = Ui.paint(24f, 300, 106, Ui.WHITE, Paint.Align.RIGHT),
                     leftOn = Ui.paint(24f, 400, 106, 0, Paint.Align.RIGHT), fill = new Paint(Paint.ANTI_ALIAS_FLAG), way = Parts.more();
 
@@ -264,20 +286,20 @@ final class ServicePage {
                 int s = r.status, color = s == ServiceLog.DUE ? Car.HOT_RED : Car.HOT_AMBER;
                 if (pressed) {
                     fill.setColor(0x0fffffff);
-                    c.drawRect(40f, 0f, 984f, 57f, fill);
+                    c.drawRect(40f, 0f, 984f, row - 1f, fill);
                 }
                 if (s > ServiceLog.FINE) {
                     fill.setColor(color);
-                    c.drawCircle(52f, 28f, 6f, fill);
+                    c.drawCircle(52f, 35f, 6f, fill);
                 }
-                c.drawText(Parts.fit(r.item.name, name, 316f), 74f, 36f, name);
-                c.drawText(r.when, 400f, 35f, when);
+                c.drawText(Parts.fit(r.item.name, name, 316f), 74f, 43f, name);
+                c.drawText(r.when, 400f, 42f, when);
                 Paint p = s > ServiceLog.FINE ? leftOn : left;
                 if (s > ServiceLog.FINE) p.setColor(color);
-                c.drawText(r.left, 940f, 36f, p);
-                Parts.more(c, 966f, 28f, way);
+                c.drawText(r.left, 940f, 43f, p);
+                Parts.more(c, 966f, 35f, way);
                 fill.setColor(0x1affffff);
-                c.drawRect(40f, 57f, 984f, 58f, fill);
+                c.drawRect(40f, row - 1f, 984f, row, fill);
             }
 
             @Override
@@ -302,10 +324,8 @@ final class ServicePage {
         if (Car.demoNow()) said = "Demo data is on: nothing goes to the car.";
         else if (Car.moving()) said = Same.PARKED;
         else if (!Sender.oilLifeReset()) said = Sender.why();
-        else {
-            ServiceLog.oilReset();
-            said = "Reset sent. It shows in the history once the car confirms it.";
-        }
+        // the log hears of it when it is on the wire
+        else said = "Reset requested. It shows in the history once the car confirms it.";
         Journal.note("oil life reset from the service page: " + said);
         fill(main);
     }
@@ -463,7 +483,7 @@ final class ServicePage {
                 pickDay();
             }
         });
-        sheet.addView(date, Ui.at(40f, 122f, 360f, 60f));
+        sheet.addView(date, Ui.at(40f, 114f, 360f, Spots.FINGER));
         miles = new Parts.Field(a, sheet, 180f, "--", 9, true);
         miles.plain();
         miles.setPadding(0, Ui.px(5f), 0, 0);
@@ -475,13 +495,13 @@ final class ServicePage {
                 doneBack.invalidate();
             }
         };
-        sheet.addView(miles, Ui.at(420f, 118f, 200f, 64f));
+        sheet.addView(miles, miles.at(420f, 118f, 200f, 64f));
         note = new Parts.Field(a, sheet, 330f, "What was done, by whom", ServiceLog.NOTE, false);
-        sheet.addView(note, Ui.at(40f, 274f, 944f, 56f));
+        sheet.addView(note, note.at(40f, 274f, 944f, 56f));
         part = new Parts.Field(a, sheet, 424f, "For next time", ServiceLog.PART, false);
-        sheet.addView(part, Ui.at(40f, 368f, 462f, 56f));
+        sheet.addView(part, part.at(40f, 368f, 462f, 56f));
         cost = new Parts.Field(a, sheet, 424f, "$", ServiceLog.COST, false);
-        sheet.addView(cost, Ui.at(522f, 368f, 462f, 56f));
+        sheet.addView(cost, cost.at(522f, 368f, 462f, 56f));
         doneHead = head(done, "");
         Widgets.Pill save = pill(done, "Save", 868f, 21f, 116f, 46f, 18f, new Runnable() {
             @Override
@@ -503,7 +523,7 @@ final class ServicePage {
                 else doneHead.say(ServiceLog.wrong(), 724f);
             }
         });
-        add(done, drop, 740f, 21f, 116f, 54f);
+        add(done, drop, 740f, 21f, 116f, 46f);
     }
 
     private void pickDay() {
@@ -639,7 +659,7 @@ final class ServicePage {
                 if (put != null) fillChange();
             }
         };
-        sheet.addView(name, Ui.at(40f, 128f, 944f, 56f));
+        sheet.addView(name, name.at(40f, 128f, 944f, 56f));
         moves = new FrameLayout(a);
         sheet.addView(moves, Ui.full());
         changeBack = new View(a) {
@@ -677,14 +697,14 @@ final class ServicePage {
             }
         };
         moves.addView(changeBack, Ui.at(0f, 0f, 1024f, 412f));
-        due = new Seg(a, 1.44f, "By miles", "By months", "Both", "Never");
+        due = Seg.head(a, "By miles", "By months", "Both", "Never");
         due.pick = new Seg.Pick() {
             @Override
             public void on(int i) {
                 picked(i);
             }
         };
-        moves.addView(due, Ui.at(300f, 110f, 684f, 60f));
+        moves.addView(due, Ui.at(300f, 104f, 684f, Spots.FINGER));
         for (int i = 0; i < 4; i++) {
             final int k = i;
             step[i] = new Parts.Round(a, i % 2 == 1, new Runnable() {
@@ -693,7 +713,7 @@ final class ServicePage {
                     step(k);
                 }
             });
-            moves.addView(step[i], Ui.at(i % 2 == 0 ? 596f : 920f, 210f, 64f, 64f));
+            moves.addView(step[i], Ui.at(i % 2 == 0 ? 592f : 916f, 206f, Spots.FINGER, Spots.FINGER));
         }
         normal = new Widgets.Pill(a, "Back to normal");
         normal.big(20f);
@@ -705,7 +725,8 @@ final class ServicePage {
                 else changeHead.say(ServiceLog.wrong(), 852f);
             }
         });
-        moves.addView(normal, Ui.at(784f, 336f, 200f, 56f));
+        normal.at(784f, 336f, 200f, 56f);
+        moves.addView(normal);
         delete = new Sure(a, "Delete", 20f, new Parts.Sure.Host() {
             @Override
             public void asks(boolean on) {
@@ -724,7 +745,7 @@ final class ServicePage {
                 changeHead.say(ServiceLog.wrong(), 852f);
             }
         });
-        moves.addView(delete, Ui.at(784f, 322f, 200f, 64f));
+        moves.addView(delete, delete.at(784f, 322f, 200f, 56f));
         changeHead = head(change, "");
         put = pill(change, "Add", 868f, 21f, 116f, 46f, 18f, new Runnable() {
             @Override
@@ -770,7 +791,7 @@ final class ServicePage {
     }
 
     private void buildHistory() {
-        past = new Parts.Roll(a, 70f) {
+        past = new Parts.Roll(a, Spots.FINGER) {
             private final Paint day = Ui.paint(20f, 300, 100, 0xffc9cbce, Paint.Align.LEFT), small = Ui.paint(18f, 300, 100, 0xff9da0a4, Paint.Align.LEFT), what = Ui.paint(24f, 300, 106, Ui.WHITE, Paint.Align.LEFT),
                     fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = Ui.stroke(2f, 0xff9aa3ad), way = Parts.more();
 
@@ -784,24 +805,29 @@ final class ServicePage {
                 ServiceLog.Entry e = entries.get(i);
                 if (pressed && opens(e)) {
                     fill.setColor(0x0fffffff);
-                    c.drawRect(40f, 0f, 984f, 69f, fill);
+                    c.drawRect(40f, 0f, 984f, row - 1f, fill);
                 }
                 String[] w = words[i];
                 if (w == null) w = words[i] = new String[]{e.day().isEmpty() ? "Date not known" : Today.words(e.day()), Double.isNaN(e.miles()) ? "" : ServiceLog.distance(e.miles()),
                         Parts.fit(ServiceLog.title(e), what, 690f), Parts.fit(ServiceLog.more(e), small, 690f)};
-                c.drawText(w[0], 40f, 30f, day);
-                c.drawText(w[1], 40f, 56f, small);
+                c.drawText(w[0], 40f, 31f, day);
+                c.drawText(w[1], 40f, 57f, small);
                 boolean cleared = e.kind().equals(ServiceLog.Entry.CLEAR);
                 if (e.kind().equals(ServiceLog.Entry.CODE)) {
                     fill.setColor(Car.HOT_AMBER);
                     c.drawCircle(232f, 22f, 6.5f, fill);
                 } else if (cleared) c.drawCircle(232f, 22f, 5.5f, ring);
                 what.setColor(cleared ? 0xffc9cbce : Ui.WHITE);
-                c.drawText(w[2], 250f, 30f, what);
-                c.drawText(w[3], 250f, 56f, small);
-                if (opens(e)) Parts.more(c, 966f, 35f, way);
+                c.drawText(w[2], 250f, 31f, what);
+                c.drawText(w[3], 250f, 57f, small);
+                if (opens(e)) Parts.more(c, 966f, 36f, way);
                 fill.setColor(0x1affffff);
-                c.drawRect(40f, 69f, 984f, 70f, fill);
+                c.drawRect(40f, row - 1f, 984f, row, fill);
+            }
+
+            @Override
+            boolean taps(int i) {
+                return opens(entries.get(i));
             }
 
             @Override

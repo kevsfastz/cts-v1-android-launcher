@@ -59,6 +59,18 @@ public class Canvas {
         return n;
     }
 
+    public Canvas(Bitmap b) {
+        this(b.i.createGraphics());
+    }
+
+    public void drawOval(RectF r, Paint p) {
+        drawOval(r.left, r.top, r.right, r.bottom, p);
+    }
+
+    public void drawBitmap(Bitmap b, float x, float y, Paint p) {
+        drawBitmap(b, null, new RectF(x, y, x + b.getWidth(), y + b.getHeight()), p);
+    }
+
     public void drawOval(float l, float t, float r, float b, Paint p) {
         put(new Ellipse2D.Float(l, t, r - l, b - t), p);
     }
@@ -145,6 +157,10 @@ public class Canvas {
         put(new Rectangle2D.Float(-9999, -9999, 19999, 19999), p);
     }
 
+    public void drawRect(RectF r, Paint p) {
+        drawRect(r.left, r.top, r.right, r.bottom, p);
+    }
+
     public void drawRect(float l, float t, float r, float b, Paint p) {
         if (r < l && p.style == Paint.Style.FILL) {
             float x = l;
@@ -228,7 +244,7 @@ public class Canvas {
             AffineTransform t = g.getTransform();
             Shape cl = g.getClip();
             Rectangle2D k = cl == null ? new Rectangle(-9999, -9999, 19999, 19999) : cl.getBounds2D();
-            texts.add(new Object[]{s, t.getTranslateX() + left * t.getScaleX(), t.getTranslateY() + y * t.getScaleY(), w * t.getScaleX(), p.size, t.getTranslateX() + k.getX() * t.getScaleX(), t.getTranslateX() + (k.getX() + k.getWidth()) * t.getScaleX(), a * (p.color >>> 24) / 255f, (float) (y * t.getScaleY() - 0.72 * p.size * t.getScaleY() - k.getY() * t.getScaleY())});
+            texts.add(new Object[]{s, t.getTranslateX() + left * t.getScaleX(), t.getTranslateY() + y * t.getScaleY(), w * t.getScaleX(), p.size, t.getTranslateX() + k.getX() * t.getScaleX(), t.getTranslateX() + (k.getX() + k.getWidth()) * t.getScaleX(), a * (p.color >>> 24) / 255f, (float) (y * t.getScaleY() - 0.72 * p.size * t.getScaleY() - k.getY() * t.getScaleY()), p.color});
         }
         Font f = p.font();
         if (p.spacing == 0f) {

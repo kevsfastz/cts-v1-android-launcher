@@ -43,7 +43,7 @@ final class PagesSheet extends GaugeSheet {
         });
         says = GaugeParts.text(this, "", 21f, 300, 106, GaugeParts.LINE, 252f, 48.3f, 560f);
         says.setGravity(android.view.Gravity.END);
-        addView(rows = new Rows(), Ui.at(40f, 104f, 380f, 408f));
+        addView(rows = new Rows(), Ui.at(40f, 84f, 380f, 432f));
         one = new FrameLayout(a);
         addView(one, Ui.full());
         start = new FrameLayout(a);
@@ -224,7 +224,7 @@ final class PagesSheet extends GaugeSheet {
             super(PagesSheet.this.getContext());
             PickSheet.fades(this);
             setDivider(null);
-            setDividerHeight(Ui.px(6f));
+            setDividerHeight(0);
             setAdapter(new BaseAdapter() {
                 @Override
                 public int getCount() {
@@ -282,18 +282,19 @@ final class PagesSheet extends GaugeSheet {
 
         @Override
         protected void onMeasure(int w, int h) {
-            setMeasuredDimension(Ui.px(380f), Ui.px(52f));
+            setMeasuredDimension(Ui.px(380f), Ui.px(PickSheet.ROW));
         }
 
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
             boolean me = p.id().equals(at) && !fresh;
-            GaugeParts.tile(c, 0f, 0f, 380f, 52f, me);
+            c.translate(0f, PickSheet.IN);
+            GaugeParts.tile(c, 0f, 0f, 380f, PickSheet.TILE, me);
             String t = GaugeFace.what(p);
             what.setColor(me ? Ui.WHITE : GaugeParts.SOFT);
-            c.drawText(PickSheet.fit(p.name(), me ? on : name, 340f - what.measureText(t)), 18f, 33f, me ? on : name);
-            c.drawText(t, 364f, 32.5f, what);
+            c.drawText(PickSheet.fit(p.name(), me ? on : name, 340f - what.measureText(t)), 18f, 39.5f, me ? on : name);
+            c.drawText(t, 364f, 39f, what);
         }
     }
 }

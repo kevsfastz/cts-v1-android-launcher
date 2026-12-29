@@ -113,7 +113,7 @@ final class StyleSheet extends GaugeSheet {
     }
 
     /** The plates under the gauges, the names of the styles, and the button with the reading. */
-    private final class Tiles extends View {
+    private final class Tiles extends View implements Spots.Has {
         private final Paint name = Ui.paint(20f, 300, 100, 0xffc9cbce, Paint.Align.CENTER), on = Ui.paint(20f, 400, 100, Ui.WHITE, Paint.Align.CENTER), what = Ui.paint(20f, 400, 100, Ui.WHITE, Paint.Align.LEFT);
         private final android.graphics.RectF r = new android.graphics.RectF(150.5f, 454.5f, 983.5f, 505.5f);
         GaugeStyle chosen;
@@ -145,8 +145,15 @@ final class StyleSheet extends GaugeSheet {
             GaugeParts.chevron(c, 956f, 480f, 18f, 2f, 0xffc9cbce, false);
         }
 
+        @Override
+        public void spots(Spots to) {
+            float x = Ui.ox / Ui.s, y = Ui.oy / Ui.s;
+            to.add("Shows", x + 150f, y + 454f, 834f, 52f, x + 140f, y + 444f, 850f, 72f);
+            for (int i = 0; board != null && i < styles.size(); i++) to.add(styles.get(i).name, x + board.spots[i].x0, y + board.spots[i].y0, board.spots[i].x1 - board.spots[i].x0, board.spots[i].y1 - board.spots[i].y0);
+        }
+
         private int under(float x, float y) {
-            if (y >= 448f && y < 512f && x >= 140f && x < 990f) return 100;
+            if (y >= 444f && y < 516f && x >= 140f && x < 990f) return 100;
             for (int i = 0; i < styles.size(); i++) if (board != null && board.spots[i].hit(x, y)) return i;
             return -1;
         }

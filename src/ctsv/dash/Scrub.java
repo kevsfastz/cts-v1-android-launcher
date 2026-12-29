@@ -143,7 +143,7 @@ final class Scrub {
     }
 
     /** Threads the launcher starts itself, and Android's own. Any other one may be called after somebody. test.py looks whether ours are all here. */
-    private static final Pattern THREADS = Pattern.compile("main|still there|last run|crash|journal|settings|car-link|engine-link|bus-recorder|code book|car color|carspin|room|feedback|report|report text|ctsv-startup|ctsv-startup-prime|book|search|update check|update|go back|"
+    private static final Pattern THREADS = Pattern.compile("main|still there|last run|crash|journal|settings|settings now|recording|car-link|engine-link|bus-recorder|code book|car color|carspin|room|fonts|translate|feedback|report|report text|ctsv-startup|ctsv-startup-prime|book|search|update check|update|go back|"
             + "Thread-\\d+|Binder:\\d+_\\w+|AsyncTask #\\d+|pool-\\d+-thread-\\d+|Timer-\\d+|RenderThread|queued-work-looper|\\w+Daemon");
 
     static String thread(String name) {

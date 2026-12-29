@@ -47,6 +47,12 @@ final class Traction {
     private static int armed = -1;
     /** how the last one went, in words, or "" */
     static String said = "";
+    private static final Runnable toldLong = new Runnable() {
+        @Override
+        public void run() {
+            said = "";
+        }
+    };
 
     /** The mode it is on the way to, or -1. */
     static int want() {
@@ -97,6 +103,12 @@ final class Traction {
 
     static void disarm() {
         armed = -1;
+        turn++;
+    }
+
+    private static void tell(String how) {
+        said = how;
+        if (!how.isEmpty()) Said.keep(toldLong);
     }
 
     /** One of the four buttons. Turning something off takes a second tap, turning everything on does not. demo: no car, only the screen. */
@@ -104,6 +116,7 @@ final class Traction {
         int sure = armed();
         disarm();
         said = "";
+        if (want < 0) asked = -1;
         if (want >= 0) {
             // a tap on any of them while it works: enough
             stop("you tapped again");
@@ -111,8 +124,9 @@ final class Traction {
         }
         // what can't be had is said now, not after the second tap
         String no = demo ? null : not(mode);
-        if (no == null && Car.traction == mode && (demo || CarLink.tractionKnown())) no = "The car is already in that mode.";
-        if (no != null) said = no;
+        if (no == null && Car.traction == mode && (demo || CarLink.tractionKnown())) no = ALREADY;
+        if (no != null) tell(no);
+        else if (mode == Car.TC_ON && !demo && !CarLink.tractionKnown()) onlyIfOff();
         else if (mode != Car.TC_ON && sure != mode) {
             armed = mode;
             armedAt = SystemClock.elapsedRealtime();
@@ -125,6 +139,38 @@ final class Traction {
             go(mode);
         }
     }
+
+    /** the brake computer's packet about itself, for the log and for onlyIfOff() */
+    private static final String PACKET = "28 2A0121";
+    /** another one of these: whatever was asked before that is over */
+    private static int turn;
+
+    /**
+     * Everything on, and the answer to the last press was missed: when everything is on already, one press more turns traction control off. So
+     * the brake computer is asked first, see CarState.modeIn(). Without an answer nothing is pressed.
+     */
+    private static void onlyIfOff() {
+        final int mine = turn;
+        said = "Asking the car...";
+        Asks.jobOnce(PACKET, new Asks.Heard() {
+            @Override
+            public void answer(String ask, int[] d, long at) {
+                if (mine != turn || want >= 0) return;
+                int is = CarState.modeIn(d);
+                tell(is == Car.TC_ON ? ALREADY : is >= 0 ? "" : UNKNOWN);
+                if (is <= Car.TC_ON) return;
+                byHand = true;
+                go(Car.TC_ON);
+            }
+
+            @Override
+            public void no(String ask, String why) {
+                if (mine == turn && want < 0) tell(UNKNOWN);
+            }
+        });
+    }
+
+    private static final String ALREADY = "The car is already in that mode.";
 
     /**
      * The mode the owner wants at every start: he has confirmed it when he picked it. Leaving a page does not stop it, but the
@@ -164,6 +210,7 @@ final class Traction {
 
     /** Something more important came up. The button is let go in any case. */
     static void stop(String why) {
+        turn++;
         if (want < 0) return;
         over("Stopped: " + why + ".");
     }
@@ -172,6 +219,7 @@ final class Traction {
     static void heard(String bytes) {
         if (!isOurs(bytes) || SystemClock.elapsedRealtime() - Sender.heldAt() < OWN_MS) return;
         AtStart.button();
+        turn++;
         if (want >= 0) stop("the button on the wheel was pressed");
     }
 
@@ -182,6 +230,7 @@ final class Traction {
         before = CarLink.tractionKnown() ? Car.traction : -1;
         answered = false;
         button = Sender.hold(PRESS, LET_GO, AGAIN_MS, holding ? HOLD_MS : ANSWER_MS, !byHand || want == Car.STABILITY_OFF);
+        if (button != null && !byHand) button.byItself();
         if (button == null) {
             String no = not(want);
             over(no != null ? no : rolls() ? ROLLS : Sender.heldNot());
@@ -237,7 +286,7 @@ final class Traction {
         if (Sender.holding()) return;
         // a press on a guess could turn off what it is meant to turn on
         if (!CarLink.tractionKnown()) {
-            over(held ? "The car didn't say that it went to \"" + NAME[want] + "\". Press the button on the wheel once." : UNKNOWN);
+            over(held ? NOT_SAID + NAME[want] + "\". Press the button on the wheel once." : UNKNOWN);
             return;
         }
         if (Car.traction == want) {
@@ -247,10 +296,29 @@ final class Traction {
         if (freeAt == 0) freeAt = now;
         if (now - freeAt < PAUSE_MS) return;
         if (held || presses >= PRESSES || now - startedAt >= ALL_MS) {
-            over("The car stayed in \"" + NAME[Car.traction] + "\". It didn't go to \"" + NAME[want] + "\".");
+            over(stayed(want));
             return;
         }
         press();
+    }
+
+    private static String stayed(int mode) {
+        return "The car stayed in \"" + NAME[Car.traction] + "\". It didn't go to \"" + NAME[mode] + "\".";
+    }
+
+    private static final String NOT_SAID = "The car didn't say that it went to \"";
+    /** what the last one was to do, or -1 */
+    private static int asked = -1;
+
+    /** Nobody knew the mode, and the brake computer has said it now: a sentence that the car didn't say it is over. */
+    static void found() {
+        if (want >= 0 || !(said.equals(SILENT) || said.equals(UNKNOWN) || said.startsWith(NOT_SAID))) return;
+        // the brake computer has the same answer for these two: whether it went there is not known
+        if (asked == Car.COMPETITIVE && Car.traction == Car.TC_OFF) return;
+        String was = said;
+        silent = false;
+        tell(asked < 0 || asked == Car.traction ? "" : stayed(asked));
+        AtStart.found(was, said);
     }
 
     private static final String ROLLS = "Stopped: the car moves.";
@@ -276,9 +344,10 @@ final class Traction {
         Sender.letGo(button, how);
         button = null;
         Journal.note("traction: " + (how.isEmpty() ? "the car says " + NAME[Car.traction] : how) + " (" + presses + (presses == 1 ? " press)" : " presses)"));
+        asked = want;
         want = -1;
         pressed = silent = false;
-        said = how;
+        tell(how);
         h.removeCallbacks(look);
         look21("traction: the brake computer's packet 21 is ");
     }
@@ -289,11 +358,14 @@ final class Traction {
     private static void look21(final String note) {
         packet = "";
         if (Sender.sendNot() != null) return;
-        Asks.once("28 2A0121", new Asks.Heard() {
+        Asks.once(PACKET, new Asks.Heard() {
             @Override
             public void answer(String ask, int[] data, long at) {
                 if (note.isEmpty()) packet = Signals.hex(data);
-                else Journal.note(note + Signals.hex(data) + (CarLink.tractionKnown() ? ", " + NAME[Car.traction] : ""));
+                else {
+                    Again.mode(data, at);
+                    Journal.note(note + Signals.hex(data) + (CarLink.tractionKnown() ? ", " + NAME[Car.traction] : ""));
+                }
             }
 
             @Override

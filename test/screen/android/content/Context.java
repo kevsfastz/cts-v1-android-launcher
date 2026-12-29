@@ -8,6 +8,10 @@ public class Context {
         return am;
     }
 
+    public java.io.File getFilesDir() {
+        return new java.io.File(System.getProperty("java.io.tmpdir"), "ctsv-screens");
+    }
+
     public Context getApplicationContext() {
         return this;
     }

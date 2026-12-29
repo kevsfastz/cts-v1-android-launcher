@@ -80,6 +80,19 @@ final class Counters {
         write(false);
     }
 
+    /**
+     * The settings were damaged and come out of their second copy, which may be older than what the car has counted since. They get what the
+     * small file knows of them: so it does not look as if somebody else had written there, and the small file counts.
+     */
+    static Map<String, Object> asLast(Map<String, Object> settings, Map<String, ?> own) {
+        for (String n : NAMES) {
+            Object last = good(n, own.get(WAS + n));
+            // without a count of its own the small file has nothing to put in its place
+            if (last != null && good(n, own.get(n)) != null) settings.put(n, last);
+        }
+        return settings;
+    }
+
     private static void write(boolean surely) {
         if (!news || own == null) return;
         news = false;

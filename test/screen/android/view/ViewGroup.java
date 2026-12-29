@@ -28,7 +28,7 @@ public class ViewGroup extends View {
     }
 
     public void addView(View v) {
-        addView(v, new MarginLayoutParams(-1, -1));
+        addView(v, v.lp != null ? v.lp : new MarginLayoutParams(-1, -1));
     }
 
     public void addView(View v, LayoutParams p) {
@@ -57,6 +57,11 @@ public class ViewGroup extends View {
         if (target == v) target = null;
         v.parent = null;
         if (was) attach(v, false);
+    }
+
+    @Override void seen(View changed, int v) {
+        super.seen(changed, v);
+        for (View k : new ArrayList<>(kids)) k.seen(changed, v);
     }
 
     public void removeAllViews() {
@@ -103,6 +108,9 @@ public class ViewGroup extends View {
         return false;
     }
 
+    public void requestDisallowInterceptTouchEvent(boolean b) {
+    }
+
     public int indexOfChild(View v) {
         return kids.indexOf(v);
     }
@@ -112,8 +120,9 @@ public class ViewGroup extends View {
             target = null;
             if (!onInterceptTouchEvent(e)) for (int i = kids.size() - 1; i >= 0; i--) {
                 View v = kids.get(i);
-                if (v.getVisibility() != VISIBLE || e.x < v.left || e.y < v.top || e.x >= v.left + v.w || e.y >= v.top + v.h) continue;
-                if (v.touch(e.by(v.left, v.top))) {
+                float l = v.left + v.tx, t = v.top + v.ty;
+                if (v.getVisibility() != VISIBLE || e.x < l || e.y < t || e.x >= l + v.w || e.y >= t + v.h) continue;
+                if (v.touch(e.by(l, t))) {
                     target = v;
                     return true;
                 }
@@ -124,12 +133,12 @@ public class ViewGroup extends View {
             if (onInterceptTouchEvent(e)) {
                 View t = target;
                 target = null;
-                t.touch(e.as(3).by(t.left, t.top));
+                t.touch(e.as(3).by(t.left + t.tx, t.top + t.ty));
                 return true;
             }
             View t = target;
             if (e.a != 2) target = null;
-            return t.touch(e.by(t.left, t.top));
+            return t.touch(e.by(t.left + t.tx, t.top + t.ty));
         }
         return onTouchEvent(e);
     }

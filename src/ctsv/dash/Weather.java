@@ -19,13 +19,15 @@ import java.util.concurrent.Executor;
  * The weather where the car is, from the National Weather Service (api.weather.gov: free, no account, the United States only): its
  * warnings, the weather now and in the next hours, and the radar around the car.
  *
- * What leaves the radio: the place, rounded to two decimals (about a kilometer), while the warnings are not switched off or the weather
- * page is open. Otherwise nothing is asked, and the place is not even remembered. It is never kept or logged. The Census Bureau, which
- * has the roads that lie under the radar, is only asked for a piece of the map 430 miles wide.
+ * What leaves the radio: the place, rounded to two decimals (about a kilometer), while the warnings are not switched off, the weather
+ * page is open or the radar is kept fresh. Otherwise nothing is asked, and the place is not even remembered. It is never kept or logged.
+ * The Census Bureau, which has the roads that lie under the radar, is only asked for a piece of the map, 430 miles wide or, closer in, 100.
+ * Those pieces are kept as files.
  *
- * What it costs: the warnings are asked every five minutes, a few hundred bytes each time. Everything else only while the weather page is
- * open. One thing at a time, so a slow hotspot is never asked for several at once, and when something fails it waits longer and longer.
- * What has come stays until it is too old.
+ * What it costs: the warnings are asked every five minutes, a few hundred bytes each time. Nothing else at the start. Once he has opened
+ * the weather page the newest radar picture is kept fresh in the background, every five minutes, so that it is there when he looks again:
+ * until the key goes off, or for half an hour. All the rest only while the page is open. Then two things at a time at most, and when
+ * something fails it waits longer and longer. What has come stays until it is too old.
  *
  * The radio's clock may be wrong. So the time that counts is the Weather Service's own, which comes with every answer. Main thread; the
  * fetching itself happens on another one.
@@ -35,16 +37,18 @@ final class Weather {
     }
 
     /** the settings */
-    static final String ALERTS = "weatherAlerts", SEEN = "weatherSeen";
+    static final String ALERTS = "weatherAlerts", SEEN = "weatherSeen", ZOOM = "radarZoom";
 
     private static final String API = "https://api.weather.gov/";
     private static final long MINUTE = 60000L, HOUR = 60 * MINUTE;
     private static final long LOOK_MS = 15000L, ALERTS_MS = 5 * MINUTE, HOURS_MS = HOUR, NOW_MS = 15 * MINUTE, RADAR_MS = 5 * MINUTE, OUTSIDE_MS = HOUR, UNDER_MS = 10 * MINUTE;
+    /** so long the radar is kept fresh after the page was left; and so long something may take before it is said */
+    private static final long KEEP_MS = 30 * MINUTE, SIGN_MS = 2000L;
     private static final long[] AGAIN_MS = {30000L, MINUTE, 2 * MINUTE, 5 * MINUTE};
     /** warnings without a fresh word about them: so long they still count when they have no end of their own */
     private static final long STALE_MS = HOUR;
-    private static final long OLD_READING_MS = 2 * HOUR;
-    private static final double NEW_PLACE = 10, NEW_ALERTS = 5, OUTSIDE_MILES = 25;
+    private static final long OLD_READING_MS = 2 * HOUR, OLD_RAIN_MS = 20 * MINUTE;
+    private static final double NEW_PLACE = 10, NEW_ALERTS = 5, OUTSIDE_MILES = 25, BEHIND_MILES = 15;
     static final int HOURS = 12;
 
     // ---------- the way to the internet ----------
@@ -77,15 +81,26 @@ final class Weather {
             return Download.ask(url, most);
         }
     };
-    static Executor worker = new Executor() {
-        private java.util.concurrent.ExecutorService one;
+    /** what fetches: two at a time. And what reads files and unpacks pictures: that never waits for an answer. Their threads end when there is nothing to do */
+    static Executor worker = threads(2), quick = threads(1);
+    /** the roads that are on the radio, null = none are kept */
+    static MapFiles files;
 
-        @Override
-        public synchronized void execute(Runnable r) {
-            if (one == null) one = java.util.concurrent.Executors.newSingleThreadExecutor();
-            one.execute(r);
-        }
-    };
+    private static Executor threads(int n) {
+        final java.util.concurrent.ThreadFactory f = java.util.concurrent.Executors.defaultThreadFactory();
+        java.util.concurrent.ThreadPoolExecutor e = new java.util.concurrent.ThreadPoolExecutor(n, n, 20, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>(),
+                new java.util.concurrent.ThreadFactory() {
+                    @Override
+                    public Thread newThread(Runnable r) {
+                        Thread t = f.newThread(r);
+                        // the music and the screen go first
+                        t.setPriority(Thread.NORM_PRIORITY - 1);
+                        return t;
+                    }
+                });
+        e.allowCoreThreadTimeOut(true);
+        return e;
+    }
 
     // ---------- what the screens read ----------
 
@@ -125,6 +140,18 @@ final class Weather {
 
     private static SharedPreferences sp;
     private static boolean page;
+    /** The page was open and is closed now: the newest radar picture is kept fresh. Since when. */
+    private static boolean kept;
+    private static long leftAt;
+    /** the radio sleeps or is short of memory: nothing is kept until he opens the page again */
+    private static boolean asleep;
+
+    interface Car {
+        /** Nobody needs the radio for something better: no job or test of the car, not on Track, and there is memory. */
+        boolean spare();
+    }
+
+    static Car car;
     /** how it comes: only what is dangerous now */
     private static int choice = WeatherAlerts.SERIOUS;
     private static WeatherAlerts seen = new WeatherAlerts("");
@@ -139,7 +166,7 @@ final class Weather {
 
     /** Somebody wants to know something. */
     private static boolean on() {
-        return page || choice != WeatherAlerts.OFF;
+        return page || kept || choice != WeatherAlerts.OFF;
     }
 
     /** WeatherAlerts.OFF, SERIOUS or ALL */
@@ -188,6 +215,11 @@ final class Weather {
         return freshAt;
     }
 
+    /** What is on the page came long ago: the radio has slept, and the first answer is still on its way. */
+    static boolean old() {
+        return freshAt > 0 && clock() - freshAt > HOURS_MS + 15 * MINUTE;
+    }
+
     /** Nobody has answered the last two times, whoever was asked. */
     static boolean offline() {
         return silent >= 2;
@@ -205,6 +237,25 @@ final class Weather {
 
     /** Android lets the launcher know where the car is; the page looks at that when it opens. */
     static boolean mayKnow = true;
+    /** Android's own switch for it is off. */
+    static boolean gpsOff;
+    /** when the GPS was heard the last time, or the launcher began to listen; the time the radio sleeps does not count */
+    private static long heardAt;
+    private static final long NO_GPS_MS = 3 * MINUTE;
+
+    /** What there is to say while the GPS gives no place. */
+    static String noGps() {
+        return gpsOff ? "Location is off in Android's settings." : SystemClock.uptimeMillis() - heardAt < NO_GPS_MS ? "Waiting for the GPS." : "No GPS yet. Is its antenna plugged in?";
+    }
+
+    /** He counts on the storm alerts, and they can't come: why. "" = they work. */
+    static String deaf() {
+        if (choice == WeatherAlerts.OFF) return "";
+        boolean nowhere = Double.isNaN(lat) || lost();
+        if (nowhere) return !mayKnow ? "the launcher may not see where the car is" : gpsOff ? "location is off" : SystemClock.uptimeMillis() - heardAt < NO_GPS_MS ? "" : "no GPS";
+        if (outside) return "they only come in the United States";
+        return failed[ALERT] < 2 ? "" : offline() ? "no internet" : "the weather service does not answer";
+    }
 
     /** They have nothing for this place. */
     static boolean outside() {
@@ -220,8 +271,8 @@ final class Weather {
 
     /** Why there is nothing, or nothing new, in words; "" when all is well. */
     static String why() {
-        if (Double.isNaN(lat)) return mayKnow ? "Waiting for the GPS." : "The launcher may not see where the car is.";
-        if (lost()) return "Waiting for the GPS.";
+        if (Double.isNaN(lat)) return mayKnow ? noGps() : "The launcher may not see where the car is.";
+        if (lost()) return noGps();
         // where they have warnings it is their country
         if (nowhere && !outside && choice != WeatherAlerts.OFF && failed[ALERT] == 0 && alertsAt > 0) return "The weather service has no forecast for this place.";
         if (outside()) return "Weather only works in the United States.";
@@ -232,13 +283,33 @@ final class Weather {
 
     /** What stands in the place of the radar, one sentence a line: what is missing, and what to do. "" = there is something to see. */
     static String noRadar() {
-        if (Double.isNaN(lat)) return mayKnow ? "Waiting for the GPS." : why() + "\nTap to allow it.";
+        if (Double.isNaN(lat)) return mayKnow ? noGps() : why() + "\nTap to allow it.";
         if (outside) return why();
         if (RainMap.sheet(lat, lng) == null) return "There is no radar for this place.";
         if (!rain.pictures().isEmpty() || rain.under(0) != null || rain.under(1) != null) return "";
         if (offline()) return why() + (Today.known() ? "\nIt shows up when the radio has internet." : "");
-        return lost() ? why() : oldRadar() ? "The radar does not answer right now." : "One moment...";
+        return lost() ? why() : oldRadar() ? "The radar does not answer right now." : WAIT;
     }
+
+    /**
+     * What stands on the map when there is one, one sentence a line: an empty one looks as if it had not loaded. "" = it speaks for itself.
+     * w and h: so much of it is seen around the car. old: the map from before is still shown, larger or smaller, until the new one is there.
+     */
+    static String onRadar(double w, double h, boolean old) {
+        // what comes at once needs no words
+        boolean late = SystemClock.elapsedRealtime() - needAt >= SIGN_MS;
+        String none = noRadar();
+        if (!none.isEmpty()) return old && (late || !none.equals(WAIT)) ? none : "";
+        List<RainMap.Picture> l = rain.pictures();
+        String s = "";
+        if (l.isEmpty()) s = offline() ? why() : oldRadar() ? "The radar does not answer right now." : late ? WAIT : "";
+        else if (!lost() && rain.dry(lat, lng, w, h)) s = clock() - l.get(l.size() - 1).at > OLD_RAIN_MS ? "There was no rain near you." : "No rain near you.";
+        if (rain.under(0) != null || rain.underOut(0) || !late) return s;
+        return (s.isEmpty() ? "" : s + "\n") + (offline() ? "No road map without internet." : "The road map is still loading.");
+    }
+
+    /** it is being fetched right now */
+    static final String WAIT = "One moment...";
 
     // ---------- settings ----------
 
@@ -246,9 +317,13 @@ final class Weather {
         sp = settings;
         Object c = sp.getAll().get(ALERTS), s = sp.getAll().get(SEEN);
         choice = c instanceof Integer && (Integer) c >= 0 && (Integer) c <= 2 ? (Integer) c : WeatherAlerts.SERIOUS;
-        page = false;
+        page = kept = false;
+        rain.step(0);
+        Object z = sp.getAll().get(ZOOM);
+        zoom = z instanceof Integer && (Integer) z >= 0 && (Integer) z < RainMap.STEPS ? (Integer) z : 0;
         seen = new WeatherAlerts(s instanceof String ? (String) s : "");
         offset = other = 0;
+        heardAt = SystemClock.uptimeMillis();
         forget();
         if (on()) begin();
     }
@@ -268,6 +343,28 @@ final class Weather {
         soon();
     }
 
+    private static int zoom;
+
+    /** How close he wants the large map, 0 = the widest. */
+    static int zoom() {
+        return zoom;
+    }
+
+    static void zoom(int step) {
+        zoom = step;
+        sp.edit().putInt(ZOOM, step).apply();
+        close(step);
+    }
+
+    /** Whoever is in front looks at the radar from so close. */
+    static void close(int step) {
+        if (!page || step == rain.step()) return;
+        rain.step(step);
+        if (!Double.isNaN(lat)) here();
+        soon();
+        changed();
+    }
+
     private static void remember() {
         // before their first answer nobody knows for sure what is over: the radio's clock may stand in 2018
         String s = seen.save(offset != 0 ? clock() : 0);
@@ -277,7 +374,8 @@ final class Weather {
     /** Everything that hangs on a place or a time. */
     private static void forget() {
         turn++;
-        busy = outside = nowhere = false;
+        java.util.Arrays.fill(busy, false);
+        outside = nowhere = kept = false;
         silent = 0;
         java.util.Arrays.fill(failed, 0);
         java.util.Arrays.fill(againAt, 0);
@@ -288,8 +386,8 @@ final class Weather {
         hours.clear();
         rain.forget();
         freshAt = 0;
-        hourly = gone = stationsUrl = radarBox = null;
-        underAt[0] = underAt[1] = -100 * HOUR;
+        hourly = gone = stationsUrl = null;
+        nowhereYet();
         stations.clear();
         alertsAt = hoursAt = nowAt = radarAt = -100 * HOUR;
         h.removeCallbacks(look);
@@ -304,7 +402,9 @@ final class Weather {
 
     /** Every GPS fix. */
     static void at(double la, double ln) {
-        if (!on() || Double.isNaN(la) || Double.isNaN(ln) || Math.abs(la) > 85 || Math.abs(ln) > 180 || (la == 0 && ln == 0)) return;
+        if (Double.isNaN(la) || Double.isNaN(ln) || Math.abs(la) > 85 || Math.abs(ln) > 180 || (la == 0 && ln == 0)) return;
+        heardAt = SystemClock.uptimeMillis();
+        if (!on()) return;
         boolean first = Double.isNaN(lat) || lost();
         fixAt = SystemClock.elapsedRealtime();
         fixMiles = Miles.now();
@@ -324,22 +424,57 @@ final class Weather {
 
     /** The weather page opens or is left. */
     static void page(boolean open) {
-        page = open;
         if (open) {
+            page = true;
+            kept = asleep = false;
+            rain.open();
             // he is looking: a try now, however long it would have waited
             java.util.Arrays.fill(againAt, 0);
+            needAt = SystemClock.elapsedRealtime();
+            if (!Double.isNaN(lat)) here();
             soon();
-        } else if (!on()) forget();
-        // the pictures stay as they came, half a megabyte: he looks again, and they move at once
+            return;
+        }
+        if (!page) return;
+        page = false;
+        // he looks again: the newest picture stays, a hundred kilobytes, and is kept fresh
+        rain.rest();
+        // on a very wet day the roads had to go: the next time they are read again
+        nowhereYet();
+        kept = !asleep && !CarLink.parked && !Double.isNaN(lat);
+        leftAt = SystemClock.elapsedRealtime();
+        if (!on()) forget();
     }
 
-    // ---------- one thing after the other ----------
+    /** The key goes off, the radio sleeps or is short of memory: the radar is let go of, and stays away until he opens the page again. */
+    static void sleeps() {
+        kept = false;
+        asleep = true;
+        rain.forget();
+        nowhereYet();
+        radarAt = -100 * HOUR;
+        if (!on()) forget();
+        if (page) changed();
+    }
+
+    /** Android needs memory. What he looks at stays. */
+    static void little() {
+        if (!page) sleeps();
+    }
+
+    // ---------- one thing after the other, of each kind ----------
 
     private static final Handler h = new Handler(Looper.getMainLooper());
     /** counts up when everything is forgotten: an answer from before does not count */
     private static int turn;
     /** outside: they have no warnings for it, so it is another country. nowhere: they have no forecast for it, the warnings go on */
-    private static boolean busy, outside, nowhere;
+    private static boolean outside, nowhere;
+    /**
+     * The three kinds of questions: about the sky, from the Weather Service; the radar, from its map server; and the roads. Of each kind one
+     * after the other, and two together at most, so a slow hotspot is not asked for everything at once and no kind waits behind all the others.
+     */
+    private static final int SKY = 0, RAIN = 1, MAP = 2;
+    private static final boolean[] busy = new boolean[3];
     /** when the GPS was heard, and at how many miles */
     private static long fixAt;
     private static double fixMiles = Double.NaN;
@@ -347,7 +482,7 @@ final class Weather {
      * What can be asked for. Each one waits for itself when it fails: the radar comes from another house than the forecast, and one that has
      * trouble doesn't take the others with it.
      */
-    private static final int ALERT = 0, PLACE = 1, NEXT = 2, NOW = 3, TIMES = 4, PICTURE = 5, PARTS = 6;
+    private static final int ALERT = 0, PLACE = 1, NEXT = 2, NOW = 3, TIMES = 4, PICTURE = 5, ROADS = 6, COAST = 7, PARTS = 8;
     /** how often in a row, and when it may be asked again */
     private static final int[] failed = new int[PARTS];
     private static final long[] againAt = new long[PARTS];
@@ -355,9 +490,20 @@ final class Weather {
     private static int silent;
     private static long alertsAt, hoursAt, nowAt, radarAt;
     private static double placeLat, placeLng, alertLat, alertLng, outLat, outLng, noLat, noLng;
-    private static final long[] underAt = new long[2];
     /** gone: the forecast's address that was not there any more */
-    private static String hourly, gone, stationsUrl, radarBox;
+    private static String hourly, gone, stationsUrl;
+    /** the piece of the map that was looked for on the radio, "" = none yet; whether that goes on; and since when somebody waits for this piece */
+    private static String piece = "";
+    private static boolean looking;
+    private static int looks;
+    private static long needAt;
+
+    /** No piece any more, and what is still looked for doesn't count. */
+    private static void nowhereYet() {
+        piece = "";
+        looking = false;
+        looks++;
+    }
     private static final List<String> stations = new ArrayList<String>();
     private static int station;
     /** the Weather Service's clock minus the radio's steady one, 0 = not known yet */
@@ -382,7 +528,9 @@ final class Weather {
         @Override
         public void run() {
             h.removeCallbacks(this);
-            h.postDelayed(this, LOOK_MS);
+            // without the warnings and the page there is only the radar to look after
+            h.postDelayed(this, page || choice != WeatherAlerts.OFF ? LOOK_MS : RADAR_MS);
+            if (kept && (CarLink.parked || SystemClock.elapsedRealtime() - leftAt >= KEEP_MS)) sleeps();
             over();
             step();
         }
@@ -395,6 +543,10 @@ final class Weather {
     }
 
     private abstract static class Took {
+        /** The thread that has fetched it: what takes long to read. */
+        void read(Answer a) {
+        }
+
         /** Main thread. False: it was not what it should be. */
         abstract boolean on(Answer a) throws JSONException;
 
@@ -408,36 +560,106 @@ final class Weather {
         return t >= againAt[part];
     }
 
+    /** Nothing of this kind is asked right now, and not too much at all. */
+    private static boolean free(int kind) {
+        int n = 0;
+        for (boolean b : busy) if (b) n++;
+        return !busy[kind] && n < (page ? 2 : 1);
+    }
+
     /** What is due now, the most important first. */
     private static void step() {
         final long t = SystemClock.elapsedRealtime();
-        if (!on() || busy || CarLink.parked || Double.isNaN(lat) || lost()) return;
+        if (!on() || CarLink.parked || Double.isNaN(lat) || lost()) return;
         if (outside) {
             // over there it may be another country's weather all day: asked again after an hour or some miles
             if (t - outsideAt < OUTSIDE_MS && !away(outLat, outLng, OUTSIDE_MILES)) return;
             outside = false;
         }
         if (nowhere && (t - nowhereAt >= OUTSIDE_MS || away(noLat, noLng, OUTSIDE_MILES))) nowhere = false;
-        final String here = String.format(Locale.US, "%.2f,%.2f", lat, lng);
-        final double la = lat, ln = lng;
-        if (may(ALERT, t) && choice != WeatherAlerts.OFF && (t - alertsAt >= ALERTS_MS || (t - alertsAt >= MINUTE && away(alertLat, alertLng, NEW_ALERTS)))) {
-            get(ALERT, API + "alerts/active?point=" + here, 3000000, new Took() {
-                @Override
-                public boolean on(Answer a) throws JSONException {
-                    alerts = WeatherAlerts.read(a.text(), clock());
-                    alertsAt = SystemClock.elapsedRealtime();
-                    alertLat = la;
-                    alertLng = ln;
-                    tell();
-                    return true;
-                }
-            });
+        if (!page) {
+            alarms(t);
+            // only the newest picture, and not while the radio has something better to do
+            if (kept && (t - radarAt >= RADAR_MS || rain.next() != 0) && free(RAIN) && (car == null || car.spare()) && rain.at(lat, lng)) radar(t);
             return;
         }
-        if (!page) return;
+        boolean there = here();
+        // a storm alert that is due takes the first free line, before any picture and before the radio has looked for its roads
+        alarms(t);
+        if (there) radar(t);
+        // a few milliseconds, and it is known whether the roads have to be fetched
+        if (there && looking) return;
+        // the roads right after it. Those that did not come wait until nothing else is due
+        if (there && failed[ROADS] == 0) under(t, 0);
+        sky(t);
+        if (there) under(t, 1);
+        if (there) under(t, 0);
+    }
+
+    /** The piece of the map the car is on. Its roads may be on the radio: they are looked for before anybody asks for them. */
+    private static boolean here() {
+        if (!rain.at(lat, lng)) return false;
+        final String box = rain.box().key();
+        if (box.equals(piece)) return true;
+        piece = box;
+        needAt = SystemClock.elapsedRealtime();
+        final MapFiles from = files;
+        if (from == null || rain.under(0) != null && rain.under(1) != null) return true;
+        looking = true;
+        final int mine = ++looks;
+        quick.execute(new Runnable() {
+            @Override
+            public void run() {
+                final byte[][] got = {from.read(name(box, 0)), from.read(name(box, 1))};
+                h.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mine != looks) return;
+                        looking = false;
+                        for (int i = 0; i < 2; i++) if (got[i] != null) rain.underCame(box, i, got[i]);
+                        changed();
+                        soon();
+                    }
+                });
+            }
+        });
+        return true;
+    }
+
+    /** What it is called among the files. The number in front goes up when the lines are drawn in another way. */
+    private static String name(String box, int which) {
+        return "1 " + box + " " + which;
+    }
+
+    /** The place as it goes out, and nothing closer. */
+    private static String point() {
+        return String.format(Locale.US, "%.2f,%.2f", lat, lng);
+    }
+
+    /** The warnings. */
+    private static void alarms(long t) {
+        if (choice == WeatherAlerts.OFF || !free(SKY) || !may(ALERT, t) || t - alertsAt < ALERTS_MS && (t - alertsAt < MINUTE || !away(alertLat, alertLng, NEW_ALERTS))) return;
+        final double la = lat, ln = lng;
+        get(SKY, ALERT, API + "alerts/active?point=" + point(), 3000000, new Took() {
+            @Override
+            public boolean on(Answer a) throws JSONException {
+                alerts = WeatherAlerts.read(a.text(), clock());
+                alertsAt = SystemClock.elapsedRealtime();
+                alertLat = la;
+                alertLng = ln;
+                tell();
+                return true;
+            }
+        });
+    }
+
+    /** What is on the left side of the page. */
+    private static void sky(long t) {
+        if (!free(SKY)) return;
+        final double la = lat, ln = lng;
         boolean known = hourly != null && !away(placeLat, placeLng, NEW_PLACE);
         if (!known && !nowhere && may(PLACE, t)) {
-            get(PLACE, API + "points/" + here, 200000, new Took() {
+            get(SKY, PLACE, API + "points/" + point(), 200000, new Took() {
                 @Override
                 public boolean on(Answer a) throws JSONException {
                     JSONObject p = Lines.object(a.text()).optJSONObject("properties");
@@ -467,7 +689,7 @@ final class Weather {
                 }
             });
         } else if (known && may(NEXT, t) && t - hoursAt >= HOURS_MS) {
-            get(NEXT, hourly, 3000000, new Took() {
+            get(SKY, NEXT, hourly, 3000000, new Took() {
                 @Override
                 public boolean on(Answer a) throws JSONException {
                     List<Hour> l = readHours(a.text());
@@ -481,44 +703,35 @@ final class Weather {
         } else if (known && may(NOW, t) && t - nowAt >= NOW_MS) {
             if (stations.isEmpty()) stations();
             else reading();
-        } else if (rain.at(la, ln)) radar(t);
+        }
     }
 
-    /** The newest picture first, then the roads under it, then the older ones. */
+    /** The times, and then the newest picture first. */
     private static void radar(long t) {
+        if (!free(RAIN)) return;
         final String box = rain.box().key();
-        if (t - radarAt >= RADAR_MS || !box.equals(radarBox)) {
-            if (may(TIMES, t)) {
-                get(TIMES, rain.timesUrl(), 400000, new Took() {
-                    @Override
-                    public boolean on(Answer a) {
-                        if (!rain.times(a.text())) return false;
-                        radarAt = SystemClock.elapsedRealtime();
-                        radarBox = box;
-                        return true;
-                    }
-                });
-                return;
-            }
-        }
-        for (int i = 0; i < 2 && !rain.pictures().isEmpty(); i++) {
-            final int which = i;
-            String url = t - underAt[i] >= UNDER_MS ? rain.underUrl(i) : null;
-            if (url == null) continue;
-            // without it the rain can still be seen: so it is asked once, and again much later
-            underAt[i] = t;
-            get(-1, url, 2000000, new Took() {
+        if ((t - radarAt >= RADAR_MS || !rain.listed()) && may(TIMES, t)) {
+            final String sheet = rain.box().sheet;
+            get(RAIN, TIMES, rain.timesUrl(), 400000, new Took() {
+                private List<Long> newest = new ArrayList<Long>();
+
+                @Override
+                void read(Answer a) {
+                    newest = RainMap.newest(sheet, a.text());
+                }
+
                 @Override
                 public boolean on(Answer a) {
-                    if (rain.underCame(box, which, a.body)) underAt[which] = -100 * HOUR;
+                    if (!rain.times(sheet, newest)) return false;
+                    radarAt = SystemClock.elapsedRealtime();
                     return true;
                 }
             });
             return;
         }
-        if (rain.next() == 0 || !may(PICTURE, t)) return;
         final long at = rain.next();
-        get(PICTURE, rain.url(at), 1000000, new Took() {
+        if (at == 0 || !may(PICTURE, t)) return;
+        get(RAIN, PICTURE, rain.url(at), 1000000, new Took() {
             @Override
             public boolean on(Answer a) {
                 return rain.came(box, at, a.body);
@@ -526,19 +739,50 @@ final class Weather {
         });
     }
 
-    /** A picture that came whole and can't be read all the same. which: the one under the rain, or -1 = the rain of that time. */
-    static void broken(int which, long at) {
-        if (which < 0) rain.broken(at);
+    /** The roads (0) or the coast (1), when they are not on the radio. */
+    private static void under(long t, final int which) {
+        if (looking || !free(MAP) || !may(ROADS + which, t) || !rain.underMay(which, t)) return;
+        final String box = rain.box().key(), url = rain.underUrl(which);
+        if (url == null) return;
+        get(MAP, ROADS + which, url, 2000000, new Took() {
+            @Override
+            public boolean on(final Answer a) {
+                if (!rain.underCame(box, which, a.body)) return false;
+                final MapFiles to = files;
+                if (to != null) quick.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        to.write(name(box, which), a.body);
+                    }
+                });
+                return true;
+            }
+        });
+    }
+
+    /**
+     * A picture that came whole and can't be read all the same. box: the piece it was for, and only there it goes: he may look at another one
+     * by now. which: the one under the rain, or -1 = the rain of that time.
+     */
+    static void broken(String box, int which, long at) {
+        if (which < 0) rain.broken(box, at);
         else {
-            rain.underBroken(which);
-            underAt[which] = SystemClock.elapsedRealtime();
+            rain.underBroken(box, which, SystemClock.elapsedRealtime() + UNDER_MS);
+            final MapFiles from = files;
+            final String name = name(box, which);
+            if (from != null) quick.execute(new Runnable() {
+                @Override
+                public void run() {
+                    from.drop(name);
+                }
+            });
         }
         Journal.note("weather: a picture can't be read");
         changed();
     }
 
     private static void stations() {
-        get(NOW, stationsUrl + "?limit=4", 400000, new Took() {
+        get(SKY, NOW, stationsUrl + "?limit=4", 400000, new Took() {
             @Override
             public boolean on(Answer a) throws JSONException {
                 JSONArray l = Lines.object(a.text()).optJSONArray("features");
@@ -557,7 +801,7 @@ final class Weather {
 
     /** The nearest station first; one that has nothing fresh to say, or none at all, makes room for the next. */
     private static void reading() {
-        get(NOW, API + "stations/" + stations.get(station) + "/observations/latest", 200000, new Took() {
+        get(SKY, NOW, API + "stations/" + stations.get(station) + "/observations/latest", 200000, new Took() {
             @Override
             public boolean on(Answer a) throws JSONException {
                 said(readNow(a.text()));
@@ -586,9 +830,9 @@ final class Weather {
         });
     }
 
-    /** Fetches one thing and hands it to the main thread. part -1: when it doesn't come, everything else is still all right. */
-    private static void get(final int part, final String url, final int most, final Took took) {
-        busy = true;
+    /** Fetches one thing and hands it to the main thread. */
+    private static void get(final int kind, final int part, final String url, final int most, final Took took) {
+        busy[kind] = true;
         final int mine = turn;
         worker.execute(new Runnable() {
             @Override
@@ -597,6 +841,7 @@ final class Weather {
                 String wrong = null;
                 try {
                     a = web.get(url, most);
+                    if (a.code == 200) took.read(a);
                 } catch (IOException e) {
                     // only which kind of error: the address in its words has the place in it
                     wrong = e.getClass().getSimpleName();
@@ -608,7 +853,9 @@ final class Weather {
                 h.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (mine == turn) got(part, got, w, took);
+                        if (mine != turn) return;
+                        busy[kind] = false;
+                        got(part, got, w, took);
                     }
                 });
             }
@@ -618,7 +865,6 @@ final class Weather {
     private static long outsideAt, nowhereAt;
 
     private static void got(int part, Answer a, String wrong, Took took) {
-        busy = false;
         long t = SystemClock.elapsedRealtime();
         // that is how they say that a place is none of theirs
         if (a != null && part == ALERT && a.code == 400 && a.text().contains("out of bounds")) {
@@ -653,7 +899,7 @@ final class Weather {
             return;
         }
         long wasOffset = offset, wasOther = other;
-        if (a != null && a.code == 200 && a.date > 0 && part >= 0 && part <= NOW) clock(a.date - t);
+        if (a != null && a.code == 200 && a.date > 0 && part <= NOW) clock(a.date - t);
         boolean ok = false;
         try {
             ok = a != null && a.code == 200 && took.on(a);
@@ -671,24 +917,20 @@ final class Weather {
         // an error is an answer too: there is internet
         boolean heard = ok || a != null && a.code != 200;
         if (ok || heard && took.error()) {
-            if (part >= 0) {
-                if (failed[part] >= 2) Journal.note("weather: " + NAME[part] + " again");
-                failed[part] = 0;
-            }
+            if (failed[part] >= 2) Journal.note("weather: " + NAME[part] + " again");
+            failed[part] = 0;
             silent = 0;
             changed();
             // the next thing at once: on the page they come one after the other
             h.post(look);
             return;
         }
-        if (part < 0) {
-            h.post(look);
-            return;
-        }
         if (failed[part] == 0) Journal.note("weather: no " + NAME[part] + ", " + (heard ? "error " + a.code : wrong == null ? "not what was asked for" : wrong));
         againAt[part] = t + AGAIN_MS[Math.min(failed[part], AGAIN_MS.length - 1)];
         failed[part]++;
-        silent = heard ? 0 : silent + 1;
+        // the radar and the roads come from other houses: when only those are silent, there is internet all the same
+        if (heard) silent = 0;
+        else if (part <= NOW) silent++;
         // grid and stations move now and then: the way there is asked again
         if (part == NEXT && a != null && a.code == 404) {
             gone = hourly;
@@ -699,17 +941,30 @@ final class Weather {
         h.post(look);
     }
 
-    private static final String[] NAME = {"warnings", "place", "forecast", "reading", "radar times", "radar picture"};
+    private static final String[] NAME = {"warnings", "place", "forecast", "reading", "radar times", "radar picture", "road map", "coast line"};
 
     // ---------- warnings come and go ----------
 
-    /** Those that are over go, also without internet. */
+    /**
+     * Those that are over go, also without internet, and so does one whose outline is far behind the car. One without an outline is for whole
+     * counties, and nobody here knows where those end: it stays until its own end, or until the Weather Service is heard again.
+     */
     private static void over() {
         long c = clock();
         boolean stale = SystemClock.elapsedRealtime() - alertsAt > STALE_MS;
+        // nobody answers, and the car has gone on: what is so far behind it is not for here
+        boolean alone = failed[ALERT] > 0 && !Double.isNaN(lat) && !lost();
         int was = alerts.size();
-        for (int i = alerts.size() - 1; i >= 0; i--) if (alerts.get(i).until == 0 ? stale : alerts.get(i).until <= c) alerts.remove(i);
+        for (int i = alerts.size() - 1; i >= 0; i--) {
+            WeatherAlerts.Alert a = alerts.get(i);
+            if ((a.until == 0 ? stale : a.until <= c) || alone && a.shape != null && a.away(lat, lng) > BEHIND_MILES) alerts.remove(i);
+        }
         if (alerts.size() != was) tell();
+    }
+
+    /** The warnings were asked for about here. Farther on nobody can say whether the car is still in one that has no outline. */
+    static boolean asked() {
+        return !away(alertLat, alertLng, BEHIND_MILES);
     }
 
     /** Whoever shows them hears of every one that is new on the glass, once, the most serious first. */
@@ -732,7 +987,7 @@ final class Weather {
         changed();
     }
 
-    private static void changed() {
+    static void changed() {
         if (listener != null) listener.changed();
     }
 

@@ -52,6 +52,8 @@ final class GaugeTests {
         fourth();
         for (int kind = 0; kind < 3; kind++) feed(kind);
         for (int kind = 0; kind < 3; kind++) unsaid(kind);
+        olderTurns();
+        placeholder();
         for (int kind = 0; kind < 3; kind++) why(kind);
         light();
         warm();
@@ -533,6 +535,183 @@ final class GaugeTests {
         same("and one nobody saw", "NaN NaN", p.lowest + " " + p.highest);
         GaugePast.forget();
         keyOff();
+        cable();
+        lowest();
+        shown();
+        starting();
+        refused();
+        behind();
+        line();
+    }
+
+    /** One second of driving, ten readings of the engine speed and of the oil pressure. */
+    private static long drive(GaugePast p, long t, double rpm, double psi, int seconds) {
+        for (int i = 0; i < 10 * seconds; i++) {
+            GaugePast.engine(rpm, false, t += 100);
+            p.heard(psi, t);
+        }
+        return t;
+    }
+
+    /** The cable is pulled out, or loses the car, while the engine runs: that is no new drive, and no red one is forgotten. The key is: outside review d3. */
+    private static void cable() {
+        GaugeValue cool = new GaugeValues(null).find("cool");
+        for (int how = 0; how < 6; how++) {
+            GaugePast.forget();
+            GaugePast p = GaugePast.of("cool");
+            TrackRun run = new TrackRun();
+            long t = drive(p, 100000, 2000, 262, 10);
+            run.started(GaugePast.started(), GaugePast.rested());
+            run.heard(new double[]{2000, 40, 0, 200, 262, 150}, new int[]{0, 0, 0, 0, 2, 0}, 60, t);
+            // nothing is heard for ten minutes, and the page goes on looking
+            if (how == 1) GaugePast.left();
+            for (int i = 0; i < 600; i++) {
+                GaugePast.engine(NO, how == 2 && i == 3, t += 1000);
+                p.heard(NO, t);
+            }
+            if (how == 3) t += 3600000L;
+            // the starter is heard: it stood
+            if (how == 4) GaugePast.engine(0, false, t);
+            // the key was off for ten seconds, and long before the cable
+            if (how == 5) {
+                t = drive(p, t, 2000, 190, 2);
+                GaugePast.left();
+                t = drive(p, t + 10000, 2000, 190, 2);
+                for (int i = 0; i < 600; i++) GaugePast.engine(NO, false, t += 1000);
+            }
+            t = drive(p, t, 2000, 200, 10);
+            run.started(GaugePast.started(), GaugePast.rested());
+            boolean same = how == 0 || how == 5;
+            String w = new String[]{"the cable was out", "the key was off", "the car said so", "for more than an hour", "the engine is started", "the cable, and a key long before it"}[how] + ": ";
+            same(w + "the highest", same ? "262.0 2" : "200.0 0", p.highest + " " + GaugeScale.highest(cool, null, p));
+            same(w + "the run", same ? "262.0 true" : "NaN false", run.most[TrackRun.COOLANT] + " " + run.red[TrackRun.COOLANT]);
+        }
+        GaugePast.forget();
+    }
+
+    /** The gauge was red for longer than a tap on the gas can make it, and is not any more: the lowest says so, however soon it was over: outside review d4. */
+    private static void shown() {
+        long was = android.os.SystemClock.now;
+        GaugeValue oil = new GaugeValues(null).find("oil");
+        for (int ms : new int[]{300, 700, 1200, 1400, 1800}) for (int from = 0; from < 1000; from += 100) {
+            GaugePast.forget();
+            OilWatch.reset();
+            GaugePast p = GaugePast.of("oil");
+            android.os.SystemClock.now = 3000000;
+            for (int i = -9000 - from; i < 9000; i += 100) {
+                long t = android.os.SystemClock.now += 100;
+                double rpm = i < 0 ? 800 : 3500, psi = i < 0 ? 21.5 : i < ms ? 21 : 48;
+                OilWatch.look(psi, rpm);
+                GaugePast.engine(rpm, false, t);
+                p.heard(psi, t);
+            }
+            same("21 psi at 3,500 rpm for " + ms + " ms, " + from, ms > 1000 ? 2 : 0, GaugeScale.lowest(oil, null, p));
+        }
+        OilWatch.reset();
+        GaugePast.forget();
+        android.os.SystemClock.now = was;
+    }
+
+    /** The lowest oil pressure keeps the color it had at its moment, with the engine speed of then: hunt 16. */
+    private static void lowest() {
+        GaugePast.forget();
+        GaugeValue oil = new GaugeValues(null).find("oil");
+        GaugePast p = GaugePast.of("oil");
+        long t = drive(p, 100000, 800, 40, 6);
+        t = drive(p, t, 800, 22, 5);
+        t = drive(p, t, 3500, 48, 5);
+        same("22 psi at idle was fine, and stays it at 3,500 rpm", "22.0 0", p.lowest + " " + GaugeScale.lowest(oil, null, p));
+        // the gas is tapped: the engine speed is there before the oil pressure is
+        t = drive(p, t, 800, 22, 3);
+        GaugePast.engine(3500, false, t += 100);
+        p.heard(21.9, t);
+        t = drive(p, t, 3500, 48, 2);
+        same("a moment of the old pressure with the new engine speed is no low one", 0, GaugeScale.lowest(oil, null, p));
+        t = drive(p, t, 3000, 12, 3);
+        same("12 psi at 3,000 rpm is red", 2, GaugeScale.lowest(oil, null, p));
+        t = drive(p, t, 800, 11, 5);
+        same("and stays it at idle, also under a lower one that is fine there", "11.0 2", p.lowest + " " + GaugeScale.lowest(oil, null, p));
+        GaugePast.engine(0, false, t += 100);
+        same("and with the engine off", 2, GaugeScale.lowest(oil, null, p));
+        p.again();
+        t = drive(p, drive(p, t, 850, 30, 7), 850, 28, 3);
+        same("start over, and a new start", "28.0 0", p.lowest + " " + GaugeScale.lowest(oil, null, p));
+        same("the highest one", "30.0 0", p.highest + " " + GaugeScale.highest(oil, null, p));
+        drive(p, t, 5000, 60, 3);
+        same("the highest is not judged with another engine speed", 0, GaugeScale.highest(oil, null, p));
+        GaugeValue cool = new GaugeValues(null).find("cool");
+        GaugePast c = GaugePast.of("cool");
+        c.heard(190, t);
+        c.heard(262, t);
+        same("what has nothing to do with the engine speed is judged as before", "0 2", GaugeScale.lowest(cool, null, c) + " " + GaugeScale.highest(cool, null, c));
+        GaugePast.forget();
+    }
+
+    /** No red for the oil and the battery while the starter turns and for five seconds after it, as the chime waits: hunt 26. */
+    private static void starting() {
+        GaugePast.forget();
+        long was = android.os.SystemClock.now;
+        GaugeValue oil = new GaugeValues(null).find("oil"), batt = new GaugeValues(null).find("batt"), cool = new GaugeValues(null).find("cool");
+        android.os.SystemClock.now = 500000;
+        GaugePast.engine(0, false, 500000);
+        same("key on, the engine is off, the battery is low: red", 2, Limits.level("batt", 10, 0));
+        GaugePast.engine(180, false, android.os.SystemClock.now += 200);
+        same("the starter turns", "0 0", Limits.level("batt", 9.4, 180) + " " + GaugeScale.level(batt, null, 9.4, 180));
+        GaugePast.engine(1100, false, android.os.SystemClock.now += 600);
+        String s = "";
+        for (int i = 0; i <= 6; i++) {
+            GaugePast.engine(1100, false, android.os.SystemClock.now);
+            s += Limits.level("oil", 0, 1100) + "" + GaugeScale.level(oil, null, 0, 1100) + Limits.level("batt", 10, 1100) + GaugeScale.level(batt, null, 10, 1100) + GaugeScale.level(cool, null, 262, 1100) + " ";
+            android.os.SystemClock.now += 1000;
+        }
+        same("five seconds without a color, and from then on red; the coolant at once", "00002 00002 00002 00002 00002 22222 22222 ", s);
+        // the engine stalls: red comes at once with the next start only after its own five seconds
+        GaugePast.engine(300, false, android.os.SystemClock.now += 100);
+        same("an engine that dies is no start", 2, Limits.level("batt", 10, 300));
+        GaugePast.forget();
+        android.os.SystemClock.now = was;
+    }
+
+    /** Another app is in front for a long time: it is still the same drive, and the car's own words go on counting: hunt 27. */
+    private static void behind() {
+        GaugePast.forget();
+        boolean demo = Car.demo;
+        Car.demo = false;
+        CarState c = Rig.car;
+        Rig.car = new CarState(new DriveTests.Told());
+        GaugePast p = GaugePast.of("batt");
+        long t = 900000;
+        GaugePast.engine(800, false, t);
+        Rig.car.volts = 14.2;
+        for (int i = 0; i < 100; i++) GaugeFeed.past(800, t += 100);
+        p.heard(12.1, t);
+        // five minutes with the music in front: nobody looks at a page, but the car goes on talking
+        for (int i = 0; i < 3000; i++) {
+            if (i == 1500) Rig.car.volts = 15.4;
+            if (i == 1520) Rig.car.volts = 14.2;
+            GaugeFeed.past(1800, t += 100);
+        }
+        GaugePast.engine(1800, false, t += 100);
+        p.heard(14.2, t);
+        same("lowest and highest of the whole drive", "12.1 15.4", p.lowest + " " + p.highest);
+        // and a real start in the time nobody looked
+        GaugeFeed.past(0, t += 100);
+        for (int i = 0; i < 100; i++) GaugeFeed.past(900, t += 100);
+        same("a new start is noticed there too", "14.2 14.2", p.lowest + " " + p.highest);
+        Rig.car = c;
+        Car.demo = demo;
+        GaugePast.forget();
+    }
+
+    /** What stands under the gauges of Performance: hunt 2. */
+    private static void line() {
+        same("a warning is on, and the gauges are fine", "1 WARNING ON", Limits.line(1, 0, 800, true));
+        same("two", "2 WARNINGS ON", Limits.line(2, 1, 800, true));
+        same("red goes first", "CHECK GAUGES", Limits.line(1, 2, 800, true));
+        same("yellow", "WATCH GAUGES", Limits.line(0, 1, 800, true));
+        same("the engine is off", "ENGINE OFF", Limits.line(0, 0, 0, true));
+        same("all is well", "ALL SYSTEMS NORMAL", Limits.line(0, 0, 800, true));
+        same("nobody knows yet", "WAITING FOR THE ENGINE", Limits.line(0, 0, Double.NaN, false));
     }
 
     /** The key goes off while the engine runs. The car never says that its engine speed is 0. */
@@ -690,9 +869,11 @@ final class GaugeTests {
             r.run(5000, true);
             check(w + "once a second at most: " + (asked(r, "1940") - n), asked(r, "1940") - n >= 2 && asked(r, "1940") - n <= 7);
         }
-        // now the car says it: that counts, and nobody asks any more
+        // now the car says it: that counts from the same moment on, and nobody asks any more
         Car.transF = 55;
+        same(w + "the car's word is the newer one", 55.0, f.now(trans, android.os.SystemClock.now));
         f.unsaid();
+        same(w + "also right after the last answer", 55.0, f.now(trans, android.os.SystemClock.now));
         r.run(2500, true);
         same(w + "the car says it", 55.0, f.now(trans, android.os.SystemClock.now));
         int n = asked(r, "1940");
@@ -712,6 +893,105 @@ final class GaugeTests {
         same(w + "nobody looks", n, asked(r, "1940"));
         ThisCar.load(new FakePrefs());
         LinkTests.clean(w, r);
+    }
+
+    /** Track on a 2004: ten answers a second for everything. What the car has not said takes a part of them, and gives it back when the car says it. */
+    private static void olderTurns() {
+        Rig r = LinkTests.car(LinkTests.OLD_BOX);
+        ThisCar.load(new FakePrefs());
+        ThisCar.choose(2004);
+        java.util.Map<String, String> module = ((Rig.Ls6) r.device.module).values;
+        for (String x : "11A6 115C 1940 0005 000F".split(" ")) module.put(x, "80");
+        ClimbTests.set(r, LinkTests.OLD_BOX, 3000);
+        GaugeValues v = of(2004);
+        List<GaugeValue> l = new ArrayList<GaugeValue>();
+        for (String id : new String[]{"rpm", "oil", "intake", "cool", "trans", GaugeValue.KNOCK}) l.add(v.find(id));
+        String[] missed = {"1940", "0005", "000F"};
+        said(false);
+        final int[] rpm = {0};
+        GaugeFeed f = new GaugeFeed();
+        f.fast = (x, y, at) -> rpm[0]++;
+        f.show(l, true);
+        double[] rate = new double[2];
+        for (int is = 0; is < 2; is++) {
+            for (int i = 0; i < 6; i++) {
+                if (i % 2 == 0) f.unsaid();
+                r.run(500, true);
+            }
+            rpm[0] = 0;
+            int[] was = {asked(r, missed[0]), asked(r, missed[1]), asked(r, missed[2])};
+            for (int i = 0; i < 20; i++) {
+                if (i % 2 == 0) f.unsaid();
+                r.run(500, true);
+            }
+            rate[is] = rpm[0] / 10.0;
+            for (int i = 0; i < 3; i++) {
+                int n = asked(r, missed[i]) - was[i];
+                if (is == 0) check("2004, Track: " + missed[i] + " is asked for while the car has not said it: " + n, n >= 5 && n <= 12);
+                else same("2004, Track: " + missed[i] + " is not asked for any more once the car has said it", 0, n);
+            }
+            if (is == 0) check("2004, Track: and they stand there", !Double.isNaN(f.now(v.find("cool"), android.os.SystemClock.now)) && !Double.isNaN(f.now(v.find("intake"), android.os.SystemClock.now)));
+            said(true);
+        }
+        check("2004, Track: the engine speed gets its answers back: " + rate[0] + " a second, then " + rate[1], rate[1] >= rate[0] + 1.5);
+        // near the shift point nothing but the engine speed, also when the car has not said something, and the number stays meanwhile
+        said(false);
+        f.unsaid();
+        r.run(3000, true);
+        f.near(true, android.os.SystemClock.now);
+        r.run(200, true);
+        int[] was = {asked(r, missed[0]), asked(r, missed[1]), asked(r, missed[2])};
+        int gone = 0;
+        for (int i = 0; i < 6; i++) {
+            f.unsaid();
+            r.run(500, true);
+            if (Double.isNaN(f.now(v.find("trans"), android.os.SystemClock.now))) gone++;
+        }
+        for (int i = 0; i < 3; i++) same("2004, Track: " + missed[i] + " waits near the shift point", 0, asked(r, missed[i]) - was[i]);
+        same("2004, Track: and its number stays", 0, gone);
+        f.near(false, android.os.SystemClock.now);
+        r.run(3000, true);
+        for (int i = 0; i < 3; i++) check("2004, Track: " + missed[i] + " goes on after it", asked(r, missed[i]) > was[i]);
+        f.stop();
+        r.run(500, true);
+        int n = asked(r, missed[0]);
+        r.run(3000, true);
+        same("2004, Track is left", n, asked(r, missed[0]));
+        ThisCar.load(new FakePrefs());
+        LinkTests.clean("2004, Track: ", r);
+    }
+
+    /** What the engine computer says in place of a number nobody has measured does not become one because the engine starts. */
+    private static void placeholder() {
+        Rig r = LinkTests.car(LinkTests.CABLE);
+        Rig.Ecu e = LinkTests.ecu(r);
+        Book.Value v = Book.of(2006).value("10.outside");
+        Reads reads = new Reads();
+        r.talk = Rig.STANDS;
+        r.device.answers.put(Sender.RPM, Rig.STANDS);
+        e.values.put("0046", "43");
+        // one answer, and the next one not before a minute has gone by
+        reads.want(java.util.Arrays.asList(v), 60000);
+        r.run(4000, true);
+        same("engine off", Reads.EARLY, reads.text(v));
+        r.talk = Rig.RUNS;
+        r.device.answers.put(Sender.RPM, Rig.RUNS);
+        r.run(3000, true);
+        check("it runs", CarLink.engineRuns());
+        same("the engine runs, and it is still the answer of before", Reads.EARLY + " NaN", reads.text(v) + " " + reads.number(v));
+        // asked again it is a number, the same one too, and stays it when the engine is switched off
+        reads.stop();
+        reads.want(java.util.Arrays.asList(v), 60001);
+        r.run(3000, true);
+        same("measured", "81", reads.text(v));
+        r.talk = Rig.STANDS;
+        r.device.answers.put(Sender.RPM, Rig.STANDS);
+        r.run(3000, true);
+        check("it stands", !CarLink.engineRuns());
+        same("that was measured", "81", reads.text(v));
+        reads.stop();
+        r.run(500, true);
+        LinkTests.clean("the placeholder: ", r);
     }
 
     /** What the car says by itself and what it answers mean the same, in the same unit: the gauge does not jump when one takes over from the other. */
@@ -747,11 +1027,68 @@ final class GaugeTests {
         check(w + "sending is off, and something does", String.valueOf(y.look(tuning, android.os.SystemClock.now)).contains("Settings, System"));
         Sender.allowed = true;
         LinkTests.clean(w, r);
+        // it has got something back that it did not expect: nothing is asked for a while, and nobody can do anything about it here. Hunt 54
+        for (int i = 0; i < 4; i++) {
+            broken();
+            same(w + "not for ten seconds", null, y.look(tuning, android.os.SystemClock.now));
+            r.run(9000, true);
+            same(w + "nor after nine", null, y.look(tuning, android.os.SystemClock.now));
+            r.run(i == 0 ? 8000 : 2000, true);
+            // the first time it is over by then; after that it takes a minute, then five, and then the next key
+            same(w + "it goes on by itself, but not for ever, " + i, i == 0 ? Engine.not() : i < 3 ? GaugeWhy.GOES_ON : GaugeWhy.UNTIL_KEY, y.look(tuning, android.os.SystemClock.now));
+            same(w + "what the car says by itself comes all the same", null, y.look(main, android.os.SystemClock.now));
+            r.run(i == 1 ? 55000 : i == 2 ? 295000 : 0, true);
+            y.look(tuning, android.os.SystemClock.now);
+        }
         Sender.disconnected();
         same(w + "no cable", "The car isn't connected. Check the cable and turn the key on.", y.look(main, android.os.SystemClock.now));
         Car.demo = true;
         same(w + "with demo data there are readings", null, y.look(main, android.os.SystemClock.now));
         Car.demo = false;
+    }
+
+    private static void broken() {
+        try {
+            java.lang.reflect.Method m = Sender.class.getDeclaredMethod("fault", String.class);
+            m.setAccessible(true);
+            m.invoke(null, "a test");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The engine does not have the transmission's temperature: the large gauge says so, and Warm-up does not wait for it. Hunt 44. */
+    private static void refused() {
+        Rig r = LinkTests.car(LinkTests.CABLE);
+        GaugeValues v = of(2006);
+        GaugeValue trans = v.find("trans"), oil = v.find(GaugeValue.OIL_TEMP);
+        LinkTests.ecu(r).values.remove(trans.ask.substring(5));
+        GaugeFeed f = new GaugeFeed();
+        f.show(Arrays.asList(trans, oil), false);
+        same("nobody has said anything yet", "null false", f.why(trans, android.os.SystemClock.now) + " " + f.never(trans));
+        for (int i = 0; i < 10; i++) {
+            r.run(1000, true);
+            f.unsaid();
+        }
+        long now = android.os.SystemClock.now;
+        same("the reason, in words", "The car does not have this. true", f.why(trans, now) + " " + f.never(trans));
+        same("what comes has none", "null false", f.why(oil, now) + " " + f.never(oil));
+        same("and what is not on the page", null, f.why(v.find("cool"), now));
+        boolean[] gives = {true, true, !f.never(trans)};
+        check("the other two are warm: ready", WarmUp.ready(new double[]{212, 197, NO}, gives));
+        same("and it says which", "Oil and coolant are warm.", WarmUp.says(new double[]{212, 197, NO}, gives));
+        same("one alone", "Coolant is warm.", WarmUp.says(new double[]{NO, 197, NO}, new boolean[]{false, true, false}));
+        check("nothing at all is not ready", !WarmUp.ready(new double[]{NO, NO, NO}, new boolean[3]));
+        // nothing on the wire for a moment is no refusal
+        LinkTests.ecu(r).values.put(trans.ask.substring(5), "78");
+        f.stop();
+        r = LinkTests.car(LinkTests.CABLE);
+        LinkTests.ecu(r).silent = true;
+        f.show(Arrays.asList(oil), false);
+        r.run(8000, true);
+        check("no answer: a reason, but nobody gives it up: " + f.why(oil, android.os.SystemClock.now), f.why(oil, android.os.SystemClock.now) != null && !f.never(oil));
+        f.stop();
+        LinkTests.ecu(r).silent = false;
     }
 
     /** How many questions for the engine have gone out. */
@@ -1248,6 +1585,30 @@ final class GaugeTests {
             check("the ten seconds begin when it stands", !r.over());
             for (int i = 0; i < 3; i++) r.heard(new double[]{900, 40, 0, 200, 190, 150}, fine, 0, t += 1000);
             check("and then it is over", r.over());
+        }
+        // the key goes off right after he has stopped, and the page stands there the next morning: hunt 18
+        r = new TrackRun();
+        r.started(t, true);
+        for (int i = 0; i < 1080; i++) r.heard(new double[]{3000, 40, 0, 200, 190, 150}, fine, 60, t += 1000);
+        r.heard(new double[]{900, 40, 0, 200, 190, 150}, fine, 0, t += 1000);
+        r.heard(new double[]{NO, NO, NO, NO, NO, NO}, fine, NO, t += 1000);
+        t += 46800000L;
+        for (int i = 0; i < 15; i++) r.heard(new double[]{0, 0, 0, 70, 70, 70}, fine, 0, t += 1000);
+        same("the night does not belong to it", "Your last run, 18 minutes", r.title());
+        r.started(t += 1000, true);
+        check("and the next drive is another run", !r.over() && Double.isNaN(r.most[0]));
+        for (int i = 0; i < 300; i++) r.heard(new double[]{2000, 40, 0, 200, 190, 150}, fine, 40, t += 1000);
+        r.started(t += 20000, false);
+        for (int i = 0; i < 12; i++) r.heard(new double[]{900, 40, 0, 200, 190, 150}, fine, 0, t += 1000);
+        same("a stall in between ends nothing", "2000.0 Your last run, 5 minutes", r.most[0] + " " + r.title());
+        // the page was away, and has not seen that the engine stood: the first oil pressure after a start is still none
+        for (boolean rested : new boolean[]{true, false}) {
+            for (int i = 0; i < 10; i++) r.heard(new double[]{2000, 40, 0, 200, 190, 150}, fine, 40, t += 1000);
+            r.started(t += 600000, rested);
+            r.heard(new double[]{1100, 3, 0, 200, 190, 150}, fine, 0, t += 1000);
+            check("the oil pressure of a start is no lowest one: " + r.most[TrackRun.OIL], !(r.most[TrackRun.OIL] <= 3));
+            for (int i = 0; i < 6; i++) r.heard(new double[]{900, 35, 0, 200, 190, 150}, fine, 0, t += 1000);
+            same("five seconds later it counts", 35.0, r.most[TrackRun.OIL]);
         }
     }
 

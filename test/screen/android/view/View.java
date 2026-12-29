@@ -5,6 +5,65 @@ import android.graphics.*;
 import android.os.*;
 
 public class View {
+    public static class MeasureSpec {
+        public static final int EXACTLY = 0x40000000, UNSPECIFIED = 0;
+
+        public static int makeMeasureSpec(int size, int mode) {
+            return size | mode;
+        }
+
+        public static int getSize(int spec) {
+            return spec & 0x3fffffff;
+        }
+    }
+
+    public void measure(int a, int b) {
+        onMeasure(a, b);
+    }
+
+    public int getMeasuredHeight() {
+        return h;
+    }
+
+    public interface OnTouchListener {
+        boolean onTouch(View v, MotionEvent e);
+    }
+
+    public void setBackground(android.graphics.drawable.Drawable d) {
+    }
+
+    public void setContentDescription(CharSequence s) {
+    }
+
+    public void setDefaultFocusHighlightEnabled(boolean b) {
+    }
+
+    public float getTranslationY() {
+        return ty;
+    }
+
+    public boolean isFocused() {
+        return focus;
+    }
+
+    public void clearFocus() {
+        if (focused != this) return;
+        focused = null;
+        focus = false;
+        onFocusChanged(false, 0, null);
+    }
+
+    protected void onFocusChanged(boolean on, int direction, android.graphics.Rect from) {
+    }
+
+    public ViewTreeObserver getViewTreeObserver() {
+        return new ViewTreeObserver();
+    }
+
+    public void getWindowVisibleDisplayFrame(android.graphics.Rect r) {
+        r.set(0, 0, 1024, 600);
+    }
+
     public static final int VISIBLE = 0, INVISIBLE = 4, GONE = 8, LAYER_TYPE_NONE = 0, LAYER_TYPE_HARDWARE = 2, OVER_SCROLL_NEVER = 2;
 
     public interface OnClickListener {
@@ -82,7 +141,35 @@ public class View {
         if (v != vis) {
             vis = v;
             dirty = true;
+            seen(this, v);
         }
+    }
+
+    /** for the test that measures what can be tapped */
+    public boolean taps() {
+        return clickable;
+    }
+
+    public float movedX() {
+        return tx;
+    }
+
+    public float movedY() {
+        return ty;
+    }
+
+    public ViewGroup getParent() {
+        return parent;
+    }
+
+    void seen(View changed, int v) {
+        onVisibilityChanged(changed, v);
+    }
+
+    protected void onVisibilityChanged(View changed, int v) {
+    }
+
+    public void setWillNotDraw(boolean b) {
     }
 
     public int getVisibility() {
@@ -125,7 +212,12 @@ public class View {
     }
 
     public void postInvalidateOnAnimation() {
+        computeScroll();
         invalidate();
+    }
+
+    public void postInvalidateDelayed(long ms) {
+        H.postDelayed(this::invalidate, ms);
     }
 
     public boolean post(Runnable r) {
@@ -256,8 +348,10 @@ public class View {
         focus = true;
         if (was != null) {
             was.focus = false;
+            was.onFocusChanged(false, 0, null);
             if (was.focuses != null) was.focuses.onFocusChange(was, false);
         }
+        onFocusChanged(true, 0, null);
         if (focuses != null) focuses.onFocusChange(this, true);
         return true;
     }
@@ -320,7 +414,10 @@ public class View {
     public void setOverScrollMode(int n) {
     }
 
+    private int padRight;
+
     public void setPadding(int a, int b, int c, int d) {
+        padRight = c;
     }
 
     public int getPaddingLeft() {
@@ -332,7 +429,7 @@ public class View {
     }
 
     public int getPaddingRight() {
-        return 0;
+        return padRight;
     }
 
     public int getPaddingBottom() {
@@ -342,8 +439,13 @@ public class View {
     public void place(int l, int t, int a, int b) {
         left = l;
         top = t;
+        int ow = w, oh = h;
         w = a;
         h = b;
+        if (ow != a || oh != b) onSizeChanged(a, b, ow, oh);
+    }
+
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
     }
 
     public int leftAt() {
@@ -378,9 +480,10 @@ public class View {
                 k.drawRect(0, scrollY, w, scrollY + h, p);
             }
             onDraw(k);
+            // as in Android: the children are drawn on the same canvas, with whatever onDraw has left on it
+            did |= children(cv, all);
             k.restore();
-        }
-        did |= children(cv, all);
+        } else did |= children(cv, all);
         if (cv != null) {
             cv.unfade();
             cv.restore();

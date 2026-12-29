@@ -20,6 +20,17 @@ public class TextView extends android.view.View {
         invalidate();
     }
 
+    public void setLineSpacing(float add, float times) {
+    }
+
+    /** its lines, for whoever wants to know how high it is */
+    @Override
+    protected void onMeasure(int a, int b) {
+        int wide = MeasureSpec.getSize(a), n = 0;
+        for (String part : t.split("\n", -1)) n += Math.max(1, (int) Math.ceil(p.measureText(part) / Math.max(1f, 0.93f * wide)));
+        setMeasuredDimension(wide, Math.round(n * p.getTextSize() * 1.4f));
+    }
+
     public int length() {
         return t.length();
     }

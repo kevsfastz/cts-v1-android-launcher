@@ -28,12 +28,13 @@ final class TractionPage {
             @Override
             public void on(int i) {
                 AtStart.traction = i;
+                AtStart.picks();
                 offered = false;
                 Prefs.of(a).edit().putInt(Restored.START, i).remove(Restored.ASK).apply();
                 Journal.note("at start: traction set to " + AtStart.CHOICE[i]);
             }
         };
-        page.v.addView(start, Ui.at(300f, 444f, 684f, 60f));
+        page.v.addView(start, Ui.at(300f, 438f, 684f, Spots.FINGER));
         java.util.Collections.addAll(page.pieces, rows, label, start);
     }
 
@@ -75,7 +76,7 @@ final class TractionPage {
         }
     };
 
-    private final class Rows extends View {
+    private final class Rows extends View implements Spots.Has {
         private static final float X = 40f, W = 944f, Y = 96f, H = 78f, STEP = 86f;
 
         private final Paint name = Ui.paint(30f, 300, 106, 0, Paint.Align.LEFT), nameOn = Ui.paint(30f, 400, 106, Ui.WHITE, Paint.Align.LEFT),
@@ -152,6 +153,11 @@ final class TractionPage {
             c.drawText(Traction.MEANS[i], X + 30f, y + 61f, means);
             if (isNow) c.drawText("Now", X + W - 28f, y + 47f, now);
             else if (waits) c.drawText(i == armed ? "Tap again" : "Wait...", X + W - 28f, y + 48f, again);
+        }
+
+        @Override
+        public void spots(Spots to) {
+            for (int i = 0; i < Traction.NAME.length; i++) to.add(Traction.NAME[i], X, Y + i * STEP, W, H);
         }
 
         private int at(MotionEvent e) {

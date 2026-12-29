@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import org.json.JSONObject;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * What the car had before a job changed it, on the radio's storage: only when it is safe there the job goes on. The four tire sensor
@@ -52,7 +51,7 @@ final class Kept implements Job.Shelf {
     static final String FILE = "These numbers come from a saved file. Are they from this car?";
 
     static String day() {
-        return new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date());
+        return Today.day();
     }
 
     @Override

@@ -47,8 +47,49 @@ final class Drl {
         return block == null ? -1 : (block[4] & 0x40) != 0 ? NORWAY : (block[4] >> 4) & 3;
     }
 
+    private static final Said.Watch told = new Said.Watch(), key = new Said.Watch();
+    private static final String THEN = " Now turn the key off for 10 s, then on.";
+
+    /** What was read belongs to a connection that is gone, or was never read: the car is still to be asked once it can be. */
+    private static boolean owed;
+
+    /** The cable is gone, or the car sleeps: what it has now nobody knows. What is on its way to it ends as it always does. */
+    static void forget(String why) {
+        block = null;
+        owed = true;
+        if (writing) return;
+        H.removeCallbacks(noAnswer);
+        H.removeCallbacks(disarm);
+        reading = false;
+        want = armed = -1;
+        status = why;
+        tell();
+    }
+
+    /**
+     * Once a second while its row can be seen. As long as the car was not asked: as soon as it can be, and until then why not. After that what was
+     * told before the last start goes, and so does a reason that is over.
+     */
+    static void look() {
+        if (reading || writing || armed >= 0) return;
+        if (owed) {
+            String no = Sender.sendNot();
+            if (no == null) read();
+            else if (!no.equals(status)) {
+                status = no;
+                tell();
+            }
+            return;
+        }
+        if (status.endsWith(THEN) ? !key.otherKey(status) : !told.over(status) || status.startsWith("The car has ")) return;
+        int now = current();
+        status = now < 0 ? "" : "The car has " + said(now) + ".";
+        tell();
+    }
+
     static boolean read() {
-        if (!Sender.tech(READ)) {
+        owed = !Sender.tech(READ);
+        if (owed) {
             if (!writing) status = Sender.why();
             tell();
             return false;
@@ -70,6 +111,14 @@ final class Drl {
         }
         if (Car.moving()) {
             status = Same.PARKED;
+            tell();
+            return;
+        }
+        String no = Sender.sendNot();
+        if (no != null) {
+            armed = -1;
+            owed = true;
+            status = no;
             tell();
             return;
         }
@@ -190,7 +239,7 @@ final class Drl {
                 taken = false;
                 boolean ok = java.util.Arrays.equals(b, wrote);
                 if (ok) ServiceLog.option(TITLE, NAMES[was], NAMES[now]);
-                status = ok ? "Saved: " + said(now) + ". Now turn the key off for 10 s, then on."
+                status = ok ? "Saved: " + said(now) + "." + THEN
                         : "Not saved: the car still has " + said(now) + ".";
                 Journal.note("drl: read back after the save: " + NAMES[now] + (ok ? " (saved)" : " (NOT what was asked)"));
                 want = -1;

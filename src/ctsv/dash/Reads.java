@@ -38,6 +38,8 @@ final class Reads {
     private static final class Said {
         int[] data;
         long at;
+        /** the engine was running when it came */
+        boolean runs;
         /** too old by now, and that was news already */
         boolean old;
     }
@@ -90,6 +92,7 @@ final class Reads {
                 if (s == null) said.put(ask, s = new Said());
                 s.data = data;
                 s.at = at;
+                s.runs = CarLink.engineRuns();
                 s.old = false;
                 why.remove(ask);
                 news++;
@@ -116,10 +119,15 @@ final class Reads {
         return s == null || old(s) ? null : s.data;
     }
 
+    /** It was that number when it came: an engine that has started since does not make it a measured one. */
+    private boolean wasEarly(Book.Value v, int[] data) {
+        return v.early(data) && !said.get(v.ask).runs;
+    }
+
     /** Stands there in place of a number that nobody has measured. */
     static final String EARLY = "Not known yet";
 
-    /** The engine computer has some numbers that mean nothing until the engine runs. */
+    /** The engine computer has some numbers that mean nothing until the engine runs. For an answer that has just come. */
     static boolean early(Book.Value v, int[] data) {
         return v.early(data) && !CarLink.engineRuns();
     }
@@ -127,13 +135,13 @@ final class Reads {
     double number(Book.Value v) {
         if (Car.demoNow()) return Pretend.number(v);
         int[] d = data(v);
-        return d == null || early(v, d) ? Double.NaN : v.number(d);
+        return d == null || wasEarly(v, d) ? Double.NaN : v.number(d);
     }
 
     String text(Book.Value v) {
         if (Car.demoNow()) return Pretend.text(v);
         int[] d = data(v);
-        if (d != null && early(v, d)) return EARLY;
+        if (d != null && wasEarly(v, d)) return EARLY;
         return signed(v, d == null ? Book.NONE : v.text(d, Units.metric), d == null ? Double.NaN : v.number(d));
     }
 
@@ -144,7 +152,10 @@ final class Reads {
 
     /** The unit, and nothing behind a word or behind "--". */
     static String unit(Book.Value v, String text) {
-        return v.kind == Book.Kind.SWITCH || v.kind == Book.Kind.WORD || text.equals(Book.NONE) || text.equals(EARLY) ? "" : v.unit(Units.metric);
+        if (v.kind == Book.Kind.SWITCH || v.kind == Book.Kind.WORD || text.equals(EARLY)) return "";
+        // "--", or a word that stands in the place of a number: "Not ready" of a wideband
+        for (int i = 0; i < text.length(); i++) if (Character.isDigit(text.charAt(i))) return v.unit(Units.metric);
+        return "";
     }
 
     /** Why it does not come, in words, or "". */

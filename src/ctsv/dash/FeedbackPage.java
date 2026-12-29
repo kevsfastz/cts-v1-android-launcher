@@ -49,7 +49,8 @@ final class FeedbackPage {
                     fill();
                 }
             });
-            asks.addView(pick[i], Ui.at(40f + 320f * i, 116f, 304f, 64f));
+            pick[i].at(40f + 320f * i, 116f, 304f, 64f);
+            asks.addView(pick[i]);
         }
         said = new EditText(a) {
             @Override
@@ -68,7 +69,7 @@ final class FeedbackPage {
             }
         };
         said.setHint("Tell me what's wrong, or what you'd like.");
-        said.setHintTextColor(0xff7d858e);
+        said.setHintTextColor(0xff9da0a4);
         said.setTextColor(Ui.WHITE);
         said.setTextSize(TypedValue.COMPLEX_UNIT_PX, 24f * Ui.s);
         said.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -124,7 +125,8 @@ final class FeedbackPage {
                 fresh();
             }
         });
-        thanks.addView(more, Ui.at(402f, 414f, 220f, 56f));
+        more.at(402f, 414f, 220f, 56f);
+        thanks.addView(more);
         head = new Parts.Head(a, "How's it going?", new Runnable() {
             @Override
             public void run() {

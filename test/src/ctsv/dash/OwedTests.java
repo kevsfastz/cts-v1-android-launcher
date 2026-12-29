@@ -308,6 +308,7 @@ final class OwedTests {
             } else {
                 AtStart.over();
                 AtStart.sweep = true;
+                r.talk = Rig.STANDS;
                 key(r, "06");
                 key(r, "07");
                 off = AtStart.SWEEP_END;
@@ -510,6 +511,8 @@ final class OwedTests {
         String w = w(tool, "the wheel's button");
         Rig r = parked(tool);
         Tests.BrakeBox b = new Tests.BrakeBox(r);
+        // and it can't be asked either
+        b.noPacket = true;
         r.run(500, true);
         hears(r);
         b.to(Car.TC_OFF);
@@ -579,6 +582,7 @@ final class OwedTests {
         AtStart.traction = AtStart.EVERYTHING_OFF;
         Rig r = parked(tool);
         Tests.BrakeBox b = new Tests.BrakeBox(r);
+        b.noPacket = true;
         key(r, "03");
         start(r, b);
         for (int i = 0; i < 1000 && b.mode == Car.TC_ON; i++) r.run(10, i % 10 == 0);
@@ -600,13 +604,28 @@ final class OwedTests {
     private static void windows(boolean tool) {
         String w = w(tool, "windows");
         Rig r = doors(tool);
-        // a door whose answer got lost is asked for something else: it is there, so nobody says that it is not
-        r.device.answers.remove(CarDo.window("A2", CarDo.DOWN));
-        CarDo.start(CarDo.WINDOWS_DOWN);
-        r.run(1000, true);
-        CarDo.halt();
-        r.run(4000, true);
-        same(w + "it was only not heard", " " + CarDo.ANSWERED, CarDo.said + " " + CarDo.went);
+        // a door that has not said anything is told once more, and only its own answer to that counts, not that it says something else
+        final String left = CarDo.window("A2", CarDo.DOWN), yes = r.device.answers.remove(left);
+        for (String[] second : new String[][]{{null, "No answer from the left rear window.", "" + CarDo.SILENT}, {yes, "", "" + CarDo.ANSWERED},
+                {"6C F1 A2 7F AE 02 10 10 00 00 22", "The car said no for the left rear window.", "" + CarDo.NOT}}) {
+            final int[] times = {0};
+            final Rig rig = r;
+            final java.util.function.Consumer<String> was = r.device.module;
+            r.device.module = f -> {
+                if (was != null) was.accept(f);
+                if (f.equals(left) && ++times[0] == 2 && second[0] != null) rig.device.hear(second[0]);
+            };
+            int from = r.device.onBus.size();
+            CarDo.start(CarDo.WINDOWS_DOWN);
+            r.run(2500, true);
+            CarDo.halt();
+            r.run(4000, true);
+            String how = w + "the left rear window, the second time " + second[0] + ": ";
+            same(how + "said", second[1] + " " + second[2], CarDo.said + " " + CarDo.went);
+            same(how + "told twice", 2, times[0]);
+            for (String d : new String[]{"A0", "A1", "A3"}) same(how + "the others once, " + d, 1, java.util.Collections.frequency(since(r, from), CarDo.window(d, CarDo.DOWN)));
+            r.device.module = was;
+        }
         // the door gives the same answer to the end of it: that says nothing about the beginning
         String door = r.device.answers.remove("6C A2 F1 2A 01 11");
         CarDo.start(CarDo.WINDOWS_DOWN);

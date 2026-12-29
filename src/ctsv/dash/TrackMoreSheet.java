@@ -22,7 +22,7 @@ final class TrackMoreSheet extends GaugeSheet {
                 look();
             }
         });
-        addView(warm, Ui.at(864f, 116f, 120f, 68f));
+        addView(warm, Ui.at(864f, 114f, 120f, 72f));
         GaugeParts.rule(this, 40f, 204f, 944f);
         GaugeParts.label(this, "Warning look", 40f, 276f, 400f);
         GaugeParts.note(this, "When a reading is in trouble", 40f, 308f, 440f);

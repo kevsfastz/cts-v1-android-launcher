@@ -81,7 +81,7 @@ final class AllSettings {
         // since version 3 of the settings
         since = 3;
         add('b', true, 0, "shiftWarm");
-        add('i', true, 0, "shiftRpm shiftColor fanSpeed fanMinutes weatherAlerts");
+        add('i', true, 0, "shiftRpm shiftColor fanSpeed fanMinutes weatherAlerts radarZoom");
         add('i', true, 0, "shiftStyle troubleLook warmOil warmCoolant warmTrans");
         add('t', true, LONGEST, "gaugePagesOld limits wideband tech2Watch");
         add('t', true, LONGEST_LIST, "gaugePages tireSensors carBefore service");
@@ -91,8 +91,9 @@ final class AllSettings {
         add('i', false, 0, "bootSeen wakeBoot startHad carYearSeen settingsVersion oilLifeLast _weatherHint");
         add('l', false, 0, "updateLater updateLooked wakeE wakeSlept wakeU brakeCodesAt startVoltsAt odometer");
         add('f', false, 0, "startVolts");
+        add('t', false, LONGEST, "_translated");
         // the line to the phone, and whom the driver talks to, are nobody else's business
-        add('t', false, LONGEST, "bgCache lastBoot leavingVersion previousVersion muteConvs pairCode pairKey phoneIp brakeCodes fluidsSaid weatherSeen musicStays feedbackOwed _newsSeen _replyName");
+        add('t', false, LONGEST, "bgCache lastBoot leavingVersion previousVersion muteConvs pairCode pairKey phoneIp brakeCodes warnOn fluidsSaid weatherSeen musicStays feedbackOwed _newsSeen _replyName _setupOpen");
         add('t', false, LONGEST_LIST, LATER);
         // what the launcher has changed in this one car: whole blocks, only good for it
         add('t', false, LONGEST_LIST, "_carShelf");

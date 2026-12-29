@@ -14,7 +14,7 @@ import android.graphics.SweepGradient;
  * nothing new: the radio is slow, and every collection would be seen. All measures are those of the page, 1024 x 600.
  */
 final class Gauge {
-    static final int TRACK = 0xff1a1e24, LABEL = 0xff8d96a0, NAME = 0xffc9d0d8, FAINT = 0xff6d757f, MARK = 0xff9aa3ad, QUIET = 0xff7f8892, HAIR = 0x1fffffff;
+    static final int TRACK = 0xff1a1e24, LABEL = 0xff8d96a0, NAME = 0xffc9d0d8, FAINT = 0xff8d96a0, MARK = 0xff9aa3ad, QUIET = 0xff7f8892, HAIR = 0x1fffffff;
 
     // ---------- pens, shared by all gauges ----------
 
@@ -650,13 +650,23 @@ final class Gauge {
         return true;
     }
 
+    /** how fast the hand goes to its value */
+    private float tau() {
+        return v.id.equals(GaugeValue.RPM) ? 0.12f : 0.4f;
+    }
+
+    /** After a move() that wants another one: how long that has time, see Glide.rest(). */
+    long rest() {
+        return Glide.rest(Math.abs(posTo - pos) * (ring != null ? 1.5f * (float) Math.PI * ring.r : bw) * Ui.s, tau());
+    }
+
     /** One frame. dt: seconds since the last one. True when the next one has to follow. */
     boolean move(Canvas c, float dt) {
         boolean more = false;
         // a number, a lamp and a graph have nothing that glides
         if (style == GaugeStyle.NUMBER || style == GaugeStyle.LIGHT || style == GaugeStyle.GRAPH) pos = posTo;
         if (known && pos != posTo) {
-            pos += (posTo - pos) * Gauges.ease(dt, v.id.equals(GaugeValue.RPM) ? 0.12f : 0.4f);
+            pos += (posTo - pos) * Gauges.ease(dt, tau());
             if (Math.abs(posTo - pos) > 0.001f) more = true;
             else pos = posTo;
         }

@@ -30,7 +30,8 @@ final class Brakes {
         return out;
     }
 
-    private static boolean points(String code) {
+    /** GM: the fault is another one, this only says that there is one. */
+    static boolean points(String code) {
         return code.equals("C0281") || code.equals("C0242") || code.equals("C0561");
     }
 

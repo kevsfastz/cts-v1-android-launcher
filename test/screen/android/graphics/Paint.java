@@ -59,6 +59,30 @@ public class Paint {
         size = s;
     }
 
+    public Paint(Paint p) {
+        this();
+        size = p.size;
+        face = p.face;
+        color = p.color;
+        align = p.align;
+        style = p.style;
+        stroke = p.stroke;
+        cap = p.cap;
+        spacing = p.spacing;
+    }
+
+    public Align getTextAlign() {
+        return align;
+    }
+
+    public float getLetterSpacing() {
+        return spacing;
+    }
+
+    public boolean hasGlyph(String s) {
+        return true;
+    }
+
     public float getTextSize() {
         return size;
     }
@@ -103,8 +127,24 @@ public class Paint {
         mode = m;
     }
 
-    public void setColorFilter(PorterDuffColorFilter f) {
-        filter = f;
+    public void setColorFilter(ColorFilter f) {
+        filter = (PorterDuffColorFilter) f;
+    }
+
+    public int getColor() {
+        return color;
+    }
+
+    public void setFilterBitmap(boolean b) {
+    }
+
+    public void setDither(boolean b) {
+    }
+
+    public void setLinearText(boolean b) {
+    }
+
+    public void setMaskFilter(BlurMaskFilter f) {
     }
 
     public void setSubpixelText(boolean b) {

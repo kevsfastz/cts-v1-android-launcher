@@ -10,7 +10,6 @@ import java.io.File;
 import java.io.FileWriter;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
 
@@ -121,7 +120,7 @@ final class BusLog {
             io = new Handler(t.getLooper());
         }
         final File d = dir(c);
-        final String name = "bus-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".txt";
+        final String name = Today.free(d, "bus-" + Today.stamp("yyyyMMdd-HHmmss"), ".txt");
         io.post(new Runnable() {
             @Override
             public void run() {
@@ -180,14 +179,7 @@ final class BusLog {
 
     private static void tidy(File d) {
         File[] all = d.listFiles();
-        if (all == null || all.length < FILES_KEPT) return;
-        Arrays.sort(all, new java.util.Comparator<File>() {
-            @Override
-            public int compare(File a, File b) {
-                return Long.compare(a.lastModified(), b.lastModified());
-            }
-        });
-        for (int i = 0; i <= all.length - FILES_KEPT; i++) all[i].delete();
+        if (all != null) for (File f : Today.tooMany(all, FILES_KEPT)) f.delete();
     }
 
     /** Writes the lines on the page to a file and returns its path, or null. */
@@ -196,7 +188,7 @@ final class BusLog {
             File d = dir(c);
             d.mkdirs();
             tidy(d);
-            File f = new File(d, "page-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".txt");
+            File f = new File(d, Today.free(d, "page-" + Today.stamp("yyyyMMdd-HHmmss"), ".txt"));
             FileWriter w = new FileWriter(f);
             for (Line l : lines) w.write(text(l));
             w.close();

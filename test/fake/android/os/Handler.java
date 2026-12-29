@@ -14,6 +14,8 @@ public class Handler {
     /** so much later comes what the thread that reads the Book hands over, as on a slow radio; and how often it has */
     public static volatile long wait;
     public static volatile int posted;
+    /** the next one that is handed over comes so much later: the answer of a slow server */
+    public static long slow;
 
     public Handler(Looper l) {
     }
@@ -27,7 +29,8 @@ public class Handler {
         j.r = r;
         boolean other = Thread.currentThread().getName().equals("gauges");
         if (other) posted++;
-        j.at = SystemClock.now + ms + (other ? wait : 0);
+        j.at = SystemClock.now + ms + (other ? wait : 0) + slow;
+        slow = 0;
         // the phone link has threads of its own
         synchronized (jobs) {
             j.number = count++;

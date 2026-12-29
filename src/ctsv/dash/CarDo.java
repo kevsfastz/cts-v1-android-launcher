@@ -72,6 +72,12 @@ final class CarDo {
     private static final long TIME_MS = 300L;
     /** how it went, in words, or "" */
     static String said = "";
+    private static final Runnable toldLong = new Runnable() {
+        @Override
+        public void run() {
+            said = "";
+        }
+    };
     /** and the same as a number: it did not begin, the car answered, it said nothing, or something ended it */
     static final int NOT = 0, ANSWERED = 1, SILENT = 2, ENDED = 3;
     static int went;
@@ -102,6 +108,7 @@ final class CarDo {
         if (no == null && op == null) no = Sender.heldNot();
         if (no != null) {
             said = no;
+            Said.keep(toldLong);
             return;
         }
         now = what;
@@ -113,7 +120,7 @@ final class CarDo {
         Arrays.fill(endAt, 0L);
         Journal.note("car controls: " + NAME[what]);
         Trace.begin(NAME[what]);
-        looked = false;
+        Arrays.fill(againAt, 0L);
         h.removeCallbacks(look);
         h.postDelayed(look, LOOK_MS);
     }
@@ -154,8 +161,9 @@ final class CarDo {
         if (!moves(now)) return;
         for (int i = 0; i < 4; i++) if (f.startsWith("6C " + DOOR[i] + " F1 AE 02")) {
             asked[i] = !isOff(f);
-            if (asked[i]) toldAt[i] = SystemClock.elapsedRealtime();
-            else if (endAt[i] == 0) endAt[i] = SystemClock.elapsedRealtime();
+            if (!asked[i]) {
+                if (endAt[i] == 0) endAt[i] = SystemClock.elapsedRealtime();
+            } else if (toldAt[i] == 0) toldAt[i] = SystemClock.elapsedRealtime();
         }
     }
 
@@ -185,7 +193,10 @@ final class CarDo {
             over(no, ENDED);
             return;
         }
-        if (Sender.holding(op)) return;
+        if (Sender.holding(op)) {
+            if (moves(now)) again();
+            return;
+        }
         String why = op.why();
         if (!why.isEmpty()) {
             over("Stopped: " + why + ".", ENDED);
@@ -201,7 +212,6 @@ final class CarDo {
                 if (refused[i] || !answered[i]) s.append(s.length() > 0 ? ", " : "").append(WHERE[i]);
             }
             if (refusedBy.length() == 0 && silent.length() > 0 && wait) return;
-            if (refusedBy.length() == 0 && silent.length() > 0 && there()) return;
             if (refusedBy.length() > 0) over("The car said no for " + refusedBy + ".", NOT);
             else if (silent.length() == 0) over("", ANSWERED);
             else over("No answer from " + silent + ".", SILENT);
@@ -209,35 +219,27 @@ final class CarDo {
         else if (!wait) over(now == TRUNK ? "The car didn't say that the trunk opened. With the key on, the parking brake has to be set." : Same.NO_ANSWER, SILENT);
     }
 
-    private static final long THERE_MS = 1000L;
-    /** the doors that have not said anything were asked for something else */
-    private static boolean looked;
-    private static long lookedAt;
+    private static final long AGAIN_MS = 400L;
+    /** when a door that had said nothing was told once more, 0 = it was not */
+    private static final long[] againAt = new long[4];
 
     /**
-     * Four of them answer one right after the other, some only after 160 ms, and the cable misses one now and then (12/26/2026: "No answer from
-     * the left rear window"). So before that is said the door is asked for something else: one that says something then has only not been heard.
+     * Four of them answer one right after the other, some only after 160 ms, and then the cable is at the next one already and misses it
+     * (12/26/2026: "No answer from the left rear window"). So a door that has said nothing is told the same once more while the windows still
+     * move, alone, with nobody after it. Only its own yes counts: that it says something else is no sign that its window moves.
      */
-    private static boolean there() {
-        long time = SystemClock.elapsedRealtime();
-        if (!looked) {
-            looked = true;
-            lookedAt = time;
-            for (int i = 0; i < 4; i++) if (toldAt[i] > 0 && !answered[i]) {
-                final int door = i;
-                Asks.once(DOOR[i] + " 2A0111", new Asks.Heard() {
-                    @Override
-                    public void answer(String ask, int[] data, long at) {
-                        if (now >= 0 && looked) answered[door] = true;
-                    }
-
-                    @Override
-                    public void no(String ask, String why) {
-                    }
-                });
-            }
+    private static void again() {
+        long last = 0;
+        for (int i = 0; i < 4; i++) {
+            if (toldAt[i] == 0) return;
+            last = Math.max(last, Math.max(toldAt[i], againAt[i]));
         }
-        return time - lookedAt < THERE_MS;
+        long time = SystemClock.elapsedRealtime();
+        if (time - last < AGAIN_MS) return;
+        for (int i = 0; i < 4; i++) if (asked[i] && !answered[i] && !refused[i] && againAt[i] == 0) {
+            if (Sender.heldAgain(op, i)) againAt[i] = time;
+            return;
+        }
     }
 
     private static void over(String how, int result) {
@@ -245,6 +247,7 @@ final class CarDo {
         Journal.note("car controls: " + NAME[now] + ": " + (how.isEmpty() ? "done" : how));
         now = -1;
         said = how;
+        Said.keep(toldLong);
         h.removeCallbacks(look);
     }
 }

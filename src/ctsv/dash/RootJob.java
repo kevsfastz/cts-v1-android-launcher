@@ -20,6 +20,11 @@ final class RootJob {
     /** has the helper ever answered since the start; is this another radio on which it did not */
     private static volatile boolean answered, deaf;
 
+    /** It has done something since the start: then it does the next one too. */
+    static boolean answers() {
+        return answered;
+    }
+
     // ---------- what went wrong, in words: somebody with another radio has to be able to tell ----------
 
     static final String NO_ANSWER = "the radio's helper did not answer";

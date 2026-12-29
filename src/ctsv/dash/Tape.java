@@ -109,10 +109,55 @@ final class Tape {
 
     /** What was recorded, as a file; it ends with that. */
     String stop() {
-        StringBuilder b = new StringBuilder();
-        if (lines != null) for (String l : lines) b.append(l).append("\r\n");
+        String s = soFar();
         lines = null;
+        return s;
+    }
+
+    /** What is recorded already; it goes on. */
+    String soFar() {
+        return text(rows());
+    }
+
+    /** The same as lines: two hours of them take a moment to put together, and that is not for the screen's thread. */
+    List<String> rows() {
+        return lines == null ? new ArrayList<String>() : new ArrayList<String>(lines);
+    }
+
+    static String text(List<String> rows) {
+        StringBuilder b = new StringBuilder();
+        for (String l : rows) b.append(l).append("\r\n");
         return b.toString();
+    }
+
+    /** the recording goes to the storage about so often, so that a power cut only costs the last minute of it */
+    static final int KEEP = 60;
+
+    /** After take(), when that took a point: is it time for the storage again? */
+    boolean keep() {
+        return lines != null && lines.size() > 1 && (lines.size() - 1) % KEEP == 0;
+    }
+
+    /**
+     * What is recorded so far is written by a thread of its own, and one of them may come late: after a newer one, or after the end of its
+     * recording, also when others have ended since. Then it writes nothing. Whoever writes holds the lock on it.
+     */
+    static final class Order {
+        private final java.util.HashSet<String> ended = new java.util.HashSet<String>();
+        private final java.util.concurrent.atomic.AtomicInteger newest = new java.util.concurrent.atomic.AtomicInteger();
+
+        /** The number of one that is on its way from now on. The screen's thread asks, so it waits for no lock. */
+        int part() {
+            return newest.incrementAndGet();
+        }
+
+        boolean late(String name, int part) {
+            return part != newest.get() || ended.contains(name);
+        }
+
+        void end(String name) {
+            ended.add(name);
+        }
     }
 
     private static String cell(String s) {

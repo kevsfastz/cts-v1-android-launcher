@@ -16,21 +16,24 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "build", "test")
-REAL = ["Signals", "Night", "News", "LightShow", "Held", "Traction", "CarTest", "CarDo", "AtStart", "StayOn", "KeyOff", "MapButton", "AppOrder", "Restored", "HelperSays", "Units", "MyGauges", "ReportLines", "OilWatch", "Brakes", "CodeBook", "TroubleWords", "Codes", "Drl", "CarMenu", "Scrub", "Warnings", "CarState", "Sender", "BusAdapter", "BoxAdapter", "ObdLinkAdapter", "SerialPort", "UsbPort", "ZipSigned",
+REAL = ["Signals", "Night", "News", "LightShow", "Held", "Traction", "Amp", "Said", "Deaf", "CarTest", "CarDo", "AtStart", "StayOn", "KeyOff", "MapButton", "AppOrder", "Restored", "HelperSays", "Units", "MyGauges", "ReportLines", "OilWatch", "Brakes", "CodeBook", "TroubleWords", "CodeSort", "ClearAll", "Codes", "Drl", "CarMenu", "Scrub", "Warnings", "CarState", "Sender", "BusAdapter", "BoxAdapter", "ObdLinkAdapter", "SerialPort", "UsbPort", "ZipSigned",
         "AskList", "Asks", "Engine", "Fast", "TestList", "Trial", "Fans", "LowBattery", "Job", "JobList", "BleedJob", "ValveJob", "FobJob", "LearnJob", "RotateJob", "TireIds", "Lane", "BrakeJob", "TractionJob", "SelfTestJob", "LevelJob",
         "CarOptions", "OptionJob", "OilJob", "CrankJob", "PedalJob", "SteerJob", "Ear", "Trace",
         "PhoneCar", "PhoneLink", "Wire", "MapPlace", "Book", "BookSends", "Find", "Wideband",
         "Lines", "AllSettings", "GaugePages", "Limits", "Setups", "ThisCar", "Miles", "Today", "Fluids", "ServiceLog",
         "Tech2", "JobRun", "Kept", "OptionSet", "TestRun", "Reads", "Pretend", "Tape", "Tires", "FanPick", "Taps",
         "Theme", "GaugeValue", "GaugeValues", "GaugeStyle", "GaugeScale", "GaugeSpot", "GaugeFace", "GaugePast", "GaugeFeed", "SaidOnce", "GaugeWhy", "Same", "GaugeDemo", "ShiftLight", "Climb", "WarmUp", "Trouble", "TrackRun", "TrackSet",
-        "OwnLimits", "WidebandSet",
-        "Weather", "WeatherAlerts", "RainMap", "Download", "MusicStays", "Feedback", "Crash", "Deep", "SetupWhen", "Runs", "StillThere", "Falls", "Care", "Front", "Counters", "Trip", "Again", "Rest", "TireSwap", "WhyWords", "Given", "WarnQueue", "WarnRows", "World", "WakeSound", "ModeSize"]
+        "OwnLimits", "WidebandSet", "Spots", "OilReset",
+        "Weather", "WeatherAlerts", "RainMap", "RainFrame", "MapFiles", "Download", "MusicStays", "Feedback", "Crash", "Deep", "SetupWhen", "Runs", "StillThere", "Falls", "Care", "Front", "Counters", "AfterCut", "Trip", "Again", "Rest", "TireSwap", "WhyWords", "Given", "Warn", "WarnQueue", "WarnRows", "World", "WakeSound", "ModeSize"]
 # the gauge, Tech 2 and tire pages as they are drawn and touched, see test/screen
 SCREENS = ["GaugePage", "GaugeStrip", "GaugeContent", "GaugePlaces", "GaugeBoard", "Gauge", "GaugeParts", "GaugeSheet", "BigSheet", "EditSheet", "StyleSheet", "LookSheet", "LimitSheet", "PickSheet", "PagesSheet",
            "NameSheet", "TrackPage", "TrackSheet", "TrackMoreSheet", "TroubleView", "Glow", "WarmPage", "WarmSheet", "WidebandBlock", "WidebandSheet", "Ui", "Seg", "GaugeGround",
-           "Deck", "TapBox", "Sheet", "SoftEdge", "Ink", "TopCar", "SearchBox", "Tech2Start", "Tech2Computer", "Tech2Live", "Tech2Watch", "Tech2Codes", "Tech2Test", "Tech2Setup", "Tech2Option", "Tech2Job", "TirePages", "FanPanel", "Room"]
+           "Deck", "TapBox", "Sheet", "SoftEdge", "Ink", "TopCar", "SearchBox", "Tech2Start", "Tech2Computer", "Tech2Live", "Tech2Watch", "Tech2Codes", "Folds", "ClearOne", "TroublePage", "TroublePart", "TroubleClear", "WarnPage", "Tech2Test", "Tech2Setup", "Tech2Option", "Tech2Job", "TirePages", "FanPanel", "Room", "RadarView",
+           "Widgets", "Rows", "SettingsRows", "ColorPicker", "CarPicker", "CarMenu", "Drl", "MapButton", "StayOn", "Parts", "Choice", "NotifyCard", "PhoneSheet", "PhoneList", "InfoCard", "ServicePage", "TractionPage", "PhoneNote", "PhoneNotes"]
 # the other end of the line, in the phone app
 PHONE = ["Radio", "Seen", "Place", "CodeList", "Words", "Server", "Wire"]
+# how often something is drawn and written
+SCREENS += ["Glide"]
 
 
 def android_jar():
@@ -192,7 +195,7 @@ def joined():
             sys.exit(name + " writes to the storage and never asks whether it may")
     for what, how in (("the owner's limits on the performance page", r"p == perf\) arcCool\.zones\(Limits\.arcs"), ("Track on the home screen", r"void openTrack\(\) \{\s+mine\.open\(\"track\"\)"),
                       ("Tech 2 on the home screen", r"void openTech2\(\) \{[^}]*tech2\.open\(home, new Tech2Start"), ("Tires on the vehicle page", r"void openTires\(\) \{\s+tires\.open\(vehicle, "),
-                      ("Service on the vehicle page", r"service\.open\(\)"), ("the oil life reset in Settings", r"ServiceLog\.oilReset\(\)")):
+                      ("Service on the vehicle page", r"service\.open\(\)"), ("the oil life reset in Settings", r"OilReset\.tap\(\)")):
         if not re.search(how, src["LauncherActivity"]):
             sys.exit("Not connected any more: " + what)
     # Android tells every view of the window when the launcher comes back, also those of pages that are not open
@@ -203,6 +206,9 @@ def joined():
     manifest = open(os.path.join(HERE, "AndroidManifest.xml"), encoding="utf-8").read()
     if 'android:icon="@mipmap/ic_launcher"' not in manifest or len(glob.glob(os.path.join(HERE, "res", "mipmap-*", "ic_launcher.png"))) != 5:
         sys.exit("The launcher has no icon: Android would show its own")
+    # after an update that Android has asked about nobody else opens the launcher again
+    if not re.search(r'android:name="\.AfterUpdate"\s+android:exported="false">\s*<intent-filter>\s*<action android:name="android\.intent\.action\.MY_PACKAGE_REPLACED" />', manifest):
+        sys.exit("Nobody hears that another version of the launcher is on")
     if manifest.count("android.intent.category.LAUNCHER") != 1 or manifest.count("android.intent.category.HOME") != 1:
         sys.exit("The launcher is in Android's lists more than once")
     if len(re.findall(r"activityInfo\.packageName\.equals\(getPackageName\(\)\)", body(src["LauncherActivity"], "void loadApps()"))) != 2:
@@ -212,23 +218,26 @@ def joined():
                                     ("a storm alert that does", "LauncherActivity", "void alertCame(", r"if \(Front\.lights\(e\.kind\)\) displayOn\("),
                                     ("phone messages that wait for a gauge in the red", "LauncherActivity", "String notifyBlocked()", r"if \(resumed && mine != null && mine\.trouble\(\)\) return "),
                                     ("\"Trunk open\" that waits for a job", "LauncherActivity", "void checkOpen()", r"boolean front = Front\.turn\(Front\.DOOR, cardFree\(\), "),
-                                    ("\"Headlights suggested\" that does", "LauncherActivity", "void checkLamp()", r"boolean front = Front\.turn\(Front\.LAMP, cardFree\(\), "),
+                                    ("the stuck amplifier that does", "LauncherActivity", "void checkAmp()", r"!ampAcked && Front\.turn\(Front\.AMP, cardFree\(\), "),
                                     ("the driver's card that does", "LauncherActivity", "void driverChanged(", r"boolean front = cardFree\(\), turn = Front\.turn\(Front\.DRIVER, front, [^;]*;\s+driverOwed = jobOn\(\) \|\| front && !turn;"),
                                     ("the driver's card after the job", "LauncherActivity", "void feed()", r"if \(driverOwed && Front\.turn\(Front\.DRIVER, cardFree\(\), [^;]*\) driverShow\(\);"),
-                                    ("the headlights' card that makes way for a door", "LauncherActivity", "void checkOpen()", r"if \(lampShown\) checkLamp\(\);"),
+                                    ("the large card for the headlamps, as the factory has it", "LauncherActivity", "void warnCame(Warn.Entry e)", r"if \(e\.text\.equals\(Warn\.HEADLAMPS\)\) \{\s+checkLamp\(\);\s+return;"),
+                                    ("and that it stands as long as the car suggests them", "LauncherActivity", "void checkLamp()", r"boolean want = Warn\.lamps && !lampAcked &&[\s\S]*lampCard\.set\(this, \"headlamps\", \"Headlights suggested\", \"Turn on your headlights\""),
+                                    ("the card for the amplifier", "LauncherActivity", "void warnCame(Warn.Entry e)", r"if \(e\.text\.equals\(Warn\.AMP\)\) \{\s+e\.shown = true;\s+checkAmp\(\);"),
+                                    ("the amplifier's card that makes way for a door", "LauncherActivity", "void checkOpen()", r"if \(ampShown\) checkAmp\(\);"),
                                     ("a red warning that waited, and the display is off", "LauncherActivity", "void nextBanner()", r"if \(Front\.lights\(e\.kind\)\) displayOn\("),
                                     ("the warnings that waited for the display", "LauncherActivity", "Runnable waiting = ", r"!bannerBusy && .*nextBanner\(\);"),
                                     ("the display that says it is on again", "Dark", "void on(String", r"if \(lit != null\) h\.post\(lit\);"),
                                     ("a warning over whatever card is open", "LauncherActivity", "void showBanner(", r"banner\.bringToFront\(\);"),
-                                    ("a card that is opened under a warning", "LauncherActivity", "boolean info(", r"if \(bannerBusy\) banner\.bringToFront\(\);"),
+                                    ("a card that is opened under a warning", "LauncherActivity", "private boolean info(boolean large, boolean warns", r"if \(bannerBusy\) banner\.bringToFront\(\);"),
                                     ("no card by itself under a warning", "LauncherActivity", "boolean idle()", r"&& !bannerBusy &&"),
                                     ("the update card that asks for that", "LauncherActivity", "Runnable updateLook = ", r"if \(idle\(\)\) showUpdate\(\);"),
                                     ("the music card that does", "LauncherActivity", "void musicEnded(", r"if \(!idle\(\)\) \{"),
                                     ("the news card that does", "LauncherActivity", "Runnable newsLook = ", r"if \(news != null && \(cur != home \|\| Car\.moving\(\)\)\) \{\s+news\.close\(\);[\s\S]*else if \(news == null && idle\(\) && [^;]*whatsNew\(\)\)"),
                                     ("the news card that goes with the page", "LauncherActivity", "void go(final Page p)", r"cur = p;\s+if \(news != null\) newsLook\.run\(\);"),
                                     ("a low fluid that is put away with its button only", "LauncherActivity", "void buildWarnings()", r"else if \(!button \|\| !Fluids\.one\(e\.text\)\) explain\("),
-                                    ("the traction tag that leaves the names of the gauge pages alone", "LauncherActivity", "void showTag(", r"modeTag\.place\(cur == mine\.page\)\) modeTag\.setAlpha\(0f\);\s+mine\.tag\(st != Car\.TC_ON\);"),
-                                    ("the tag that goes to its place with the page", "LauncherActivity", "void go(", r"\|\| p == mine\.page \|\| old == mine\.page\) showTag\("),
+                                    ("the traction tag that leaves the names of the gauge pages alone", "LauncherActivity", "void showTag(", r"modeTag\.place\(cur == mine\.page, cur == null \? -1f : cur\.tag\)\) modeTag\.setAlpha\(0f\);\s+mine\.tag\(st != Car\.TC_ON\);"),
+                                    ("the tag that goes to its place with the page", "LauncherActivity", "void go(", r"\|\| p == mine\.page \|\| old == mine\.page \|\| old == null \|\| old\.tag != p\.tag\) showTag\("),
                                     ("the tag that is not over Edit", "LauncherActivity", "boolean tagless(", r"\|\| p == mine\.page && mine\.covered\(\)"),
                                     ("the tag that looks when Edit opens and closes", "LauncherActivity", "void feed()", r"\|\| tagOff != tagless\(cur\)\) && !mode\.active\(\)"),
                                     ("the background that is smaller with 1 GB and must not show its dots", "Backdrop", "void paint(", r"pic\.getWidth\(\) == Ui\.W && pic\.getHeight\(\) == Ui\.H \? null : paint"),
@@ -246,16 +255,37 @@ def joined():
                                     ("a list of the crashes that is tried again when it could not be written", "LastRun", "synchronized void write()", r"runs\.write\(\), false\);\s+dirty = false;"),
                                     ("a tap that counts for the banner it began on", "LauncherActivity", "    void build() {", r"held\[0\] = bannerToken;[\s\S]*if \(held\[0\] != bannerToken \|\| !on\[0\]\.equals\(x == null \? \"\" : x\.key\)\) return;"),
                                     ("the weather page that rests behind another app", "WeatherPage", "public void changed()", r"if \(inFront && has\(a\.cur\)\) fill\(\);"),
+                                    ("messages of yesterday, and a card that says now, when the radio wakes", "LauncherActivity", "void wakeLook(", r"if \(asleep >= WAKE_OFF_MS\) \{[^}]*PhoneNotes\.woke\(\);\s+if \(notify != null\) notify\.woke\(\);"),
+                                    ("a card that says how old it is", "NotifyCard", "protected void onDraw(", r"System\.currentTimeMillis\(\) - note\.at < NEW_MS \? \"now\" :"),
+                                    ("a phone that goes while somebody speaks", "Voice", "boolean start(", r"if \(!PhoneLink\.send\(j, line\)\) \{\s+why = NO_PHONE;\s+break;"),
+                                    ("and says so", "NotifyOver", "private void mic(", r"why\.equals\(Voice\.NO_PHONE\)[^{]*\{\s+done\(n, \"Phone not connected\"\);"),
+                                    ("a full storage that is not the internet's fault", "Update", "static void install(", r"catch \(Download\.NoRoom e\) \{\s+fail\(host, \"Not enough room"),
+                                    ("storm alerts that can't come, in Options", "LauncherActivity", "void stormNote()", r"Weather\.deaf\(\);\s+optionRows\.sub\(\"stormAlerts\","),
+                                    ("and at once", "WeatherPage", "public void changed()", r"a\.stormNote\(\);"),
+                                    ("a forecast of last night", "WeatherPage", "private void fill()", r"Weather\.trouble\(\) \|\| Weather\.old\(\)\) && Weather\.freshAt\(\) > 0"),
                                     ("a storm alert that comes over the details of another one", "WeatherPage", "WeatherAlerts.Alert top()", r"a\.cur != details \|\| !then\.contains\(x\.key\)"),
-                                    ("a radar picture that can't be read", "RadarView", "void look()", r"if \(got == null\) Weather\.broken\(which, when\);"),
+                                    ("a radar picture that can't be read", "RadarView", "private static void rain(", r"Weather\.broken\(l\.box\.key\(\), -1, p\.at\);"),
+                                    ("roads that can't be read", "RadarView", "private static void lines(", r"if \(made == null\) \{[^}]*Weather\.broken\(l\.box\.key\(\), which, 0\);"),
                                     ("only real players get the right to go on", "MusicGuard", "static void met(", r"!MusicStays\.shouldPlay\(pkg, Config\.MUSIC_APPS, true, film\(pkg\), system\(pkg\)\)\) return;"),
-                                    ("the demo's codes, the same as on the Tech 2 pages", "TroublePage", "List<Brakes.Code>> all()", r"if \(Car\.demoNow\(\)\) return TroubleWords\.demo\(\);"),
+                                    ("the demo's codes, the same as on the Tech 2 pages", "CodeSort", "List<Tech2.Trouble>> read()", r"Tech2\.codes\(c\)"),
+                                    ("the warnings page, when the car is not heard any more", "LauncherActivity", "Runnable tick = ", r"cur == warnings\) warnList\.look\(\);"),
+                                    ("clear all, when its page is left", "LauncherActivity", "void letGo(", r"trouble\.deck\.left\(why\);"),
                                     ("a player that came up while the helper was busy", "MusicGuard", "private static void allow()", r"if \(asking\) \{\s+again = true;[\s\S]*if \(again\) allow\(\);"),
                                     ("nothing of an app's own words about its crash", "MusicGuard", "private static void why(", r"MusicStays\.event\(state\.substring\(3\)\)"),
                                     ("feedback that is nowhere but on the page", "FeedbackPage", "private void out(", r"if \(waits && !kept\) \{"),
                                     ("a player that Android ended while another app was in front", "MusicGuard", "static void home()", r"np\.playerOf\(gone\) == MusicStays\.GONE;[\s\S]*seen = p != null \|\| before;"),
                                     ("the radio that ends its apps when the key goes off", "LauncherActivity", "power = new BroadcastReceiver()", r"KEY_OFF\.equals\(a\)\) \{\s+counted\(false\);\s+displayOn\(\"key off\"\);\s+MusicGuard\.keyOff\(\);"),
                                     ("a radar box that says why it is empty", "RadarView", "protected void onDraw(", r"String none = Weather\.noRadar\(\);"),
+                                    ("a map without rain or roads that says so, for as much as is seen of it", "RadarView", "protected void onDraw(", r"String some = Weather\.onRadar\(w / z, h / z, shows\(\)\);"),
+                                    ("a radar picture that was looked at for rain", "RadarView", "private static void rain(", r"Weather\.rain\.counted\(l\.box\.key\(\), p\.at, f\.squares\);"),
+                                    ("a radar of which nothing stays unpacked when the page is left", "WeatherPage", "private void gone()", r"v\.run\(false, false\);[\s\S]*Weather\.page\(false\);\s+RadarView\.drop\(\);"),
+                                    ("a button that only plays what can be played", "WeatherPage", "private void fillKeys()", r"play\.set\([^;]*, far\.plays\(\)\);"),
+                                    ("a warning for whole counties that he may have left", "WeatherPage", "private void buildDetails()", r"one\.shape == null && !Weather\.asked\(\)\) return;"),
+                                    ("and nothing at all when the radio sleeps", "WeatherPage", "void sleeps()", r"RadarView\.drop\(\);\s+Weather\.sleeps\(\);"),
+                                    ("which it hears when the key goes off", "LauncherActivity", "power = new BroadcastReceiver()", r"ACTION_SCREEN_OFF\.equals\(a\)\) \{[^}]*if \(built\) weather\.sleeps\(\);[\s\S]*KEY_OFF\.equals\(a\)\) \{[^}]*if \(built\) weather\.sleeps\(\);"),
+                                    ("a radar that gives way when Android needs memory", "LauncherActivity", "public void onTrimMemory(", r"level != TRIM_MEMORY_UI_HIDDEN && weather != null\) weather\.little\(\);"),
+                                    ("a radar that waits for a job, a test and Track", "LauncherActivity", "public boolean spare()", r"deck\(cur\) == null && cur != show\.page && [\s\S]*!\(cur == mine\.page && mine\.onTrack\(\)\)[\s\S]*!MusicGuard\.memory\(LauncherActivity\.this\)\.lowMemory;"),
+                                    ("a picture that is unpacked while an answer is slow", "RadarView", "void start()", r"Weather\.quick\.execute\(this\);"),
                                     ("the memory as it is when home comes up", "MusicGuard", "static void home()", r"CarLink\.parked\) return;\s+MusicStays\.Memory room = room\(app\);[\s\S]*SystemClock\.elapsedRealtime\(\), room\);"),
                                     ("and at a start before anything is loaded", "LauncherActivity", "protected void onCreate(", r"return;\s+\}\s+MusicGuard\.arrives\(this\);\s+Journal\.start\(this\);"),
                                     ("a memory card that comes with the permission too", "MusicGuard", "static boolean stillOwed(", r"== MusicStays\.MEMORY \|\| !Boolean\.TRUE\.equals\(free\(pkg\)\)"),
@@ -263,6 +293,15 @@ def joined():
                                     ("an end nobody knows the reason of", "LastRun", "static void start(", r"if \(runs\.open\(\)\.isEmpty\(\)\) told\(e\);\s+else look\(c, e\);\s+if \(loop\)"),
                                     ("Setup for who has picked CTS-V in Android's own question", "LauncherActivity", "Runnable setupLook = ", r"!Setup\.neededLater\(LauncherActivity\.this\)\) return;\s+if \(idle\(\) && !jobOn\(\) && bannerAlert == null && !newsDue\(\)\) openSetup\(\);"),
                                     ("and it is looked for after every start", "LauncherActivity", "Runnable afterStart = ", r"h\.post\(setupLook\);[\s\S]*h\.postDelayed\(setupLook, [\s\S]*if \(newsDue\(\)\) h\.postDelayed\(newsLook, 5000L\);"),
+                                    ("Setup that writes down that it is through and not closed", "Setup", "private void over()", r"^\s+finished = true;\s+keepOpen\(\);"),
+                                    ("and that in one go with what is left to do", "Setup", "private void keepOpen()", r"i <= ZONE; i\+\+\) todo \|= state\[i\] != GOOD;[\s\S]*line = todo \|\| restart \? new SetupWhen\.Open\([\s\S]*restart \? LastRun\.boot\(a\) : \"\"[\s\S]*edit\(\)\.putBoolean\(DONE, true\)\.putString\(SetupWhen\.OPEN, line\)\.commit\(\)"),
+                                    ("nothing that says it is through before that", "Setup", "private void wheel(String s)", r"^(?!.*DONE)[\s\S]*working = false;\s+over\(\);"),
+                                    ("a restart that is over, however he did it", "Setup", "private void goOn(SetupWhen.Open open)", r"restart = open\.restarts\(LastRun\.boot\(a\)\);[\s\S]*open\.restart\.isEmpty\(\) \|\| restart \? open\.said : \"Fixed\""),
+                                    ("Setup that goes on in a new launcher", "Setup", "Setup(LauncherActivity a, Host host)", r"Open\.of\(Prefs\.of\(a\)\);[\s\S]*if \(open != null && [^\n]*\) goOn\(open\);\s+else if \(CarLook\.year"),
+                                    ("and looks again when he is back from one of Android's pages", "Setup", "public void onWindowFocusChanged(", r"set\(ZONE, GOOD, ZONE_NAMES\[zone\]\);\s+keepOpen\(\);"),
+                                    ("Setup that is closed for good", "Setup", "void close()", r"putBoolean\(DONE, true\)\.remove\(SetupWhen\.OPEN\)"),
+                                    ("a new version that opens itself", "AfterUpdate", "public void onReceive(", r"MY_PACKAGE_REPLACED\.equals\([\s\S]*!Front\.updated\(by\(c\), c\.getPackageName\(\), LauncherActivity\.now != null\)\) return;[\s\S]*startActivity\("),
+                                    ("words that are true before Android asks", "Update", "static void install(final Context c, final String v, final Host host)", r"RootJob\.answers\(\) \? ITSELF : \"[^\"]*If Android asks, allow it\.\" \+ \(AfterUpdate\.comes\(c\) \? \"\" : \" Then press Home\.\"\)"),
                                     ("a car page with nothing of Setup under it", "Setup", "private void askCar()", r"rest\(INVISIBLE\);[\s\S]*removeView\(page\);\s+rest\(VISIBLE\);"),
                                     ("a run that somebody has seen says so at once", "LastRun", "static void front(", r"runs\.seen = true;\s+note\.now = true;"),
                                     ("the older pages ask for what the car said when nobody listened", "LauncherActivity", "void feed()", r"missedLook\(\);[\s\S]*missed\.now\(\"cool\", up\), intake = missed\.now\(\"intake\", up\)[\s\S]*num\(missed\.now\(\"life\", up\)"),
@@ -273,10 +312,49 @@ def joined():
                                     ("a copy no older version writes over", "Keep", "static String save(", r"!write\(fromThree\(\), all\)"),
                                     ("a warning to stop the engine that ends a test and a job", "LauncherActivity", "void showStop(", r"\bJob\.yield\("),
                                     ("a box that turns up after the cable", "CarLink", "private String readUntilLost(", r"if \(!withBox && Sender\.nothingOn\(\) && turnedUp\(\)\) return "),
-                                    ("a box that says nothing, and the cable that is taken then", "CarLink", "private void listen(final BusAdapter a", r"if \(withBox && why\.startsWith\(SILENT\)\) dumb = name;"),
+                                    ("a box that says nothing, and the cable that is taken then", "CarLink", "private void listen(final BusAdapter a", r"if \(withBox && why\.startsWith\(Deaf\.SILENT\)\) dumb = name;"),
+                                    ("a cable that hears nothing with the key on", "CarLink", "private String readUntilLost(", r"deaf\.over\(now, any, quiet, talking\(now\), !withBox\);\s+if \(over != null\) return "),
+                                    ("the oil alarm without an engine speed from before the key", "CarLink", "private static void heard(int[] f, boolean mine)", r"OilWatch\.look\(car\);"),
+                                    ("the warnings of before, when the key is off", "CarLink", "private static void closed(", r"car\.forget\(\);\s+if \(parked \|\| why\.equals\(SLEPT\)\) \{\s+warningsOver\(\);"),
+                                    ("the warnings of before, when the radio says a new key", "CarLink", "static void power(Context c", r"if \(on && parked\) \{\s+Sender\.newKey\(\);\s+warningsOver\(\);"),
+                                    ("the warnings of before, after a restart", "CarLink", "private static void init(Context c)", r"warningsNoted\(all\.get\(\"warnOn\"\)\);"),
+                                    ("the warnings of before, when the radio has ended the launcher with the key off", "CarLink", "private static void warningsNoted(", r"if \(LastRun\.byKey\(\)\) \{\s+noteWarnings\(\);\s+return;[\s\S]*car\.stood\("),
+                                    ("the end of that run", "LastRun", "static void start(", r"byKey = e != null && e\.kind == Runs\.KEY;"),
+                                    ("the warnings of before, when nothing of them was on the screen", "CarLink", "public void warningsKept(", r"noteWarnings\(\);"),
+                                    ("the airbag light that nobody has heard, before the car's next word is looked at", "CarLink", "private static void heard(int[] f, boolean mine)", r"Sender\.missed\(car\);\s+String name = mine \? null : car\.frame\(f, now\);"),
+                                    ("and its computer that is asked then", "CarLink", "public void airBagUnsure(", r"Codes\.airBag\(\);"),
+                                    ("the key for the amplifier, also when the car had to be asked for it", "CarLink", "public void key(", r"Amp\.key\(position\);"),
+                                    ("the warnings of before, in the list", "CarLink", "public void warningBefore(", r"Warn\.list\(text, \"was on at \" \+ Warn\.clock\("),
+                                    ("the USB power only goes when the key is still off", "CarLink", "static void power(Context c", r"\"usboff\", \"sleep 2\\n\" \+ head \+ DETACH \+ \"sleep 1\\n"),
+                                    ("the voltage of now in the warning about it", "CarLink", "static void fill()", r"if \(car\.batteryLow\(\) && Warn\.on\(Warn\.BATTERY_LOW\)\)"),
+                                    ("no warnings, and nobody hears the car", "WarnPage", "private static boolean deaf()", r"!Car\.demoNow\(\) && !CarLink\.talking\(\)"),
+                                    ("no warnings, and the car goes away while the page is open", "LauncherActivity", "final Runnable tick = new Runnable()", r"if \(built && cur == warnings\) warnList\.look\(\);"),
+                                    ("the last letter of a pill, which a clipped row of the same color cuts", "Widgets", "static final class Pill extends View", r"tp\.setColor\(beside\("),
+                                    ("a cable that Android has not allowed", "Setup", "private final Runnable cable = new Runnable()", r"CarLink\.notAllowed\(\) \?"),
+                                    ("the amplifier when something begins to play", "NowPlaying", "private void choose()", r"if \(playing != was\) Amp\.music\(playing\);"),
+                                    ("the card for a stuck amplifier", "LauncherActivity", "void checkAmp()", r"Front\.turn\(Front\.AMP, [\s\S]*Amp\.steps\(\), \"Got it\""),
+                                    ("the button back on that card, before another one is up", "LauncherActivity", "private boolean info(boolean large, boolean warns", r"infoCard = null;\s+nameCard = under;[\s\S]*if \(ampShown\) \{\s+ampShown = false;\s+ampAcked = Warn\.on\(Warn\.AMP\);"),
+                                    ("the codes that are read for a warning, and what may have begun since", "LauncherActivity", "private final Runnable readBrakes = ", r"if \(jobOn\(\) \|\| Codes\.taken\(\)\) \{\s+h\.postDelayed\(this, 2000L\);\s+return;\s+\}[\s\S]*trouble\.read\(\);"),
+                                    ("the radio's own home screen: what the switch says is what is asked for", "LauncherActivity", "private void homeAsked(boolean on)", r"if \(!on && !Setup\.isHome\(this\)\) \{[\s\S]*HomeGuard\.set\(this, on\);"),
+                                    ("the name in a report that does not lie over the words above it", "ReportCard", "ReportCard(LauncherActivity act, Runnable onClosed)", r"addView\(said, Ui\.at\(148f, 92f, 728f, 96f\)\);\s+name = new Parts\.Name\(a, this, this, 148f, 203f, 728f, 42f,"),
+                                    ("a new key for owners with the cable alone", "CarLink", "static void power(Context c", r"if \(on && parked\) Sender\.newKey\(\);\s+parked = !on;"),
+                                    ("the plain lines, once with each key", "Sender", "static void newKey()", r"Warn\.newKey\(\);\s+Amp\.newKey\(\);"),
+                                    ("another choice for the start, and how the last one went", "TractionPage", "public void on(int i)", r"AtStart\.picks\(\);"),
                                     ("the test of the reverse lamps that is not taken for reverse", "Deck", "private final Runnable look = ", r"HeadUnit\.reversing\(\) && !Trial\.reverses\(\)\) s\.calm\("),
                                     ("the motors that rest when the launcher begins", "CarLink", "static void init(", r"\bRest\.begun\("),
                                     ("the reader that hears the car itself", "CarLink", "public void frame(final int[] f)", r"boolean mine = Sender\.echo\(f\);[\s\S]*if \(!mine\) Ear\.heard\(f, .*\s+post\("),
+                                    ("a lowest and a highest that go on behind another app", "CarLink", "private static void heard(", r"if \(!mine && key == Signals\.RPM\) GaugeFeed\.past\(car\.rpmShown\(\), now\);"),
+                                    ("a drive that ends with the key, and not with the cable", "CarLink", "static void power(Context c", r"if \(!on\) \{\s+KeyOff\.radio\(!switchedOff\);\s+GaugePast\.left\(\);"),
+                                    ("or with the radio's sleep", "CarLink", "private static void closed(", r"if \(parked \|\| why\.equals\(SLEPT\)\) \{[^}]*GaugePast\.left\(\);\s+\}"),
+                                    ("or with the car's own word, whatever is in front", "CarLink", "private static void heard(", r"if \(car\.engineOff\(\)\) GaugePast\.left\(\);"),
+                                    ("running lights nobody knows once the cable is gone", "CarLink", "private static void closed(", r"Drl\.forget\(Same\.NO_CAR\);"),
+                                    ("or the car asleep", "CarLink", "private static void quiet()", r"Sender\.quiet\(\);[\s\S]*Drl\.forget\(Sender\.why\(\)\);"),
+                                    ("the vehicle settings that follow the car while they are open", "LauncherActivity", "void feed()", r"if \(cur == settings && setTab == 1\) \{\s+fillOil\(\);\s+Drl\.look\(\);"),
+                                    ("the line under Performance that knows the warnings and the transmission", "LauncherActivity", "void feed()", r"Car\.level\(Car\.TRANS, Car\.transF\)[\s\S]*Warn\.count\(\);[\s\S]*Limits\.line\(on, worst, Car\.rpm, known\)"),
+                                    ("a run on the Track page that belongs to one drive", "TrackPage", "void feed(", r"run\.started\(GaugePast\.started\(\), GaugePast\.rested\(\)\);\s+run\.heard\("),
+                                    ("a radio that may not dim, and says so", "LauncherActivity", "void settingsTab(", r"Dim\.can\(this\) \? \"\" : SettingsRows\.NIGHT_NOT"),
+                                    ("a radio without the helper, and the row that says so", "LauncherActivity", "private RootJob.Done helped(", r"state == null \? HeadUnit\.helpNot\(LauncherActivity\.this\) : \"\"[\s\S]*restartLabel\(\"Restart\"\);\s+else fillSound\(\);"),
+                                    ("the restart that asks it", "LauncherActivity", "private void restartNow()", r"\"Settings restart\", 4000L, helped\(systemRows, \"restart\"\)\)"),
                                     ("the phone that leaves a job and an update alone", "PhoneHost", "public String front(", r"if \(Update\.installing \|\| a\.jobOn\(\)\) return PhoneCar\.JOB;"),
                                     ("the phone that knows when Android blocks the map", "PhoneHost", "public String front(", r"Front\.behind\(Build\.VERSION\.SDK_INT, a\.started\) && !Settings\.canDrawOverlays\(a\)")):
         if not re.search(how, body(src[name], begins)):
@@ -357,6 +435,33 @@ def once():
             sys.exit("%s: %d places in the source set it, not one" % (what, n))
 
 
+def quick():
+    """What was measured as too much for a slow radio and is not visible on any page: that it does not come back."""
+    src = {os.path.basename(f)[:-5]: open(f, encoding="utf-8").read() for f in glob.glob(os.path.join(HERE, "src", "ctsv", "dash", "*.java"))}
+    for what, name, begins, how in (("the bus log that is only written while it is on the glass", "LauncherActivity", "    void build() {", r"BusLog\.onChange = [\s\S]*if \(cur == buslog\) refreshLog\(\);"),
+                                    ("and that is there when it is opened", "LauncherActivity", "void go(", r"if \(p == buslog\) \{[^}]*refreshLog\(\);"),
+                                    ("the words of the Performance page that stay as they are", "LauncherActivity", "void feed()", r"put\(perfIntake, [\s\S]*put\(perfBatt, [\s\S]*put\(perfLat, [\s\S]*put\(perfLine, "),
+                                    ("the apps that are read after the start", "LauncherActivity", "protected void onCreate(", r"h\.postDelayed\(appsSoon, \d+\);"),
+                                    ("and at once when somebody opens them", "LauncherActivity", "void go(", r"if \(p == apps\) loadApps\(\);"),
+                                    ("the font that is ready before the pages", "LauncherActivity", "protected void onCreate(", r"Ui\.ahead\(this\);[\s\S]*setContentView\("),
+                                    ("the launcher that is translated after an update", "LauncherActivity", "Runnable afterStart = ", r"Whole\.soon\(a\);"),
+                                    ("and not again once Android has said no", "Whole", "private static void begin(", r"public void run\(\) \{[^{]*>= MOST\) return;\s+if \(Car\.moving"),
+                                    ("nor for ever when it says nothing", "Whole", "private static void ask(", r"if \(!p\.waitFor\(LONGEST_MIN, TimeUnit\.MINUTES\)\) \{[\s\S]*getInputStream\(\)\.read\(b\)"),
+                                    ("and not on the road", "Whole", "private static void begin(", r"if \(Car\.moving\(\) \|\| Update\.installing\) \{\s+h\.postDelayed\(this, "),
+                                    ("the car pictures that are not read on the way to another page", "CarSpin", "private void readAll()", r"loader\.postDelayed\(rest, 1500\);"),
+                                    ("nor after somebody has gone on", "CarSpin", "protected void onVisibilityChanged(", r"if \(rest != null && !begun\) loader\.removeCallbacks\(rest\);\s+if \(seen\) \{"),
+                                    ("but at once for a finger", "CarSpin", "private void hurry()", r"if \(rest == null\) return;\s+loader\.removeCallbacks\(rest\);\s+loader\.post\(rest\);"),
+                                    ("the song that is not drawn again every second", "NowPlaying", "private void choose()", r"if \(!other && there && playing == played\) return;\s+invalidate\(\);"),
+                                    ("a hand that rests until it has gone a pixel", "GaugeBoard", "class Hand extends", r"next\.in\(g\.rest\(\)\);"),
+                                    ("the two on the Performance page too", "Gauges", "protected void onDraw(", r"if \(rest >= 0L\) next\.in\(rest\);")):
+        if not re.search(how, body(src[name], begins)):
+            sys.exit("Slow again: " + what)
+    # each of them is worked out by Android when it is first needed: the ones of the start belong into the list that another thread goes through
+    first = re.search(r"int\[\] FIRST = \{([^}]*)\};", src["Ui"])
+    if not first or len(first.group(1).split(",")) < 20 or len(first.group(1).split(",")) % 2:
+        sys.exit("Slow again: the weights of the font for the start")
+
+
 def logs():
     """Every word a log line begins with may go into a report, or stays out of it on purpose: a new one is neither until somebody has thought about it."""
     src = {os.path.basename(f)[:-5]: open(f, encoding="utf-8").read() for f in glob.glob(os.path.join(HERE, "src", "ctsv", "dash", "*.java"))}
@@ -395,12 +500,56 @@ def wording():
         sys.exit("One thing said in two ways:\n  " + "\n  ".join(bad))
 
 
+def power():
+    """The radio may lose its power in any second, and stand in 2018 afterwards."""
+    src = {os.path.basename(f)[:-5]: open(f, encoding="utf-8").read() for f in glob.glob(os.path.join(HERE, "src", "ctsv", "dash", "*.java"))}
+    # a file that gets its name in the end is on the storage before that. Without it the name is there after a power cut and the file is empty
+    for name, text in src.items():
+        for m in re.finditer(r"new (?:java\.io\.)?FileOutputStream\((?!file, true)", text):
+            if ".getFD().sync()" not in text[m.end():m.end() + 1700] and (name, text[m.end():text.index(")", m.end())]) not in UNSAFE:
+                sys.exit("%s writes a file that may be empty after a power cut: %s" % (name, text[m.start():text.index(";", m.start())]))
+    # the radio's own clock is for Today, which knows when it is wrong. These have looked at it themselves
+    for name, text in src.items():
+        n = len(re.findall(r"System\.currentTimeMillis\(\)|new (?:java\.util\.)?Date\(\)", text))
+        if n > CLOCKS.get(name, 0):
+            sys.exit("%s asks the radio's clock %d times, not %d: it may stand in 2018, see Today" % (name, n, CLOCKS.get(name, 0)))
+    for what, name, begins, how in (("the settings file that is whole, before Android takes the old one", "Prefs", "private static Context early(", r"looked\.add\(name\) && AfterCut\.newer\(file\)\)[\s\S]*moveSharedPreferencesFrom"),
+                                    ("settings that go to the storage when the key goes off", "LauncherActivity", "power = new BroadcastReceiver()", r"KEY_OFF\.equals\(a\)\) \{\s+counted\(false\);[^}]*Prefs\.hurry\(c\);[^}]*Keep\.second\(c\);"),
+                                    ("and when only the screen does", "LauncherActivity", "power = new BroadcastReceiver()", r"ACTION_SCREEN_OFF\.equals\(a\)\) \{\s+counted\(false\);[^}]*Prefs\.hurry\(c\);[^}]*Keep\.second\(c\);"),
+                                    ("the settings before the small file", "Prefs", "static void hurry(", r"surely\(settings, \"settings\"\);\s+surely\(counters, "),
+                                    ("and once more when the storage did not take them", "Prefs", "private static void surely(", r"if \(!sp\.edit\(\)\.commit\(\) && !sp\.edit\(\)\.commit\(\)\) Journal\.warn\("),
+                                    ("and not by the screen's thread", "Prefs", "static void hurry(", r"new Thread\("),
+                                    ("restored settings that a power cut says nothing against", "Keep", "static void guard(", r"AfterCut\.again\(old\(m\), LastRun\.boot\(early\)\)"),
+                                    ("the trips after the second copy was needed", "Keep", "static void ready(", r"Counters\.asLast\(all, Prefs\.counters\(early\)\.getAll\(\)\)"),
+                                    ("a recording that goes to the storage while it runs", "Tech2Watch", "long look()", r"if \(tape\.keep\(\)\) Keep\.soFar\(name, tape\.rows\(\)\);"),
+                                    ("a part of a recording that comes late", "Keep", "static void soFar(", r"int part = order\.part\(\);\s+new Thread\([\s\S]*synchronized \(order\) \{\s+if \(order\.late\(name, part\)\) return;"),
+                                    ("and the end of it", "Keep", "static String table(", r"synchronized \(order\) \{\s+order\.end\(name\);"),
+                                    ("the clock that is asked for as long as the date is wrong", "Clock", "private static void look(", r"i < TRIES \|\| !Today\.known\(\)"),
+                                    ("the date from the satellites", "Gps", "static void start(", r"if \(!Today\.known\(\)\) Clock\.gps\("),
+                                    ("a phone that is not muted for years", "PhoneNotes", "private static long muteLeft()", r"Today\.ahead\(muteUntil\(\), MUTE_MOST\)"),
+                                    ("messages that are not thrown away by a wrong date", "PhoneNotes", "private static void dropOld()", r"^[^;]*if \(!Today\.known\(\)\) return;"),
+                                    ("recordings that are not thrown away by one", "BusLog", "private static void tidy(", r"Today\.tooMany\(all, FILES_KEPT\)")):
+        if not re.search(how, body(src[name], begins)):
+            sys.exit("Not so any more after a power cut: " + what)
+    # between the look at a file and the moment Android has it nobody else may ask for it: Android would take the old one
+    if len(re.findall(r"static synchronized SharedPreferences (?:of|owed|counters)\(", src["Prefs"])) != 3 or len(re.findall(r"getSharedPreferences\(", src["Prefs"])) != 3:
+        sys.exit("Not so any more after a power cut: one lock for a settings file, until Android has it")
+
+
+# written and used up in the same run; the roads of the radar carry a sum, and a broken file is as if it had never been there
+UNSAFE = {("RootJob", "f"), ("RootJob", "script"), ("MapFiles", "part")}
+# how often each of them asks the radio's own clock: MapFiles only for which map was looked at last, NotifyCard for the word "now"
+CLOCKS = {"BusLog": 1, "CarLink": 3, "Clock": 2, "Falls": 1, "Journal": 1, "LastRun": 1, "LauncherActivity": 4, "MapFiles": 1, "MusicGuard": 1, "NotifyCard": 1, "PhoneNote": 2, "Today": 1, "TroublePage": 1, "Update": 4}
+
+
 colors()
 settings()
+power()
 drawing()
 fades()
 gauges()
 once()
+quick()
 boxes()
 joined()
 logs()

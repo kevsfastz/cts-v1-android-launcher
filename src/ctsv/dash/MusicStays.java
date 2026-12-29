@@ -242,6 +242,10 @@ final class MusicStays {
     private static final Set<String> FILMS = new TreeSet<String>(java.util.Arrays.asList("com.google.android.youtube", "com.netflix.mediaclient", "com.amazon.avod.thirdpartyclient", "com.hulu.plus",
             "com.disney.disneyplus", "com.plexapp.android", "org.videolan.vlc", "tv.twitch.android.app", "com.hbo.hbonow", "com.wbd.stream", "com.peacocktv.peacockandroid", "com.zhiliaoapp.musically"));
 
+    static boolean isFilm(String pkg) {
+        return FILMS.contains(pkg);
+    }
+
     /**
      * Is this an app whose music should have gone on? of: what stands in the list of music apps. seen: Android has shown its player, so it
      * played; without that right it is only the app he came from, and that may be the map that was just talking. film: it says itself that

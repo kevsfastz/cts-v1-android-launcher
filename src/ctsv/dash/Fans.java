@@ -32,6 +32,12 @@ final class Fans {
     static final String BUSY = "The engine fans are on. Stop them first, on Car controls.";
     /** why it ended, or did not begin, in words, or "" */
     static String said = "";
+    private static final Runnable toldLong = new Runnable() {
+        @Override
+        public void run() {
+            said = "";
+        }
+    };
 
     static int on() {
         return on;
@@ -117,6 +123,7 @@ final class Fans {
     private static void over(String why) {
         on = OFF;
         said = why.isEmpty() ? "" : "Ended: " + why + ".";
+        Said.keep(toldLong);
         Journal.note("fans: off" + (why.isEmpty() ? "" : ", " + why));
     }
 
@@ -136,6 +143,7 @@ final class Fans {
         }
         if (no != null) {
             said = no;
+            Said.keep(toldLong);
             wanted = OFF;
             return;
         }

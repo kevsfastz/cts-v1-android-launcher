@@ -46,7 +46,7 @@ final class ReportCard extends FrameLayout {
         addView(Ui.text(a, "Report a problem", 26f, 300, 106, Ui.WHITE), Ui.at(148f, 44f, 700f, 40f));
         said = new EditText(a);
         said.setHint("What doesn't work? Tap here and write it down.");
-        said.setHintTextColor(0xff7d8289);
+        said.setHintTextColor(0xff9da0a4);
         said.setTextColor(0xffeceef0);
         said.setTextSize(TypedValue.COMPLEX_UNIT_PX, 19f * Ui.s);
         said.setTypeface(Ui.face(300, 104));
@@ -62,15 +62,15 @@ final class ReportCard extends FrameLayout {
         said.setPadding(Ui.px(12f), Ui.px(9f), Ui.px(12f), Ui.px(9f));
         addView(said, Ui.at(148f, 92f, 728f, 96f));
 
-        name = new Parts.Name(a, this, this, 148f, 198f, 728f, 42f, 330f, 17f);
-        addView(Ui.text(a, "This is sent too. No names, places or messages:", 15f, 300, 104, Ui.DIM), Ui.at(148f, 252f, 728f, 24f));
-        what = Ui.text(a, "One moment...", 13f, 300, 100, 0xffa9adb3);
+        name = new Parts.Name(a, this, this, 148f, 203f, 728f, 42f, 306f, 18f);
+        addView(Ui.text(a, "This is sent too. No names, places or messages:", 18f, 300, 104, Ui.DIM), Ui.at(148f, 250f, 728f, 28f));
+        what = Ui.text(a, "One moment...", 18f, 300, 100, 0xffa9adb3);
         what.setSingleLine(false);
         ScrollView s = new ScrollView(a);
         s.setScrollbarFadingEnabled(false);
         s.addView(what, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         addView(s, Ui.at(148f, 280f, 728f, 180f));
-        words = Ui.text(a, "", 17f, 300, 104, Ui.TEXT);
+        words = Ui.text(a, "", 18f, 300, 104, Ui.TEXT);
         addView(words, Ui.at(148f, 470f, 728f, 28f));
         List<View> none = new ArrayList<View>();
         send = a.pillIn(this, none, "Send", 148f, 508f, 190f, 48f, new Runnable() {

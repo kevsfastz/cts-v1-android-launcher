@@ -127,6 +127,10 @@ final class GaugePage {
         return null;
     }
 
+    boolean onTrack() {
+        return GaugeFace.TRACK_SET.equals(GaugeFace.set(here()));
+    }
+
     /** The page the gauges are at. */
     GaugePages.Page here() {
         GaugePages.Page p = find(at);

@@ -1,9 +1,14 @@
 package ctsv.dash;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.GregorianCalendar;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -27,7 +32,48 @@ final class Today {
     }
 
     static boolean known() {
-        return now() >= EARLIEST && now() < LATEST;
+        return known(now());
+    }
+
+    /** Can this time have been written down by a clock that was right? */
+    static boolean known(long at) {
+        return at >= EARLIEST && at < LATEST;
+    }
+
+    /** The time as a part of a file's name; "no date" when nobody knows it: so nothing stands there under a wrong day. */
+    static String stamp(String form) {
+        return known() ? new SimpleDateFormat(form, Locale.US).format(new Date(now())) : "no date";
+    }
+
+    /** The name with its end, and with a number when there is one of that name already. */
+    static String free(File dir, String name, String end) {
+        String s = name + end;
+        for (int i = 2; new File(dir, s).exists(); i++) s = name + " " + i + end;
+        return s;
+    }
+
+    /**
+     * Which of these files make room for a new one, so that no more than most are there with it: the oldest. Those from days nobody knew are
+     * at most half of all, or they would stay for ever and every new one would be the next to go.
+     */
+    static List<File> tooMany(File[] all, int most) {
+        List<File> dated = new ArrayList<File>(), others = new ArrayList<File>(), go = new ArrayList<File>();
+        for (File f : all) (known(f.lastModified()) ? dated : others).add(f);
+        Comparator<File> older = new Comparator<File>() {
+            @Override
+            public int compare(File a, File b) {
+                return Long.compare(a.lastModified(), b.lastModified());
+            }
+        };
+        Collections.sort(dated, older);
+        Collections.sort(others, older);
+        while (dated.size() + others.size() >= most) go.add((others.size() > most / 2 || dated.isEmpty() ? others : dated).remove(0));
+        return go;
+    }
+
+    /** It ends in the future, but not further away than such a thing can: when the clock begins in 2018 again it would last for years. */
+    static boolean ahead(long until, long most) {
+        return until > now() && until - now() <= most;
     }
 
     private static long minute = -1;

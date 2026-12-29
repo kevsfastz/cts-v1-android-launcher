@@ -360,9 +360,9 @@ public class SafeActivity extends Activity {
     }
 
     private TextView button(FrameLayout on, String t, boolean first, float x, float y, float w, final Runnable action) {
-        TextView v = text(on, t, 22f, Color.WHITE, x, y, w, 68f);
+        TextView v = text(on, t, 22f, Color.WHITE, x, y - 2f, w, 72f);
         v.setGravity(Gravity.CENTER);
-        v.setBackground(box(first ? 0xff3a3e42 : 0xff121416, first ? 0xffffffff : 0xff4a4e52, 34f));
+        v.setBackground(box(first ? 0xff3a3e42 : 0xff121416, first ? 0xffffffff : 0xff4a4e52, 36f));
         v.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View b) {
@@ -375,7 +375,7 @@ public class SafeActivity extends Activity {
     private EditText field(String hint, float x, float y, float w, float h) {
         EditText v = new EditText(this);
         v.setHint(hint);
-        v.setHintTextColor(0xff7d858e);
+        v.setHintTextColor(0xff9da0a4);
         v.setTextColor(Color.WHITE);
         v.setTextSize(TypedValue.COMPLEX_UNIT_PX, 20f * s);
         v.setBackground(box(0xff101214, 0xff5a5e62, 4f));

@@ -53,6 +53,8 @@ public class LauncherActivity extends Activity {
         final List<View> pieces = new ArrayList<View>();
 
         int dock = -1;
+        /** where the tag of the traction stands, right after the title; under 0 = in the middle */
+        float tag = -1f;
 
         Page(Context c, String name) {
             this.name = name;
@@ -73,7 +75,7 @@ public class LauncherActivity extends Activity {
     final DecelerateInterpolator dec = new DecelerateInterpolator(2.2f);
     FrameLayout root;
     Backdrop back;
-    Page home, apps, perf, vehicle, map, sound, settings, buslog, warnings, codes, carMenu, support, cur;
+    Page home, apps, perf, vehicle, map, sound, settings, buslog, warnings, carMenu, support, cur;
     final List<Page> pages = new ArrayList<Page>();
     Widgets.Dock dock;
     Dark dark;
@@ -102,7 +104,6 @@ public class LauncherActivity extends Activity {
 
     private long wakeE = -1, wakeU = -1, screenOffAt = -1;
     private long wokeAt = -1000000L, wakeOwedAt = -1;
-    TextView verText;
     boolean built, booting, resumed, started;
 
     MapPage.Frame mapFrame;
@@ -119,17 +120,22 @@ public class LauncherActivity extends Activity {
     Widgets.Readings readings;
     TextView demoTagPerf;
     FrameLayout perfRings;
-    Widgets.Pill pillDemo;
 
     static volatile long keyOnAt = -1;
     boolean keyOnSwept = true;
 
-    Controls.Form soundL, soundR, vehForm, sysL, sysR, lookForm, nightForm, drlForm;
-    TextView soundSub, logSub;
-    FrameLayout setDisplay, setVehicle, setSystem, nameCard;
-    Widgets.Pill tabDisplay, tabVehicle, tabOptions, tabSystem, tabLogNew, tabLogAll;
-    private FrameLayout setOptions;
-    private Controls.Form optL, optR;
+    /** Sound, and the four pages of Settings: see SettingsRows */
+    Rows soundRows, displayRows, vehicleRows, optionRows;
+    Controls.Form systemRows;
+    private Seg preset;
+    private ColorPicker colors;
+    TextView logSub;
+    FrameLayout nameCard;
+    /** the order in which they stand; settingsTab() counts Options last */
+    private static final String[] TABS = {"Display", "Vehicle", "Options", "System"};
+    private static final int[] TAB = {0, 1, 3, 2};
+    private final Widgets.Pill[] tabs = new Widgets.Pill[TABS.length];
+    private Seg logWhat;
 
     final List<View> setHead = new ArrayList<View>();
     final List<List<View>> setPieces = new ArrayList<List<View>>();
@@ -137,26 +143,24 @@ public class LauncherActivity extends Activity {
     Controls.LogView logView;
     String logNote = "";
 
-    Controls.WarnList warnList;
-    TextView warnSub;
+    WarnPage warnList;
 
     FrameLayout demoBox;
     final List<View> demoPills = new ArrayList<View>();
-    Widgets.Pill pCaution, pRed, pStop, pList, pTrunk, pDoor, pHot, pDriver;
+    Widgets.Pill pCaution, pRed, pStop, pList, pAmp, pTrunk, pDoor, pHot, pDriver;
     final WarnQueue bannerQueue = new WarnQueue();
     boolean bannerBusy;
 
     Warn.Entry stopEntry;
-    Controls.OpenCard openCard;
+    Controls.OpenCard openCard, lampCard;
 
-    Controls.OpenCard lampCard;
 
-    boolean lampShown, lampAcked;
+    /** the card about the stuck amplifier: it is up, and he has touched "Got it" */
+    boolean ampShown, ampAcked, lampShown, lampAcked;
     Controls.DriverCard driverCard;
 
     int openShown, openAcked, openNewest;
     long shownAt;
-    final List<Widgets.ThemeTile> tiles = new ArrayList<Widgets.ThemeTile>();
 
     static final class App {
         String label;
@@ -223,6 +227,7 @@ public class LauncherActivity extends Activity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         Room.little = MusicGuard.littleMemory(this);
+        Ui.ahead(this);
         Car.load(this);
 
         Theme.load(this);
@@ -264,7 +269,8 @@ public class LauncherActivity extends Activity {
                     park();
                 }
                 Addon.get().opened(LauncherActivity.this, getIntent());
-                loadApps();
+                // the names and pictures of sixty apps: not while everything else begins. Who opens All Apps before that has them read then
+                h.postDelayed(appsSoon, 4000);
                 if (startup == null) {
                     np.start();
                     CarLink.start(LauncherActivity.this);
@@ -311,8 +317,12 @@ public class LauncherActivity extends Activity {
                     counted(false);
                     screenOffAt = now;
                     MusicGuard.keyOff();
+                    if (built) weather.sleeps();
                     LastRun.key(false);
                     wakeKeep();
+                    Prefs.hurry(c);
+                    // a radio of another make has no word of its own for the key
+                    if (built && startup == null) Keep.second(c);
                 } else if (Intent.ACTION_SCREEN_ON.equals(a)) {
                     long dark = screenOffAt >= 0 ? now - screenOffAt : 0;
                     screenOffAt = -1;
@@ -323,7 +333,9 @@ public class LauncherActivity extends Activity {
                     counted(false);
                     displayOn("key off");
                     MusicGuard.keyOff();
+                    if (built) weather.sleeps();
                     LastRun.key(false);
+                    Prefs.hurry(c);
                     if (built && startup == null) Keep.second(c);
                     CarLink.power(c, false, "key off");
                     PhoneCar.soon();
@@ -399,6 +411,8 @@ public class LauncherActivity extends Activity {
             Car.onDriver = null;
             Warn.listener = null;
             Weather.listen(null);
+            if (weather != null) weather.sleeps();
+            Weather.car = null;
             ServiceLog.onChange = null;
             BusLog.onChange = null;
             PhoneNotes.onChange = null;
@@ -502,6 +516,8 @@ public class LauncherActivity extends Activity {
         super.onTrimMemory(level);
         if (level >= TRIM_MEMORY_RUNNING_LOW && carSpin != null) carSpin.giveBack();
         if (level >= TRIM_MEMORY_RUNNING_LOW && mine != null) mine.trim();
+        // another app came to the front is not yet that
+        if (level >= TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_UI_HIDDEN && weather != null) weather.little();
     }
 
     @Override
@@ -612,7 +628,6 @@ public class LauncherActivity extends Activity {
         else if (service.has(cur)) service.back();
         else if (weather.has(cur)) weather.back();
         else if (cur == feedback.page) feedback.back();
-        else if (cur == codes) go(trouble.from != null ? trouble.from : settings);
         else if (cur == buslog || cur == carMenu || cur == support || (carTest != null && cur == carTest.page)) go(settings);
         else if (show != null && (cur == show.page || cur == tractionPage.page || cur == controls.page)) go(vehicle);
         else if (deck(cur) != null) deck(cur).back();
@@ -656,6 +671,13 @@ public class LauncherActivity extends Activity {
         buildWarnings();
         buildPhone();
         weather = new WeatherPage(this);
+        Weather.car = new Weather.Car() {
+            @Override
+            public boolean spare() {
+                return !booting && startup == null && deck(cur) == null && cur != show.page && (carTest == null || cur != carTest.page) && !(cur == mine.page && mine.onTrack())
+                        && !HeadUnit.reversing() && !MusicGuard.memory(LauncherActivity.this).lowMemory;
+            }
+        };
         feedback = new FeedbackPage(this);
 
         dock = new Widgets.Dock(this);
@@ -829,7 +851,8 @@ public class LauncherActivity extends Activity {
         BusLog.onChange = new Runnable() {
             @Override
             public void run() {
-                refreshLog();
+                // five times a second while the car talks, whatever is in front: that line is only put together when somebody can read it
+                if (cur == buslog) refreshLog();
                 refreshNotes();
                 if (cur == settings && setTab == 2) fillSystem();
             }
@@ -909,17 +932,27 @@ public class LauncherActivity extends Activity {
         return v;
     }
 
+    /** A button beside the title, as large as on all pages. */
     Widgets.Pill tab(Page p, String text, float x, float w, final Runnable action) {
-        Widgets.Pill v = new Widgets.Pill(this, text);
-        v.setClickable(true);
-        v.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                action.run();
-            }
-        });
-        p.v.addView(v, Ui.at(x, 24f, w, 34f));
+        return headButton(p.v, p.pieces, text, x + w, w, action);
+    }
+
+    /** What there is to say on a page with a list: at the right of its title, in two lines. */
+    private TextView say(Page p) {
+        TextView v = Ui.text(this, "", 21f, 300, 106, Ink.LINE);
+        v.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        v.setLineSpacing(-6f * Ui.s, 1f);
+        v.setMaxLines(2);
+        float from = p.tag + Widgets.ModeTag.W + 16f;
+        p.v.addView(v, Ui.at(from, 5f, 984f - from, 72f));
         p.pieces.add(v);
+        return v;
+    }
+
+    /** A button beside the title: its right end is at to. */
+    Widgets.Pill headButton(ViewGroup on, List<View> pieces, String text, float to, float w, Runnable action) {
+        Widgets.Pill v = pillIn(on, pieces, text, to - w, 21f, w, 46f, action);
+        v.big(18f);
         return v;
     }
 
@@ -934,7 +967,6 @@ public class LauncherActivity extends Activity {
 
     private void buildCodes() {
         trouble = new TroublePage(this);
-        codes = trouble.page;
         Codes.onChange = new Runnable() {
             @Override
             public void run() {
@@ -945,6 +977,7 @@ public class LauncherActivity extends Activity {
 
     TextView title(Page p, String t) {
         TextView v = Ui.text(this, t, 24f, 250, 118, 0xfff2f3f4);
+        p.tag = 40f + v.getPaint().measureText(t) / Ui.s + 26f;
         p.v.addView(v, Ui.at(40f, 21f, 500f, 40f));
         p.pieces.add(v);
         return v;
@@ -1055,15 +1088,15 @@ public class LauncherActivity extends Activity {
         apps = page("All Apps");
         apps.dock = 1;
         title(apps, "All Apps");
-        appsSub = Ui.text(this, "", 13f, 400, 100, Ui.DIM);
-        apps.v.addView(appsSub, Ui.at(40f, 57f, 600f, 20f));
-        appsChoice = new Choice(this, 1.2f, new Widgets.Tap() {
+        appsSub = Ui.text(this, "", 18f, 300, 100, Ui.DIM);
+        apps.v.addView(appsSub, Ui.at(40f, 53f, 560f, 26f));
+        appsChoice = new Choice(this, 1.44f, new Widgets.Tap() {
             @Override
             public void on(int i) {
                 setAppsMine(i == 0);
             }
         }, "My order", "A to Z");
-        apps.v.addView(appsChoice, Ui.at(856f - appsChoice.wide(), 14f, appsChoice.wide(), 54f));
+        apps.v.addView(appsChoice, Ui.at(852f - appsChoice.wide(), 44f - Spots.FINGER / 2f, appsChoice.wide(), Spots.FINGER));
         apps.pieces.add(appsChoice);
         pillHide = tab(apps, "Hide apps", 868f, 116f, new Runnable() {
             @Override
@@ -1140,10 +1173,17 @@ public class LauncherActivity extends Activity {
                 start(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(appList.get(i).comp));
             }
         });
-        apps.v.addView(grid, Ui.at(40f, 78f, 944f, 444f));
+        apps.v.addView(grid, Ui.at(40f, 80f, 944f, Spots.BAR - 80f));
         apps.pieces.add(grid);
         appsPills();
     }
+
+    private final Runnable appsSoon = new Runnable() {
+        @Override
+        public void run() {
+            if (allApps.isEmpty()) loadApps();
+        }
+    };
 
     /** Looks which apps there are. Their names and pictures are only read again when one came or went. */
     void loadApps() {
@@ -1272,7 +1312,7 @@ public class LauncherActivity extends Activity {
         String[] lab = {"INTAKE AIR", "BATTERY", "SIDE G"};
         TextView[] val = new TextView[3];
         for (int i = 0; i < 3; i++) {
-            TextView l = Ui.text(this, lab[i], 15f, 400, 100, 0xff7f8892);
+            TextView l = Ui.text(this, lab[i], 15f, 400, 100, 0xff8d96a0);
             l.setLetterSpacing(0.3f);
             l.setGravity(Gravity.CENTER_HORIZONTAL);
             perfRings.addView(l, Ui.at(432f, 130f + i * 112f, 160f, 22f));
@@ -1371,13 +1411,28 @@ public class LauncherActivity extends Activity {
         arcCool.sweep(400);
     }
 
+    /** What the radio's helper was asked for from this row: when it did not do it the row says so, and shows what the radio has. */
+    private RootJob.Done helped(final Rows rows, final String id) {
+        return new RootJob.Done() {
+            @Override
+            public void on(final String state) {
+                h.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (now != LauncherActivity.this) return;
+                        rows.sub(id, state == null ? HeadUnit.helpNot(LauncherActivity.this) : "", state == null ? Ui.AMBER : 0);
+                        if (id.equals("restart")) restartLabel("Restart");
+                        else fillSound();
+                    }
+                });
+            }
+        };
+    }
+
     long restartArmedAt;
 
     void restartLabel(String t) {
-        Controls.Form.Item it = sysR.find("restart");
-        if (it == null) return;
-        it.buttons = new String[]{t};
-        sysR.invalidate();
+        systemRows.buttons("restart", t);
     }
 
     /** what was last seen of the steering wheel's buttons, one of WheelButtons' words, "" while it works on them */
@@ -1392,13 +1447,10 @@ public class LauncherActivity extends Activity {
     };
 
     private void wheelLabel() {
-        Controls.Form.Item it = sysR.find("wheel");
-        if (it == null) return;
         String w = wheel == null ? "" : wheel;
-        it.buttons = w.isEmpty() || w.equals(WheelButtons.OTHER) ? null : new String[]{w.equals(WheelButtons.RESTART) ? "Restart" : w.equals(WheelButtons.FIXED) ? "Undo" : "Fix"};
-        sysR.text("wheel", w.equals(WheelButtons.FIXED) ? "Fixed" : w.equals(WheelButtons.OTHER) ? "Not for this radio" : w.equals(WheelButtons.FAILED) ? "Did not work"
+        systemRows.buttons("wheel", w.isEmpty() || w.equals(WheelButtons.OTHER) ? new String[0] : new String[]{w.equals(WheelButtons.RESTART) ? "Restart" : w.equals(WheelButtons.FIXED) ? "Undo" : "Fix"});
+        systemRows.text("wheel", w.equals(WheelButtons.FIXED) ? "Fixed" : w.equals(WheelButtons.OTHER) ? "Not for this radio" : w.equals(WheelButtons.FAILED) ? "Did not work"
                 : w.equals(WheelButtons.RESTART) ? "Done" : w.equals(WheelButtons.STOCK) ? "As delivered" : "One moment");
-        sysR.invalidate();
     }
 
     private void wheelAsked() {
@@ -1418,6 +1470,7 @@ public class LauncherActivity extends Activity {
         long now = SystemClock.elapsedRealtime();
         if (now - restartArmedAt > 4000L) {
             restartArmedAt = now;
+            systemRows.sub("restart", "");
             restartLabel("Tap again");
             h.postDelayed(new Runnable() {
                 @Override
@@ -1434,7 +1487,7 @@ public class LauncherActivity extends Activity {
         restartArmedAt = 0;
         restartLabel("Restarting");
         Journal.note("head unit: restart asked in Settings");
-        RootJob.run(this, "reboot", "sync\necho rebooting > $STATE\nsleep 1\nreboot", "rebooting", "Settings restart");
+        RootJob.run(this, "reboot", "sync\necho rebooting > $STATE\nsleep 1\nreboot", "rebooting", "Settings restart", 4000L, helped(systemRows, "restart"));
     }
 
     void keyCameOn() {
@@ -1469,14 +1522,15 @@ public class LauncherActivity extends Activity {
         if (carTest != null) carTest.left(why);
         if (tech2 != null) tech2.left(why);
         if (tires != null) tires.left(why);
+        if (trouble != null) trouble.deck.left(why);
     }
 
-    /** the Tech 2 with all its pages, and the tires with theirs */
+    /** the Tech 2 with all its pages, and the tires with theirs; Troubleshooting has one too */
     Deck tech2, tires;
 
-    /** One of the two, when it is in front. */
+    /** The one that is in front. */
     private Deck deck(Page p) {
-        return tech2 != null && p == tech2.page ? tech2 : tires != null && p == tires.page ? tires : null;
+        return tech2 != null && p == tech2.page ? tech2 : tires != null && p == tires.page ? tires : trouble != null && p == trouble.page ? trouble.deck : null;
     }
 
     /** Something is on in the car from the page in front, or a job of it goes on: another page would end it. */
@@ -1553,7 +1607,7 @@ public class LauncherActivity extends Activity {
         float[][] at = {{648f, 21f}, {824f, 21f}, {472f, 82f}, {648f, 82f}, {824f, 82f}};
         for (int i = 0; i < word.length; i++) {
             final int k = i;
-            pillIn(vehicle.v, vehicle.pieces, word[i], at[i][0], at[i][1], 160f, 46f, new Runnable() {
+            Widgets.Pill go = pillIn(vehicle.v, vehicle.pieces, word[i], at[i][0], at[i][1], 160f, 46f, new Runnable() {
                 @Override
                 public void run() {
                     if (k == 0) openTires();
@@ -1563,6 +1617,8 @@ public class LauncherActivity extends Activity {
                     else controls.open();
                 }
             });
+            // two rows 15 apart: each takes the finger up to the middle between them, and on its other side what is missing
+            go.at(at[i][0], at[i][1], 160f, 46f, 8f, i < 2 ? 19f : 7.5f, 8f, i < 2 ? 7.5f : 18.5f);
         }
         service = new ServicePage(this);
         tractionPage = new TractionPage(this);
@@ -1652,7 +1708,7 @@ public class LauncherActivity extends Activity {
 
     boolean mapWanted() {
         return built && started && cur == map && !booting && stop.getVisibility() != View.VISIBLE && !mode.active()
-                && openShown == 0 && !lampShown && driverCard.getVisibility() != View.VISIBLE && nameCard == null;
+                && openShown == 0 && !ampShown && !lampShown && driverCard.getVisibility() != View.VISIBLE && nameCard == null;
     }
 
     final Runnable mapOpener = new Runnable() {
@@ -1698,6 +1754,7 @@ public class LauncherActivity extends Activity {
             else Prefs.of(a).edit().putString(NEWS, NEWS_OF).apply();
             weatherHint(false);
             Keep.well(a);
+            Whole.soon(a);
             h.postDelayed(updateLook, 45000);
             // what the start has needed and nobody needs any more
             h.postDelayed(lightAtHome, 12000);
@@ -1802,53 +1859,43 @@ public class LauncherActivity extends Activity {
     void buildSound() {
         sound = page("Sound");
         title(sound, "Sound");
-        soundSub = sub(sound, "");
-        soundL = new Controls.Form(this);
-        soundR = new Controls.Form(this);
-        Controls.Form.Fmt signed = new Controls.Form.Fmt() {
+        Seg.Pick picked = new Seg.Pick() {
+            @Override
+            public void on(int i) {
+                Sound.preset = i;
+                Sound.changed(LauncherActivity.this);
+                Sender.radio(Sound.frames("preset", Sound.volume));
+                fillSound();
+            }
+        };
+        preset = Seg.head(this, "1", "2", "3");
+        preset.pick = picked;
+        TextView presets = Ui.text(this, "Preset", 24f, 300, 106, Ui.TEXT);
+        presets.setGravity(Gravity.END);
+        sound.v.addView(presets, Ui.at(500f, 22f, 984f - 252f - 18f - 500f, 40f));
+        sound.v.addView(preset, Ui.at(984f - 254f, 5f, 254f, 72f));
+        sound.pieces.add(presets);
+        sound.pieces.add(preset);
+        soundRows = new Rows(this);
+        SettingsRows.sound(soundRows, new Rows.Fmt() {
             @Override
             public String of(int v) {
                 return Sound.signed(v);
             }
-        };
-        soundL.group("Tone");
-        soundL.slider("bass", "Bass", -6, 6, signed);
-        soundL.slider("mid", "Mid", -6, 6, signed);
-        soundL.slider("treble", "Treble", -6, 6, signed);
-        soundL.seg("preset", "Preset", "1", "2", "3");
-        soundL.group("Surround");
-        soundL.seg("field", "Sound field", Sound.FIELDS);
-        soundL.sw("auto", "Automatic volume");
-        soundR.group("Position");
-        soundR.slider("balance", "Balance", -15, 15, new Controls.Form.Fmt() {
+        }, new Rows.Fmt() {
             @Override
             public String of(int v) {
                 return Sound.side(v, "Left", "Right");
             }
-        });
-        soundR.slider("fade", "Fade", -15, 15, new Controls.Form.Fmt() {
+        }, new Rows.Fmt() {
             @Override
             public String of(int v) {
                 return Sound.side(v, "Rear", "Front");
             }
         });
-        soundR.group("Levels");
-        soundR.slider("volume", "Amplifier volume", 0, 28, null);
-        soundR.slider("nav", "Navigation voice", 0, 28, null);
-        soundR.seg("chimes", "Chimes", "Normal", "Louder");
-
-        soundR.seg("reverse", "Audio in reverse", "Muted", "Uninterrupted");
-        soundR.sw("awake", "Keep the first word of prompts");
-        Controls.Form.Change ch = new Controls.Form.Change() {
+        soundRows.change = new Rows.Change() {
             @Override
-            public void on(Controls.Form.Item it, int button) {
-                if (it.id.equals("preset")) {
-                    Sound.preset = it.value;
-                    Sound.changed(LauncherActivity.this);
-                    Sender.radio(Sound.frames(it.id, Sound.volume));
-                    fillSound();
-                    return;
-                }
+            public void on(Rows.Item it, int button) {
                 int volumeFrom = Sound.volume;
                 int[] tone = Sound.tone[Sound.preset];
                 if (it.id.equals("bass")) tone[0] = it.value;
@@ -1862,7 +1909,8 @@ public class LauncherActivity extends Activity {
                 else if (it.id.equals("nav")) Sound.nav = it.value;
                 else if (it.id.equals("chimes")) Sound.chimesLoud = it.value != 0;
                 else if (it.id.equals("reverse")) {
-                    HeadUnit.soundInReverse(LauncherActivity.this, it.value != 0);
+                    soundRows.sub("reverse", "");
+                    HeadUnit.soundInReverse(LauncherActivity.this, it.value != 0, helped(soundRows, "reverse"));
                     return;
                 } else if (it.id.equals("awake")) {
                     SteadyAudio.want(LauncherActivity.this, it.value != 0);
@@ -1873,200 +1921,96 @@ public class LauncherActivity extends Activity {
                 Sender.radio(Sound.frames(it.id, volumeFrom));
             }
         };
-        soundL.change = ch;
-        soundR.change = ch;
-        sound.v.addView(soundL, Ui.at(40f, 104f, 452f, 280f));
-        sound.v.addView(soundR, Ui.at(532f, 104f, 452f, 330f));
-        sound.pieces.add(soundL);
-        sound.pieces.add(soundR);
+        sound.v.addView(soundRows, Rows.place(Rows.TOP, Rows.SEEN));
+        sound.pieces.add(soundRows);
         fillSound();
     }
 
     void fillSound() {
-        soundSub.setText("");
         int[] tone = Sound.tone[Sound.preset];
-        soundL.set("bass", tone[0]);
-        soundL.set("mid", tone[1]);
-        soundL.set("treble", tone[2]);
-        soundL.set("preset", Sound.preset);
-        soundL.set("field", Sound.field);
-        soundL.set("auto", Sound.auto);
-        soundR.set("balance", Sound.balance);
-        soundR.set("fade", Sound.fade);
-        soundR.set("volume", Sound.volume);
-        soundR.set("nav", Sound.nav);
-        soundR.set("chimes", Sound.chimesLoud);
-        soundR.set("awake", SteadyAudio.wanted(this));
-        soundR.set("reverse", HeadUnit.soundInReverse(this));
+        soundRows.set("bass", tone[0]);
+        soundRows.set("mid", tone[1]);
+        soundRows.set("treble", tone[2]);
+        preset.set(Sound.preset);
+        soundRows.set("field", Sound.field);
+        soundRows.set("auto", Sound.auto);
+        soundRows.set("balance", Sound.balance);
+        soundRows.set("fade", Sound.fade);
+        soundRows.set("volume", Sound.volume);
+        soundRows.set("nav", Sound.nav);
+        soundRows.set("chimes", Sound.chimesLoud);
+        soundRows.set("awake", SteadyAudio.wanted(this));
+        soundRows.set("reverse", HeadUnit.soundInReverse(this));
     }
 
     void buildSettings() {
         settings = page("Settings");
         title(settings, "Settings");
-        // four of them end where the mode tag in the middle begins
-        tabDisplay = tab(settings, "Display", 616f, 86f, new Runnable() {
-            @Override
-            public void run() {
-                settingsTab(0, true);
-            }
-        });
-        tabVehicle = tab(settings, "Vehicle", 710f, 86f, new Runnable() {
-            @Override
-            public void run() {
-                settingsTab(1, true);
-            }
-        });
-        tabOptions = tab(settings, "Options", 804f, 86f, new Runnable() {
-            @Override
-            public void run() {
-                settingsTab(3, true);
-            }
-        });
-        tabSystem = tab(settings, "System", 898f, 86f, new Runnable() {
-            @Override
-            public void run() {
-                settingsTab(2, true);
-            }
-        });
+        for (int i = 0; i < TABS.length; i++) {
+            final int tab = TAB[i];
+            tabs[i] = pillIn(settings.v, settings.pieces, TABS[i], 418f + 144f * i, 5f, 134f, 72f, new Runnable() {
+                @Override
+                public void run() {
+                    settingsTab(tab, true);
+                }
+            });
+            tabs[i].big(24f);
+            tabs[i].heavy(400);
+        }
         setHead.addAll(settings.pieces);
         for (int i = 0; i < 4; i++) setPieces.add(new ArrayList<View>());
 
-        setDisplay = new FrameLayout(this);
-        settings.v.addView(setDisplay, Ui.full());
-        List<View> dp = setPieces.get(0);
-        TextView lead = Ui.text(this, "Pick a color for the screens and gauges.", 15f, 300, 100,
-                0xffb9bcc0);
-        setDisplay.addView(lead, Ui.at(40f, 64f, 620f, 26f));
-        dp.add(lead);
-        for (int i = 0; i < Theme.ALL.length; i++) {
-            final Theme th = Theme.ALL[i];
-            Widgets.ThemeTile t = new Widgets.ThemeTile(this, th);
-            t.setClickable(true);
-            t.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    setTheme(th);
-                }
-            });
-            setDisplay.addView(t, Ui.at(40f + i * 191f, 104f, 180f, 230f));
-            dp.add(t);
-            tiles.add(t);
-        }
-
-        lookForm = new Controls.Form(this);
-        Controls.Form.Item bgRow = lookForm.slider("bg", "Background", 0, Look.MAX, new Controls.Form.Fmt() {
+        Dim.load(this);
+        displayRows = new Rows(this);
+        colors = new ColorPicker(this, new ColorPicker.Pick() {
+            @Override
+            public void on(Theme th) {
+                setTheme(th);
+            }
+        });
+        SettingsRows.display(displayRows, colors, Look.MAX, new Rows.Fmt() {
             @Override
             public String of(int v) {
                 return v == 0 ? "Off" : "";
             }
-        });
-        bgRow.marks = true;
-        bgRow.value = Look.step;
-        lookForm.change = new Controls.Form.Change() {
-            @Override
-            public void on(Controls.Form.Item it, int button) {
-                setLook(it.value);
-            }
-        };
-        setDisplay.addView(lookForm, Ui.at(40f, 346f, 452f, 38f));
-        dp.add(lookForm);
-
-        Dim.load(this);
-        nightForm = new Controls.Form(this);
-        Controls.Form.Item nightRow = nightForm.slider("night", "Night brightness", 5, 100, new Controls.Form.Fmt() {
+        }, new Rows.Fmt() {
             @Override
             public String of(int v) {
                 return v + "%";
             }
         });
-        nightRow.value = Dim.pct;
-        nightForm.change = new Controls.Form.Change() {
+        displayRows.set("bg", Look.step);
+        displayRows.set("night", Dim.pct);
+        about(Prefs.of(this).getString("lastBoot", ""));
+        displayRows.change = new Rows.Change() {
             @Override
-            public void on(Controls.Form.Item it, int button) {
-                Dim.setPct(LauncherActivity.this, it.value);
+            public void on(Rows.Item it, int button) {
+                if (it.id.equals("bg")) setLook(it.value);
+                else if (it.id.equals("night")) Dim.setPct(LauncherActivity.this, it.value);
+                else if (it.id.equals("demo")) demoData(it.value != 0);
+                else if (it.id.equals("show")) startBoot(Startup.WAKE);
+                else if (it.id.equals("android")) {
+                    Intent i = new Intent(android.provider.Settings.ACTION_SETTINGS);
+                    if (i.resolveActivity(getPackageManager()) != null) start(i);
+                    else launch("com.xyauto.Settings");
+                } else if (it.id.equals("home")) homeAsked(it.value != 0);
             }
         };
-        setDisplay.addView(nightForm, Ui.at(512f, 346f, 452f, 38f));
-        dp.add(nightForm);
-        pillDemo = pillIn(setDisplay, dp, "", 40f, 400f, 224f, 46f, new Runnable() {
-            @Override
-            public void run() {
-                Car.setDemo(LauncherActivity.this, !Car.demo);
-                if (!Car.demo) {
-                    Car.demoHot = 0;
-                    Car.demoSpeed = 0f;
-                    clearWarnings();
-                }
-                refreshDemo();
-            }
-        });
-
-        pillIn(setDisplay, dp, "Play start-up show", 280f, 400f, 224f, 46f, new Runnable() {
-            @Override
-            public void run() {
-                startBoot(Startup.WAKE);
-            }
-        });
-        pillIn(setDisplay, dp, "Android settings", 520f, 400f, 224f, 46f, new Runnable() {
-            @Override
-            public void run() {
-                Intent i = new Intent(android.provider.Settings.ACTION_SETTINGS);
-                if (i.resolveActivity(getPackageManager()) != null) start(i);
-                else launch("com.xyauto.Settings");
-            }
-        });
-        pillHome = pillIn(setDisplay, dp, "", 760f, 400f, 224f, 46f, new Runnable() {
-            @Override
-            public void run() {
-                // without a working home screen of ours the radio would be left with none
-                if (HomeGuard.factoryOn(LauncherActivity.this) && !Setup.isHome(LauncherActivity.this)) {
-                    verText.setText("First make CTS-V the home screen: Settings, System, Set up this radio.");
-                    return;
-                }
-                HomeGuard.set(LauncherActivity.this, !HomeGuard.factoryOn(LauncherActivity.this));
-                pillHome.set("One moment", false);
-                // the label follows what Android says afterwards
-                for (int s = 3; s <= 15; s += 3) h.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        homeLabel();
-                    }
-                }, s * 1000L);
-            }
-        });
         homeLabel();
-        verText = Ui.text(this, "CTS-V launcher " + versionName() + ". "
-                + Prefs.of(this).getString("lastBoot", ""), 13f, 400, 100, Ui.FAINT);
-        verText.setMaxLines(2);
-        setDisplay.addView(verText, Ui.at(512f, 462f, 472f, 40f));
-        dp.add(verText);
+        tabRows(0, displayRows);
 
-        setVehicle = new FrameLayout(this);
-        setVehicle.setVisibility(View.INVISIBLE);
-        settings.v.addView(setVehicle, Ui.full());
-        vehForm = new Controls.Form(this);
-        vehForm.group("The car");
-        vehForm.value("oilReset", "Oil life", "Reset");
-        vehForm.value("carMenu", "Locks, lights and seats", "Open");
-        vehForm.change = new Controls.Form.Change() {
+        vehicleRows = new Rows(this);
+        SettingsRows.vehicle(vehicleRows);
+        carPicker = new CarPicker(this, carHost, vehicleRows, true);
+        vehicleRows.change = new Rows.Change() {
             @Override
-            public void on(Controls.Form.Item it, int button) {
+            public void on(Rows.Item it, int button) {
                 if (it.id.equals("carMenu")) openCarMenu();
-                else oilResetTap(it);
-            }
-        };
-        setVehicle.addView(vehForm, Ui.at(40f, 82f, 944f, 92f));
-        setPieces.get(1).add(vehForm);
-
-        drlForm = new Controls.Form(this);
-        drlForm.group("");
-        drlForm.seg("drl", "Daytime running lights", Drl.LABELS);
-        drlForm.find("drl").value = -1;
-        drlForm.change = new Controls.Form.Change() {
-            @Override
-            public void on(Controls.Form.Item it, int button) {
-                if (it.value >= 0 && it.value < Drl.ORDER.length) Drl.choose(Drl.ORDER[it.value]);
-                fillDrl();
+                else if (it.id.equals("oilReset")) oilResetTap();
+                else if (it.id.equals("drl")) {
+                    if (it.value >= 0 && it.value < Drl.ORDER.length) Drl.choose(Drl.ORDER[it.value]);
+                    fillDrl();
+                } else carPicker.touched(it);
             }
         };
         Drl.onChange = new Runnable() {
@@ -2075,47 +2019,18 @@ public class LauncherActivity extends Activity {
                 fillDrl();
             }
         };
-        setVehicle.addView(drlForm, Ui.at(40f, 184f, 944f, 66f));
-        setPieces.get(1).add(drlForm);
-        carPicker = new CarPicker(this, carHost, true);
-        setVehicle.addView(carPicker, Ui.at(40f, 262f, CarPicker.W, CarPicker.H));
-        setPieces.get(1).add(carPicker);
+        tabRows(1, vehicleRows);
 
-        setSystem = new FrameLayout(this);
-        setSystem.setVisibility(View.INVISIBLE);
-        settings.v.addView(setSystem, Ui.full());
-        sysL = new Controls.Form(this);
-        sysR = new Controls.Form(this);
-        sysL.group("Units");
-        sysL.seg("units", "Units", "Miles, °F", "Kilometers, °C");
-        sysL.group("Drivers");
-        sysL.value("name1", "Driver 1", "Edit");
-        sysL.value("name2", "Driver 2", "Edit");
-
-        sysL.group("Phone");
-        Addon.get().rows(sysL);
-        sysL.sw("phoneNotify", "Phone notifications");
-        sysL.value("phone", "Phone", "Options");
-        sysL.group("First start");
-        sysL.value("setup", "Set up this radio", "Open");
-        sysR.group("The car");
-        // no row of its own: the page is full
-        sysR.value("conn", "Connection", "Help");
-        sysR.sw("sending", "Sending to the car");
-        sysR.sw("boxPower", "USB power");
-        sysR.value("unknown", "Car messages", "Bus log");
-        sysR.value("codes", "Troubleshooting", "Open");
-
-        sysR.group("Radio");
-        sysR.value("wheel", "Steering wheel buttons", "Fix");
-        sysR.sw("zlink", "Phone link (ZLink)");
-        sysR.value("version", "Launcher");
-        sysR.find("version").buttons = Update.on() ? new String[]{"Check", "More"} : new String[]{"More"};
-
-        sysR.value("restart", "This radio", "Restart");
-        Controls.Form.Change sch = new Controls.Form.Change() {
+        systemRows = new Controls.Form(this);
+        SettingsRows.system(systemRows, Update.on(), new Runnable() {
             @Override
-            public void on(Controls.Form.Item it, int button) {
+            public void run() {
+                Addon.get().rows(systemRows);
+            }
+        });
+        systemRows.change = new Rows.Change() {
+            @Override
+            public void on(Rows.Item it, int button) {
                 if (Addon.get().touched(LauncherActivity.this, it)) return;
                 if (it.id.equals("units")) setUnits(it.value != 0);
                 else if (it.id.equals("name1")) editName(1);
@@ -2150,46 +2065,51 @@ public class LauncherActivity extends Activity {
                 }
             }
         };
-        sysL.change = sch;
-        sysR.change = sch;
-
-        setSystem.addView(sysL, Ui.at(40f, 104f, 452f, 400f));
-        setSystem.addView(sysR, Ui.at(532f, 104f, 452f, 400f));
-        setPieces.get(2).add(sysL);
-        setPieces.get(2).add(sysR);
+        tabRows(2, systemRows);
         buildOptions();
         settingsTab(0, false);
     }
 
+    /** All of what a row has only said in short. */
+    private final Rows.Tell tellAll = new Rows.Tell() {
+        @Override
+        public void all(Rows.Item it) {
+            info(it.label, it.sub, "OK, got it", null);
+        }
+    };
+
+    private void tabRows(int tab, Rows l) {
+        l.tell = tellAll;
+        l.setVisibility(View.INVISIBLE);
+        settings.v.addView(l, Rows.place(Rows.TOP, Rows.SEEN));
+        setPieces.get(tab).add(l);
+    }
+
+    private void demoData(boolean on) {
+        Car.setDemo(this, on);
+        if (!Car.demo) {
+            Car.demoHot = 0;
+            Car.demoSpeed = 0f;
+            clearWarnings();
+        }
+        refreshDemo();
+    }
+
+    /** The last line of Display: which version this is, and how the last start went. */
+    private void about(String lastStart) {
+        Rows.Item it = displayRows.find("about");
+        it.label = "CTS-V launcher " + versionName();
+        it.sub = lastStart;
+        displayRows.again();
+    }
+
     /** Settings, Options: what happens by itself. */
     private void buildOptions() {
-        setOptions = new FrameLayout(this);
-        setOptions.setVisibility(View.INVISIBLE);
-        settings.v.addView(setOptions, Ui.full());
-        optL = new Controls.Form(this);
-        optR = new Controls.Form(this);
-        optL.group("Start");
-        optL.sw("sweep", "Gauge needles sweep at start");
-        optL.group("Buttons");
-        optL.seg("mapApp", "Map button opens", MapButton.NAMES);
-        if (StayOn.here()) {
-            optR.group("Key off. Not tried on the car yet, it may not hold");
-            String[] t = new String[StayOn.MINUTES.length];
-            for (int i = 0; i < t.length; i++) t[i] = i == 0 ? "Off" : StayOn.MINUTES[i] + " min";
-            optR.seg("stayOn", "Radio stays on after key off", t);
-        }
-        optR.group("Weather");
-        optR.seg("stormAlerts", "Storm alerts", "All", "Serious only", "Off");
-        optR.group("Help");
-        if (Report.on()) {
-            optR.value("report", "Something doesn't work", "Report");
-            optR.value("going", "How's it going?", "Tell me");
-        }
-        optR.value("nodata", "No data from the car?", "Help");
-        optR.value("news", "What's new", "Show");
-        Controls.Form.Change change = new Controls.Form.Change() {
+        optionRows = new Rows(this);
+        SettingsRows.options(optionRows, StayOn.here(), Report.on());
+        optionRows.change = new Rows.Change() {
             @Override
-            public void on(Controls.Form.Item it, int button) {
+            public void on(Rows.Item it, int button) {
                 if (it.id.equals("stormAlerts")) Weather.choice(WeatherPage.CHOICE[it.value]);
                 else if (it.id.equals("report")) openReport();
                 else if (it.id.equals("going")) feedback.open();
@@ -2209,45 +2129,64 @@ public class LauncherActivity extends Activity {
                 }
             }
         };
-        optL.change = change;
-        optR.change = change;
-        setOptions.addView(optL, Ui.at(40f, 104f, 452f, 400f));
-        setOptions.addView(optR, Ui.at(532f, 104f, 452f, 400f));
-        // under the last row on the left
-        mapNote = Ui.text(this, "", 12.5f, 400, 100, Ui.AMBER);
-        setOptions.addView(mapNote, Ui.at(40f, 236f, 452f, 20f));
-        setPieces.get(3).add(mapNote);
-        setPieces.get(3).add(optL);
-        setPieces.get(3).add(optR);
+        tabRows(3, optionRows);
+    }
+
+    /** Storm alerts are on and can't come: that has to stand where he has switched them on. */
+    void stormNote() {
+        if (cur != settings || setTab != 3) return;
+        Weather.mayKnow = HeadUnit.allowed(this, android.Manifest.permission.ACCESS_FINE_LOCATION);
+        String no = Weather.deaf();
+        optionRows.sub("stormAlerts", no.isEmpty() ? "" : "They can't come now: " + no + ".", no.isEmpty() ? 0 : Ui.AMBER);
     }
 
     private void fillOptions() {
+        stormNote();
         // an app may have come or gone since the last look
         fillMapButton();
-        optL.set("sweep", AtStart.sweep);
-        for (int i = 0; i < WeatherPage.CHOICE.length; i++) if (WeatherPage.CHOICE[i] == Weather.choice()) optR.set("stormAlerts", i);
-        for (int i = 0; i < StayOn.MINUTES.length; i++) if (StayOn.MINUTES[i] == StayOn.minutes) optR.set("stayOn", i);
+        optionRows.set("sweep", AtStart.sweep);
+        for (int i = 0; i < WeatherPage.CHOICE.length; i++) if (WeatherPage.CHOICE[i] == Weather.choice()) optionRows.set("stormAlerts", i);
+        for (int i = 0; i < StayOn.MINUTES.length; i++) if (StayOn.MINUTES[i] == StayOn.minutes) optionRows.set("stayOn", i);
     }
-
-    Widgets.Pill pillHome;
 
     /** The radio's own home screen can be switched off, and on again. */
     void homeLabel() {
-        boolean on = HomeGuard.factoryOn(this);
-        pillHome.set(on ? "Radio's own home screen: on" : "Radio's own home screen: off", on);
+        displayRows.set("home", HomeGuard.factoryOn(this));
+        displayRows.text("home", "");
+    }
+
+    /** on: what the switch says after the tap. What Android has is older for some seconds, and would ask for the other one. */
+    private void homeAsked(boolean on) {
+        // without a working home screen of ours the radio would be left with none
+        if (!on && !Setup.isHome(this)) {
+            homeLabel();
+            displayRows.sub("home", "First make CTS-V the home screen: Settings, System, Set up this radio.", Ui.AMBER);
+            return;
+        }
+        displayRows.sub("home", "");
+        HomeGuard.set(this, on);
+        displayRows.text("home", "One moment");
+        // the switch follows what Android says afterwards
+        for (int s = 3; s <= 15; s += 3) h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                homeLabel();
+            }
+        }, s * 1000L);
     }
 
     void settingsTab(int tab, boolean animate) {
         setTab = tab;
-        tabDisplay.set("Display", tab == 0);
-        tabVehicle.set("Vehicle", tab == 1);
-        tabSystem.set("System", tab == 2);
-        tabOptions.set("Options", tab == 3);
-        View[] boxes = {setDisplay, setVehicle, setSystem, setOptions};
-        for (int i = 0; i < boxes.length; i++) boxes[i].setVisibility(i == tab ? View.VISIBLE : View.INVISIBLE);
+        for (int i = 0; i < tabs.length; i++) tabs[i].set(TABS[i], TAB[i] == tab);
+        Rows[] lists = {displayRows, vehicleRows, systemRows, optionRows};
+        for (int i = 0; i < lists.length; i++) lists[i].setVisibility(i == tab ? View.VISIBLE : View.INVISIBLE);
         settings.pieces.clear();
         settings.pieces.addAll(setHead);
         settings.pieces.addAll(setPieces.get(tab));
+        if (tab == 0) {
+            displayRows.set("demo", Car.demo);
+            displayRows.sub("night", Dim.can(this) ? "" : SettingsRows.NIGHT_NOT, Ui.AMBER);
+        }
         if (tab == 1) {
             fillVehicle();
             Drl.read();
@@ -2262,84 +2201,65 @@ public class LauncherActivity extends Activity {
         if (animate) settleViews(setPieces.get(tab), 40);
     }
 
-    private long oilResetArmedAt;
     private final Runnable oilResetDisarm = new Runnable() {
         @Override
         public void run() {
-            oilResetArmedAt = 0;
-            Controls.Form.Item it = vehForm.find("oilReset");
-            if (it != null) it.buttons = new String[]{"Reset"};
-            vehForm.invalidate();
+            OilReset.over();
+            vehicleRows.buttons("oilReset", "Reset");
         }
     };
 
-    private void oilResetTap(Controls.Form.Item it) {
-        long now = android.os.SystemClock.elapsedRealtime();
+    private void oilResetTap() {
         h.removeCallbacks(oilResetDisarm);
-        if (oilResetArmedAt == 0 || now - oilResetArmedAt > 4000L) {
-            oilResetArmedAt = now;
-            it.buttons = new String[]{"Tap again"};
-            vehForm.invalidate();
-            h.postDelayed(oilResetDisarm, 4000L);
-            return;
-        }
-        oilResetArmedAt = 0;
-        it.buttons = new String[]{"Reset"};
-        boolean moving = Car.moving(), sent = !moving && Sender.oilLifeReset();
-        if (sent) ServiceLog.oilReset();
-        Journal.note("oil life reset " + (sent ? "sent" : "not sent: the car is moving, is not connected, or the launcher may not send now"));
-        vehForm.text("oilReset", sent ? "Reset sent" : moving ? "Only while you're parked" : "The car isn't connected");
-        vehForm.invalidate();
+        boolean sure = OilReset.tap();
+        vehicleRows.buttons("oilReset", sure ? "Tap again" : "Reset");
+        if (sure) h.postDelayed(oilResetDisarm, OilReset.SURE_MS);
+        fillOil();
+    }
+
+    private void fillOil() {
+        vehicleRows.text("oilReset", OilReset.life());
+        vehicleRows.sub("oilReset", OilReset.line());
     }
 
     void fillDrl() {
-        if (drlForm == null) return;
+        if (vehicleRows == null) return;
         int now = Drl.current(), at = -1;
         for (int i = 0; i < Drl.ORDER.length; i++) if (Drl.ORDER[i] == now) at = i;
-        drlForm.find("drl").value = at;
-        Controls.Form.Item g = drlForm.items.get(0);
-        g.label = Drl.status;
-        drlForm.invalidate();
+        vehicleRows.set("drl", at);
+        vehicleRows.sub("drl", Drl.status);
     }
 
     void fillVehicle() {
         Car.tick(0f);
-        vehForm.text("oilReset", Float.isNaN(Car.oilLife) ? "--" : Math.round(Car.oilLife) + "%");
-        vehForm.invalidate();
+        fillOil();
         fillDrl();
     }
 
-    private TextView mapNote;
-
     private void fillMapButton() {
         int pick = Prefs.of(this).getInt(MapButton.KEY, 0) == 1 ? 1 : 0;
-        optL.set("mapApp", pick);
-        mapNote.setText(MapButton.note(pick, there(MapButton.APPS[0]), there(MapButton.APPS[1])));
+        optionRows.set("mapApp", pick);
+        optionRows.sub("mapApp", MapButton.note(pick, there(MapButton.APPS[0]), there(MapButton.APPS[1])), Ui.AMBER);
     }
 
     void fillSystem() {
-        sysL.set("units", Units.metric ? 1 : 0);
-        sysL.text("name1", Car.name[0]);
-        sysL.text("name2", Car.name[1]);
-        Addon.get().fill(sysL);
-        sysL.set("phoneNotify", NotifyCard.enabled(this));
-        sysL.text("phone", PhoneLink.status);
-        sysR.text("conn", CarLink.open() ? CarLink.adapter() : "Not connected");
+        systemRows.set("units", Units.metric ? 1 : 0);
+        systemRows.text("name1", Car.name[0]);
+        systemRows.text("name2", Car.name[1]);
+        Addon.get().fill(systemRows);
+        systemRows.set("phoneNotify", NotifyCard.enabled(this));
+        systemRows.text("phone", PhoneLink.status);
+        systemRows.text("conn", CarLink.open() ? CarLink.adapter() : "Not connected");
         String[] can = CarLink.open() ? CarTest.on ? new String[]{"Car test"} : new String[0] : CarTest.on ? new String[]{"Help", "Car test"} : new String[]{"Help"};
-        Controls.Form.Item conn = sysR.find("conn");
-        if (!java.util.Arrays.equals(can, conn.buttons)) {
-            conn.buttons = can;
-            conn.x0 = null;
-            sysR.invalidate();
-        }
-        sysR.set("sending", Prefs.of(this).getBoolean("sending", true));
-        sysR.set("boxPower", Prefs.of(this).getBoolean("boxPower", true));
-        sysR.set("zlink", ZLink.on(this) ? 1 : 0);
-        sysR.text("unknown", String.format(Locale.US, "%,d, %,d unknown", BusLog.heard, BusLog.unknown()));
+        systemRows.buttons("conn", can);
+        systemRows.set("sending", Prefs.of(this).getBoolean("sending", true));
+        systemRows.set("boxPower", Prefs.of(this).getBoolean("boxPower", true));
+        systemRows.set("zlink", ZLink.on(this) ? 1 : 0);
+        systemRows.text("unknown", String.format(Locale.US, "%,d, %,d unknown", BusLog.heard, BusLog.unknown()));
         String said = !Update.said.isEmpty() ? ", " + Update.said.substring(0, 1).toLowerCase(Locale.US) + Update.said.substring(1) : "";
-        sysR.text("version", versionName() + said);
-        if (Update.on()) sysR.find("version").buttons[0] = Update.news.isEmpty() ? "Check" : "Update";
-        if (supL != null && cur == support) fillSupport();
+        systemRows.text("version", versionName() + said);
+        if (Update.on()) systemRows.buttons("version", Update.news.isEmpty() ? "Check" : "Update", "More");
+        if (supportRows != null && cur == support) fillSupport();
     }
 
     void setUnits(boolean metric) {
@@ -2358,11 +2278,11 @@ public class LauncherActivity extends Activity {
         readings.unit(11, Units.tempU());
         invalidateAll(perf.v);
         mine.forget();
-        sysL.set("units", Units.metric ? 1 : 0);
+        systemRows.set("units", Units.metric ? 1 : 0);
         feed();
     }
 
-    private Controls.Form supL, supR;
+    private Rows supportRows;
     private TextView supSub;
     private String supSaid = "";
     private long backArmedAt;
@@ -2371,26 +2291,12 @@ public class LauncherActivity extends Activity {
     private void buildSupport() {
         support = page("Launcher");
         title(support, "Launcher");
-        supSub = sub(support, "");
-        supL = new Controls.Form(this);
-        supR = new Controls.Form(this);
-        supL.group("Version");
-        supL.value("now", "This version", Update.on() ? new String[]{"Check"} : new String[0]);
-        if (Update.on()) {
-            supL.sw("beta", "Get beta versions");
-            supL.value("before", "Previous version", "Go back");
-        }
-        supR.group("Settings");
-        supR.value("save", "Copy of your settings", "Save", "Restore");
-        supR.group("Help");
-        supR.value("radio", "This radio");
-        if (Report.on()) {
-            supR.value("report", "Something doesn't work", "Report");
-            supR.value("going", "How's it going?", "Tell me");
-        }
-        Controls.Form.Change ch = new Controls.Form.Change() {
+        supSub = say(support);
+        supportRows = new Rows(this);
+        SettingsRows.support(supportRows, Update.on(), Report.on());
+        supportRows.change = new Rows.Change() {
             @Override
-            public void on(Controls.Form.Item it, int button) {
+            public void on(Rows.Item it, int button) {
                 supSaid = "";
                 if (it.id.equals("now")) updateAsked();
                 else if (it.id.equals("beta")) {
@@ -2404,12 +2310,8 @@ public class LauncherActivity extends Activity {
                 fillSupport();
             }
         };
-        supL.change = ch;
-        supR.change = ch;
-        support.v.addView(supL, Ui.at(40f, 116f, 452f, 380f));
-        support.v.addView(supR, Ui.at(532f, 116f, 452f, 380f));
-        support.pieces.add(supL);
-        support.pieces.add(supR);
+        support.v.addView(supportRows, Rows.place(Rows.TOP, Rows.SEEN));
+        support.pieces.add(supportRows);
     }
 
     void openSupport() {
@@ -2420,22 +2322,18 @@ public class LauncherActivity extends Activity {
 
     void fillSupport() {
         String said = Update.said.isEmpty() ? "" : ", " + Update.said.substring(0, 1).toLowerCase(Locale.US) + Update.said.substring(1);
-        supL.text("now", versionName() + said);
+        supportRows.text("now", versionName() + said);
         if (Update.on()) {
-            supL.find("now").buttons[0] = Update.news.isEmpty() ? "Check" : "Update";
-            supL.set("beta", Update.beta(this));
+            supportRows.buttons("now", Update.news.isEmpty() ? "Check" : "Update");
+            supportRows.set("beta", Update.beta(this));
             String b = Update.previous(this);
-            Controls.Form.Item it = supL.find("before");
-            it.buttons = b.isEmpty() ? new String[0] : new String[]{backArmedAt > 0 ? "Tap again" : "Go back"};
-            it.x0 = null;
-            supL.text("before", b.isEmpty() ? "None yet" : b);
+            supportRows.buttons("before", b.isEmpty() ? new String[0] : new String[]{backArmedAt > 0 ? "Tap again" : "Go back"});
+            supportRows.text("before", b.isEmpty() ? "None yet" : b);
         }
         String w = Keep.when(this);
-        supR.text("save", w.isEmpty() ? "None yet" : w);
-        supR.text("radio", RadioKind.same(this) ? "The one this was made on" : "A different one");
+        supportRows.text("save", w.isEmpty() ? "None yet" : w);
+        supportRows.text("radio", RadioKind.same(this) ? "The one this was made on" : "A different one");
         supSub.setText(supSaid);
-        supL.invalidate();
-        supR.invalidate();
     }
 
     private void goBackAsked() {
@@ -2639,7 +2537,7 @@ public class LauncherActivity extends Activity {
 
     /** Nobody is busy with anything: the home screen is in front, the car stands, and nothing lies over the page. Then a card may come by itself. */
     private boolean idle() {
-        return resumed && built && !booting && startup == null && cur == home && nameCard == null && appsCard == null && openShown == 0 && !lampShown && !driverUp()
+        return resumed && built && !booting && startup == null && cur == home && nameCard == null && appsCard == null && openShown == 0 && !ampShown && !lampShown && !driverUp()
                 && !bannerBusy && !dark.up() && !mapUp && !stopOwed() && !HeadUnit.reversing() && !Car.moving();
     }
 
@@ -2747,11 +2645,11 @@ public class LauncherActivity extends Activity {
         bg.setCornerRadius(6f * Ui.s);
         View card = new View(this);
         card.setBackground(bg);
-        nameCard.addView(card, Ui.at(312f, 30f, 400f, 190f));
-        TextView head = Ui.text(this, car ? "Under the car's name" : "Driver " + d, 15f, 300, 106, 0xffb9bcc0);
+        nameCard.addView(card, Ui.at(312f, 30f, 400f, 204f));
+        TextView head = Ui.text(this, car ? "Under the car's name" : "Driver " + d, 18f, 300, 106, 0xffb9bcc0);
         head.setGravity(Gravity.CENTER_HORIZONTAL);
         head.setLetterSpacing(0.04f);
-        nameCard.addView(head, Ui.at(312f, 54f, 400f, 22f));
+        nameCard.addView(head, Ui.at(312f, 46f, 400f, 26f));
         final android.widget.EditText et = new android.widget.EditText(this);
         et.setText(car ? CarLook.line : Car.name[d - 1]);
         et.setSelection(et.getText().length());
@@ -2770,18 +2668,18 @@ public class LauncherActivity extends Activity {
         et.setTypeface(Ui.face(300, 106));
         et.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
                 | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
-        nameCard.addView(et, Ui.at(332f, 84f, 360f, 46f));
+        nameCard.addView(et, Ui.at(332f, 71f, 360f, Spots.FINGER));
         View line = new View(this);
         line.setBackgroundColor(0x4dffffff);
         nameCard.addView(line, Ui.at(362f, 132f, 300f, 1f));
         List<View> none = new ArrayList<View>();
-        pillIn(nameCard, none, "Save", 402f, 160f, 104f, 34f, new Runnable() {
+        pillIn(nameCard, none, "Save", 374f, 160f, 130f, 48f, new Runnable() {
             @Override
             public void run() {
                 closeName(d, et.getText().toString());
             }
         });
-        pillIn(nameCard, none, "Cancel", 518f, 160f, 104f, 34f, new Runnable() {
+        pillIn(nameCard, none, "Cancel", 520f, 160f, 130f, 48f, new Runnable() {
             @Override
             public void run() {
                 closeName(0, null);
@@ -2846,35 +2744,30 @@ public class LauncherActivity extends Activity {
         if (appsCard != null || nameCard != null || booting) return;
         closeMap();
         appsCard = new FrameLayout(this);
-        appsCard.setBackgroundColor(0xb8000000);
+        appsCard.setBackgroundColor(0xff000000);
         appsCard.setClickable(true);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xff0a0b0c);
-        bg.setStroke(Math.max(1, Ui.px(1f)), 0x38ffffff);
-        bg.setCornerRadius(6f * Ui.s);
-        View card = new View(this);
-        card.setBackground(bg);
-        appsCard.addView(card, Ui.at(40f, 24f, 944f, 480f));
-        TextView head = Ui.text(this, "Phone notifications", 21f, 300, 106, 0xffe6e8ea);
-        appsCard.addView(head, Ui.at(64f, 40f, 600f, 30f));
-        final Controls.Form opts = new Controls.Form(this);
-        opts.group("Pop-ups");
-        opts.step("secs", "Pop-up time", PhoneNotes.SECS_TEXT).value = PhoneNotes.secsIndex();
-        opts.sw("notifyHideDriving", "Hide text while driving").value = PhoneNotes.hideDriving() ? 1 : 0;
-        opts.sw("notifyFavOnly", "Favorites only (messages)").value = PhoneNotes.favOnly() ? 1 : 0;
-        opts.group("Sound");
-        opts.sw("notifySound", "App sounds in the car").value = PhoneNotes.sounds() ? 1 : 0;
-        opts.sw("notifyFollowSilent", "Quiet when phone is silent").value = PhoneNotes.followSilent() ? 1 : 0;
-        opts.group("Pairing");
-        opts.value("pair", "Code for the phone app", "New").text = Wire.shown(PhoneLink.code(this));
-        opts.group("Muted and blocked");
-        opts.value("muted", "Muted", "Unmute").text = PhoneNotes.muteText();
-        java.util.ArrayList<String> bw = PhoneNotes.blockWords();
-        opts.value("block", "Blocked words", "Edit").text = bw.isEmpty() ? "None" : bw.size() + (bw.size() == 1 ? " word" : " words");
-        opts.change = new Controls.Form.Change() {
+        appsCard.addView(Ui.text(this, "Phone notifications", 24f, 250, 118, 0xfff2f3f4), Ui.at(40f, 21f, 600f, 40f));
+        final Rows opts = new Rows(this);
+        SettingsRows.phone(opts, PhoneNotes.SECS_TEXT);
+        opts.set("secs", PhoneNotes.secsIndex());
+        opts.set("notifyHideDriving", PhoneNotes.hideDriving());
+        opts.set("notifyFavOnly", PhoneNotes.favOnly());
+        opts.set("notifySound", PhoneNotes.sounds());
+        opts.set("notifyFollowSilent", PhoneNotes.followSilent());
+        opts.text("pair", Wire.shown(PhoneLink.code(this)));
+        opts.text("muted", PhoneNotes.muteText());
+        opts.text("block", blocked());
+        final java.util.HashSet<String> apps = new java.util.HashSet<String>();
+        for (java.util.Map.Entry<String, String> e : NotifyCard.seen(this).entrySet()) {
+            String pkg = e.getValue(), name = e.getKey().substring(0, e.getKey().length() - pkg.length() - 1);
+            opts.sw(pkg, name).value = NotifyCard.off(this, pkg) ? 0 : 1;
+            apps.add(pkg);
+        }
+        opts.change = new Rows.Change() {
             @Override
-            public void on(Controls.Form.Item it, int button) {
-                if (it.id.equals("secs")) PhoneNotes.setSecsIndex(it.value);
+            public void on(Rows.Item it, int button) {
+                if (apps.contains(it.id)) NotifyCard.setOff(LauncherActivity.this, it.id, it.value == 0);
+                else if (it.id.equals("secs")) PhoneNotes.setSecsIndex(it.value);
                 else if (it.id.equals("muted")) {
                     PhoneNotes.unmuteAll();
                     opts.text("muted", PhoneNotes.muteText());
@@ -2886,35 +2779,8 @@ public class LauncherActivity extends Activity {
                 else PhoneNotes.setBool(it.id, it.value != 0);
             }
         };
-        appsCard.addView(opts, Ui.at(64f, 84f, 420f, 400f));
-        TextView apps = Ui.text(this, "Apps", 12.5f, 300, 106, 0xff8f9296);
-        apps.setLetterSpacing(0.04f);
-        appsCard.addView(apps, Ui.at(540f, 84f, 400f, 18f));
-        java.util.TreeMap<String, String> seen = NotifyCard.seen(this);
-        if (seen.isEmpty()) {
-            TextView none = Ui.text(this, "Each app shows up here after its first notification.", 15f, 300, 106, 0xff8f9296);
-            appsCard.addView(none, Ui.at(540f, 110f, 400f, 60f));
-        } else {
-            final Controls.Form list = new Controls.Form(this);
-            for (java.util.Map.Entry<String, String> e : seen.entrySet()) {
-                String pkg = e.getValue(), name = e.getKey().substring(0, e.getKey().length() - pkg.length() - 1);
-                list.sw(pkg, name).value = NotifyCard.off(this, pkg) ? 0 : 1;
-            }
-            list.change = new Controls.Form.Change() {
-                @Override
-                public void on(Controls.Form.Item it, int button) {
-                    NotifyCard.setOff(LauncherActivity.this, it.id, it.value == 0);
-                }
-            };
-            android.widget.ScrollView sv = new android.widget.ScrollView(this);
-            sv.setVerticalScrollBarEnabled(true);
-            sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
-
-            list.setMinimumHeight(Ui.px(seen.size() * 38f));
-            sv.addView(list, new FrameLayout.LayoutParams(Ui.px(400f), Ui.px(seen.size() * 38f)));
-            appsCard.addView(sv, Ui.at(540f, 104f, 400f, 330f));
-        }
-        pillIn(appsCard, new ArrayList<View>(), "Done", 820f, 446f, 140f, 40f, new Runnable() {
+        appsCard.addView(opts, Rows.place(Rows.TOP, Rows.SEEN));
+        headButton(appsCard, new ArrayList<View>(), "Done", 984f, 134f, new Runnable() {
             @Override
             public void run() {
                 closePhoneOptions();
@@ -2940,6 +2806,11 @@ public class LauncherActivity extends Activity {
         });
     }
 
+    private static String blocked() {
+        int n = PhoneNotes.blockWords().size();
+        return n == 0 ? "None" : n + (n == 1 ? " word" : " words");
+    }
+
     private FrameLayout wordsCard;
 
     void closeWords() {
@@ -2951,7 +2822,7 @@ public class LauncherActivity extends Activity {
         immersive();
     }
 
-    void editBlockWords(final Controls.Form opts) {
+    void editBlockWords(final Rows opts) {
         if (wordsCard != null) return;
         final FrameLayout box = new FrameLayout(this);
         wordsCard = box;
@@ -2963,10 +2834,10 @@ public class LauncherActivity extends Activity {
         bg.setCornerRadius(6f * Ui.s);
         View card = new View(this);
         card.setBackground(bg);
-        box.addView(card, Ui.at(212f, 30f, 600f, 200f));
-        TextView head = Ui.text(this, "Blocked words, between commas", 15f, 300, 106, 0xffb9bcc0);
+        box.addView(card, Ui.at(212f, 30f, 600f, 204f));
+        TextView head = Ui.text(this, "Blocked words, between commas", 18f, 300, 106, 0xffb9bcc0);
         head.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.addView(head, Ui.at(212f, 50f, 600f, 22f));
+        box.addView(head, Ui.at(212f, 46f, 600f, 26f));
         final android.widget.EditText et = new android.widget.EditText(this);
         java.util.ArrayList<String> cur = PhoneNotes.blockWords();
         StringBuilder b = new StringBuilder();
@@ -2978,13 +2849,13 @@ public class LauncherActivity extends Activity {
         et.setTypeface(Ui.face(300, 106));
         et.setTextColor(0xffeceef0);
         et.setHint("code, promo, sale");
-        et.setHintTextColor(0xff5a5f66);
+        et.setHintTextColor(0xff9da0a4);
         et.setBackgroundColor(Color.TRANSPARENT);
         et.setPadding(0, 0, 0, 0);
         et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         et.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
                 | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
-        box.addView(et, Ui.at(242f, 86f, 540f, 40f));
+        box.addView(et, Ui.at(242f, 71f, 540f, Spots.FINGER));
         View line = new View(this);
         line.setBackgroundColor(0x4dffffff);
         box.addView(line, Ui.at(242f, 128f, 540f, 1f));
@@ -2994,12 +2865,11 @@ public class LauncherActivity extends Activity {
                 StringBuilder lines = new StringBuilder();
                 for (String w : et.getText().toString().split(",")) if (w.trim().length() > 0) lines.append(w.trim()).append('\n');
                 PhoneNotes.setBlockWords(lines.toString());
-                java.util.ArrayList<String> now = PhoneNotes.blockWords();
-                opts.text("block", now.isEmpty() ? "None" : now.size() + (now.size() == 1 ? " word" : " words"));
+                opts.text("block", blocked());
                 if (wordsCard != null) closeWords();
             }
         };
-        pillIn(box, new ArrayList<View>(), "Save", 452f, 168f, 120f, 36f, save);
+        pillIn(box, new ArrayList<View>(), "Save", 447f, 160f, 130f, 48f, save);
         et.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int action, android.view.KeyEvent ev) {
@@ -3070,7 +2940,7 @@ public class LauncherActivity extends Activity {
     void phoneChanged() {
         int u = PhoneNotes.unread(), all = PhoneNotes.list.size();
         if (status != null) status.setPhone(u);
-        if (phoneTab != null) phoneTab.set(u > 0 ? "Phone  " + u : "Phone", false);
+        if (phoneTab != null) phoneTab.set(u > 0 ? "Phone " + u : "Phone", false);
         if (phoneList != null) phoneList.invalidate();
         if (phoneSub != null)
             phoneSub.setText(all == 0 ? "Nothing today" : all + (all == 1 ? " today" : " today") + (u > 0 ? ", " + u + " unread" : "")
@@ -3099,23 +2969,23 @@ public class LauncherActivity extends Activity {
             }
         });
         parent.addView(v, Ui.at(x, y, w, hh));
+        v.at(x, y, w, hh);
         pieces.add(v);
         return v;
     }
 
-    private Controls.Form menuL, menuR;
+    private Rows menuRows;
     private TextView menuSub;
 
     /** The factory radio's menu for locks, lights and seats. Only what this car has answered to is shown. */
     private void buildCarMenu() {
         carMenu = page("Locks, lights and seats");
         title(carMenu, "Locks, lights and seats");
-        menuSub = sub(carMenu, "");
-        menuL = new Controls.Form(this);
-        menuR = new Controls.Form(this);
-        Controls.Form.Change change = new Controls.Form.Change() {
+        menuSub = say(carMenu);
+        menuRows = new Rows(this);
+        menuRows.change = new Rows.Change() {
             @Override
-            public void on(Controls.Form.Item it, int button) {
+            public void on(Rows.Item it, int button) {
                 boolean on = it.value != 0;
                 String k = it.id;
                 if (k.equals("delayed")) CarMenu.set(CarMenu.DELAYED, it.value);
@@ -3134,12 +3004,8 @@ public class LauncherActivity extends Activity {
                 fillCarMenu();
             }
         };
-        menuL.change = change;
-        menuR.change = change;
-        carMenu.v.addView(menuL, Ui.at(40f, 108f, 452f, 390f));
-        carMenu.v.addView(menuR, Ui.at(532f, 108f, 452f, 390f));
-        carMenu.pieces.add(menuL);
-        carMenu.pieces.add(menuR);
+        carMenu.v.addView(menuRows, Rows.place(Rows.TOP, Rows.SEEN));
+        carMenu.pieces.add(menuRows);
         CarMenu.onChange = new Runnable() {
             @Override
             public void run() {
@@ -3155,41 +3021,14 @@ public class LauncherActivity extends Activity {
     }
 
     void fillCarMenu() {
-        int[] c = CarMenu.has;
-        menuSub.setText(CarMenu.status.isEmpty() && CarMenu.any() ? "Saved in the car itself. " + Same.PARKED : CarMenu.status);
-        menuL.clear();
-        menuR.clear();
-        if (c[CarMenu.DELAYED] >= 0 || c[CarMenu.DOORS] >= 0 || c[CarMenu.WINDOW] >= 0) menuL.group("Locks");
-        if (c[CarMenu.DELAYED] >= 0) menuL.sw("delayed", "Delayed locking").value = c[CarMenu.DELAYED];
-        if (c[CarMenu.DOORS] >= 0) menuL.seg("doors", "Unlock at key off", "None", "Driver door", "All doors").value = c[CarMenu.DOORS] == CarMenu.DOORS_ALL ? 2
-                : c[CarMenu.DOORS] == CarMenu.DOORS_DRIVER ? 1 : 0;
-        if (c[CarMenu.WINDOW] >= 0) menuL.sw("window", "Lock passenger window").value = c[CarMenu.WINDOW];
-        int li = c[CarMenu.LIGHTS];
-        if (li >= 0 || c[CarMenu.HORN] >= 0) menuL.group("Key fob");
-        if (li >= 0) menuL.sw("flashLock", "Lights flash at lock").value = li & CarMenu.FLASH_LOCK;
-        // GM: the horn only goes with the lights
-        if (c[CarMenu.HORN] >= 0 && (li < 0 || (li & CarMenu.FLASH_LOCK) != 0)) menuL.sw("horn", "Horn sounds at lock").value = c[CarMenu.HORN];
-        if (li >= 0) {
-            menuL.sw("flashUnlock", "Lights flash at unlock").value = li & CarMenu.FLASH_UNLOCK;
-            menuL.sw("lightsUnlock", "Exterior lights at unlock").value = li & CarMenu.LIGHTS_UNLOCK;
-        }
-        int seat = c[CarMenu.SEAT];
-        if (seat >= 0) {
-            menuR.group("Seat memory");
-            int r = seat & CarMenu.RECALLS;
-            menuR.seg("recall", "Recall", "Off", "At unlock", "At exit", "Key in").value = r == 0 ? 0 : r == CarMenu.RECALL_UNLOCK ? 1 : r == CarMenu.RECALL_EXIT ? 2
-                    : r == CarMenu.RECALL_KEY ? 3 : -1;
-            menuR.sw("autoExit", "Seat moves back to get out").value = seat & CarMenu.AUTO_EXIT;
-        }
-        if (c[CarMenu.TWILIGHT] >= 0 || c[CarMenu.MIRROR] >= 0) menuR.group("Lights and mirrors");
-        if (c[CarMenu.TWILIGHT] >= 0) {
-            int at = 0;
-            for (int i = 0; i < CarMenu.SECONDS.length; i++) if (CarMenu.SECONDS[i] <= c[CarMenu.TWILIGHT]) at = i;
-            menuR.step("twilight", "Headlights stay on", "Off", "0:15", "0:30", "1:00", "1:30", "2:00", "2:30", "3:00").value = at;
-        }
-        if (c[CarMenu.MIRROR] >= 0) menuR.sw("mirror", "Mirror tilts in reverse").value = c[CarMenu.MIRROR];
-        menuL.setAlpha(CarMenu.saving() ? 0.5f : 1f);
-        menuR.setAlpha(CarMenu.saving() ? 0.5f : 1f);
+        String says = CarMenu.status.isEmpty() && CarMenu.any() ? "Saved in the car itself.\n" + Same.PARKED : CarMenu.status;
+        menuRows.clear();
+        SettingsRows.locks(menuRows, CarMenu.has);
+        // nothing yet: what there is to say stands where the list will be
+        boolean none = menuRows.items.isEmpty();
+        if (none && !says.isEmpty()) menuRows.note("", says, "");
+        menuSub.setText(none ? "" : says);
+        menuRows.setAlpha(CarMenu.saving() ? 0.6f : 1f);
     }
 
     void buildBusLog() {
@@ -3199,22 +3038,20 @@ public class LauncherActivity extends Activity {
         buslog = page("Bus log");
         title(buslog, "Bus log");
         logSub = sub(buslog, "");
-        tabLogNew = tab(buslog, "Not recognized", 738f, 140f, new Runnable() {
+        logSub.setLayoutParams(Ui.at(40f, 72f, 940f, 32f));
+        logWhat = Seg.head(this, "Not recognized", "Everything");
+        logWhat.pick = new Seg.Pick() {
             @Override
-            public void run() {
-                logTab(false);
+            public void on(int i) {
+                logTab(i == 1);
             }
-        });
-        tabLogAll = tab(buslog, "Everything", 888f, 96f, new Runnable() {
-            @Override
-            public void run() {
-                logTab(true);
-            }
-        });
+        };
+        buslog.v.addView(logWhat, Ui.at(584f, 5f, 400f, 72f));
+        buslog.pieces.add(logWhat);
         logView = new Controls.LogView(this);
-        buslog.v.addView(logView, Ui.at(40f, 100f, 944f, 352f));
+        buslog.v.addView(logView, Ui.at(40f, 110f, 944f, 330f));
         buslog.pieces.add(logView);
-        pillIn(buslog.v, buslog.pieces, "Save to a file", 40f, 470f, 132f, 31f, new Runnable() {
+        foot(buslog, "Save to a file", 40f, 200f, new Runnable() {
             @Override
             public void run() {
                 String where = BusLog.lines.isEmpty() ? null : BusLog.save(LauncherActivity.this);
@@ -3222,14 +3059,14 @@ public class LauncherActivity extends Activity {
                 refreshLog();
             }
         });
-        pillIn(buslog.v, buslog.pieces, "Clear", 184f, 470f, 82f, 31f, new Runnable() {
+        foot(buslog, "Clear", 256f, 130f, new Runnable() {
             @Override
             public void run() {
                 logNote = "";
                 BusLog.clear();
             }
         });
-        pillRecord = pillIn(buslog.v, buslog.pieces, "", 278f, 470f, 170f, 31f, new Runnable() {
+        pillRecord = foot(buslog, "", 402f, 256f, new Runnable() {
             @Override
             public void run() {
                 logNote = BusLog.record(LauncherActivity.this, !BusLog.recording);
@@ -3241,10 +3078,16 @@ public class LauncherActivity extends Activity {
 
     Widgets.Pill pillRecord;
 
+    /** A button under a list, over the bottom bar. */
+    private Widgets.Pill foot(Page p, String text, float x, float w, Runnable action) {
+        Widgets.Pill v = pillIn(p.v, p.pieces, text, x, 452f, w, 54f, action);
+        v.big(22f);
+        return v;
+    }
+
     void logTab(boolean everything) {
         logView.everything = everything;
-        tabLogNew.set("Not recognized", !everything);
-        tabLogAll.set("Everything", everything);
+        logWhat.set(everything ? 1 : 0);
         logView.invalidate();
     }
 
@@ -3260,40 +3103,34 @@ public class LauncherActivity extends Activity {
     void buildWarnings() {
         warnings = page("Warnings");
         title(warnings, "Warnings");
-        warnSub = sub(warnings, "");
-
-        tab(warnings, "Troubleshooting", 828f, 156f, new Runnable() {
+        pillIn(warnings.v, warnings.pieces, "Troubleshooting", 768f, 5f, 216f, 72f, new Runnable() {
             @Override
             public void run() {
                 openCodes(warnings);
             }
-        });
-
-        phoneTab = tab(warnings, "Phone", 656f, 156f, new Runnable() {
+        }).big(24f);
+        // the tag for traction control has its place left of it
+        phoneTab = pillIn(warnings.v, warnings.pieces, "Phone", 624f, 5f, 128f, 72f, new Runnable() {
             @Override
             public void run() {
                 go(phonePage);
             }
         });
-        warnList = new Controls.WarnList(this);
-        warnList.why = new Runnable() {
-            @Override
-            public void run() {
-                trouble.open(warnings);
-            }
-        };
-        warnList.tap = new Controls.WarnList.Tap() {
+        phoneTab.big(24f);
+        warnList = new WarnPage(this, new WarnPage.Tap() {
             @Override
             public void on(Warn.Entry e, boolean button) {
-                if (e.alert != null) weather.open(e.alert);
+                // the brake computer has a fault: its codes say which part
+                if (Warn.brakes(e.text)) trouble.open(warnings);
+                else if (e.alert != null) weather.open(e.alert);
                 else if (!button || !Fluids.one(e.text)) explain(e.text);
                 // what the demo shows must not keep a real one quiet
                 else if (Car.demoNow()) Warn.set(e.text, false, "");
                 else Fluids.dismiss(e.text);
             }
-        };
-        warnings.v.addView(warnList, Ui.at(40f, 104f, 944f, 276f));
-        warnings.pieces.add(warnList);
+        });
+        warnings.v.addView(warnList.list, Ui.at(0f, Folds.TOP, 1024f, Folds.HIGH));
+        warnings.pieces.add(warnList.list);
         demoBox = new FrameLayout(this);
         warnings.v.addView(demoBox, Ui.full());
         warnings.pieces.add(demoBox);
@@ -3318,13 +3155,19 @@ public class LauncherActivity extends Activity {
                 toggleWarn("OIL PRESSURE LOW - STOP ENGINE", "6 psi");
             }
         });
-        demo(3, "Light banner", new Runnable() {
+        demo(3, "Headlights", new Runnable() {
             @Override
             public void run() {
-                Warn.set("TRACTION ENGAGED", true, "");
+                Warn.set(Warn.HEADLAMPS, !Warn.lamps, "");
             }
         });
-        pList = demo(4, "List only", new Runnable() {
+        pAmp = demo(14, "No sound", new Runnable() {
+            @Override
+            public void run() {
+                toggleWarn(Warn.AMP, "");
+            }
+        });
+        pList = demo(4, "Non-critical", new Runnable() {
             @Override
             public void run() {
                 toggleWarn("CHECK WASHER FLUID", "");
@@ -3403,6 +3246,19 @@ public class LauncherActivity extends Activity {
 
     /** buttons: a word and what it does (null = only close), and so on. False: something else is up right now. */
     boolean info(String title, String text, Object... buttons) {
+        return info(false, title, text, buttons);
+    }
+
+    /** A question before something is done, with large buttons: yes is the word and what it does, and "Cancel" is always there. */
+    void ask(String title, String text, String yes, Runnable what) {
+        info(true, title, text, yes, what, "Cancel", null);
+    }
+
+    private boolean info(boolean large, String title, String text, Object... buttons) {
+        return info(large, false, title, text, buttons);
+    }
+
+    private boolean info(boolean large, boolean warns, String title, String text, Object... buttons) {
         // over the first-start page too: its lines have something to say
         final FrameLayout under = nameCard;
         if (under != null && under != firstStart || booting) return false;
@@ -3413,9 +3269,14 @@ public class LauncherActivity extends Activity {
                 root.removeView(infoCard);
                 infoCard = null;
                 nameCard = under;
+                // the one about the amplifier was closed with the button "back": from here on another card may be up, which is none of its business
+                if (ampShown) {
+                    ampShown = false;
+                    ampAcked = Warn.on(Warn.AMP);
+                }
                 immersive();
             }
-        }, buttons);
+        }, large, warns, buttons);
         nameCard = infoCard;
         root.addView(infoCard, Ui.full());
         if (bannerBusy) banner.bringToFront();
@@ -3486,7 +3347,10 @@ public class LauncherActivity extends Activity {
     };
 
     Widgets.Pill demo(int n, String text, Runnable action) {
-        return pillIn(demoBox, demoPills, text, 40f + (n % 7) * 136.33f, n < 7 ? 414f : 462f, 126f, 40f, action);
+        Widgets.Pill p = pillIn(demoBox, demoPills, text, 40f + (n % 8) * 119f, n < 8 ? 414f : 462f, 111f, 40f, action);
+        // eight in a row: "Everything off" has to fit
+        p.big(15f);
+        return p;
     }
 
     static boolean isOn(String text) {
@@ -3519,37 +3383,60 @@ public class LauncherActivity extends Activity {
         pCaution.set("Caution", isOn(Warn.COOLANT));
         pRed.set("Red banner", isOn("BATTERY NOT CHARGING"));
         pStop.set("Stop engine", isOn("OIL PRESSURE LOW - STOP ENGINE"));
-        pList.set("List only", isOn("CHECK WASHER FLUID"));
+        pList.set("Non-critical", isOn("CHECK WASHER FLUID"));
+        pAmp.set("No sound", isOn(Warn.AMP));
         pTrunk.set("Trunk", (Car.open & Car.TRUNK) != 0);
         pDoor.set("Door", (Car.open & Car.DOOR_LF) != 0);
         pHot.set(Car.demoHot == 1 ? "Hot: trans" : Car.demoHot == 2 ? "Hot: amber" : Car.demoHot == 3 ? "Hot: red" : "Hot gauges", Car.demoHot != 0);
         pDriver.set("Driver " + (3 - Car.driver), false);
     }
 
+    /** one of the brakes is among the warnings it is for: then the codes are read whatever is in front */
+    private boolean brakesCame;
     private final Runnable readBrakes = new Runnable() {
         @Override
         public void run() {
+            if (!brakesCame && !codesShown()) return;
+            // two seconds after the warning: a test or a clear may have begun since, and that goes to its end first
+            if (jobOn() || Codes.taken()) {
+                h.postDelayed(this, 2000L);
+                return;
+            }
+            brakesCame = false;
             if (!Codes.reading) trouble.read();
         }
     };
 
+    /** Somebody looks at the codes: a new warning may have brought another one. Not in the middle of a test or of clearing them. */
+    private boolean codesShown() {
+        Deck.Screen s = deck(cur) == null ? null : deck(cur).front();
+        return s instanceof TroublePage.All || s instanceof TroublePart || s instanceof Tech2Start || s instanceof Tech2Codes;
+    }
+
     void warnCame(Warn.Entry e) {
-        if (!built || e.kind == Warn.LIST) return;
+        if (!built) return;
         // the codes tell most while the fault is there
-        if (Warn.brakes(e.text) && !Car.demoNow()) {
+        if ((Warn.brakes(e.text) || e.key == null && Warn.warning(e.kind) && codesShown()) && !Car.demoNow()) {
+            brakesCame |= Warn.brakes(e.text);
             h.removeCallbacks(readBrakes);
             h.postDelayed(readBrakes, 2000L);
         }
         if (booting) return;
         boolean front = resumed || mapUp;
+        // a plain line is not worth it to cover the map of another app
+        if (!front && e.kind == Warn.MINOR) return;
         if (!front) {
             if (over == null) over = new WarnOver(this);
             if (e.kind == Warn.STOP) stopOver(e);
             else if (over.stopOn == null) over.banner(e);
             return;
         }
-        if (e.text.equals(Warn.HEADLAMPS)) {
+        if (e.text.equals(Warn.AMP)) {
             e.shown = true;
+            checkAmp();
+            return;
+        }
+        if (e.text.equals(Warn.HEADLAMPS)) {
             checkLamp();
             return;
         }
@@ -3603,12 +3490,12 @@ public class LauncherActivity extends Activity {
     void warnChanged() {
         if (!built) return;
         status.setDot(Warn.worst());
-        warnList.invalidate();
-        int n = Warn.active.size();
-        warnSub.setText(n == 0 ? "No warnings right now. Check engine light on? Tap Troubleshooting." : n + " on now");
+        // put together only where it can be seen; go() does it when the page opens
+        if (cur == warnings) warnList.fill();
         refreshDemoPills();
         if (stopEntry != null && !Warn.active.contains(stopEntry)) hideStop();
         if (over != null && over.stopOn != null && !Warn.active.contains(over.stopOn)) over.endStop();
+        checkAmp();
         checkLamp();
     }
 
@@ -3644,8 +3531,9 @@ public class LauncherActivity extends Activity {
             // the moon may have been tapped while this one waited
             if (Front.lights(e.kind)) displayOn("a red warning");
             bannerOpens = Warn.brakes(e.text);
-            showBanner(e.kind == Warn.RED ? Widgets.Banner.RED : e.kind == Warn.LIGHT ? Widgets.Banner.LIGHT : Widgets.Banner.AMBER,
-                    e.text, bannerOpens ? "Tap to see why" : e.detail, bannerOpens ? 7000 : e.kind == Warn.LIGHT ? 4000 : 3000);
+            boolean plain = !Warn.warning(e.kind);
+            showBanner(e.kind == Warn.RED ? Widgets.Banner.RED : plain ? Widgets.Banner.LIGHT : Widgets.Banner.AMBER,
+                    e.kind == Warn.MINOR ? WhyWords.title(e.text) : e.text, bannerOpens ? "Tap to see why" : e.detail, bannerOpens ? 7000 : plain ? 4000 : 3000);
             return;
         }
         bannerBusy = false;
@@ -3707,7 +3595,7 @@ public class LauncherActivity extends Activity {
         int open = Car.open;
         openAcked &= open;
         boolean moving = Car.speedNow() >= 5f;
-        boolean front = Front.turn(Front.DOOR, cardFree(), openShown != 0, lampShown, driverUp());
+        boolean front = Front.turn(Front.DOOR, cardFree(), openShown != 0, ampShown, lampShown, driverUp());
         int want = !front ? 0 : (openShown & open) | (((open & Car.TRUNK) | (moving ? open & Car.DOORS : 0)) & ~openAcked);
         if (want == openShown) return;
         int came = want & ~openShown;
@@ -3737,6 +3625,7 @@ public class LauncherActivity extends Activity {
             openCard.setVisibility(View.VISIBLE);
             openCard.animate().alpha(1f).setStartDelay(0).setDuration(Ui.d(250)).withLayer();
             // that one waits now
+            if (ampShown) checkAmp();
             if (lampShown) checkLamp();
         }
     }
@@ -3746,7 +3635,8 @@ public class LauncherActivity extends Activity {
     }
 
     private boolean cardFree() {
-        return Front.card(resumed || mapUp, booting, stop.getVisibility() == View.VISIBLE, nameCard != null, jobOn());
+        // the one about the amplifier makes way for a door, see Front.turn()
+        return Front.card(resumed || mapUp, booting, stop.getVisibility() == View.VISIBLE, nameCard != null && !ampShown, jobOn());
     }
 
     void okOpen() {
@@ -3768,12 +3658,35 @@ public class LauncherActivity extends Activity {
         });
     }
 
+    /** The amplifier says "off" to everything and music plays: what helped once. It goes away by itself when the amplifier is on, or with the key. */
+    void checkAmp() {
+        if (!built) return;
+        boolean on = Warn.on(Warn.AMP);
+        if (!on) ampAcked = false;
+        boolean want = on && !ampAcked && Front.turn(Front.AMP, cardFree(), openShown != 0, ampShown, lampShown, driverUp());
+        if (want == ampShown) return;
+        if (!want) {
+            ampShown = false;
+            if (infoCard != null) infoCard.close();
+            mapSoon();
+            return;
+        }
+        closeMap();
+        ampShown = info(true, true, "No sound: the car's amplifier is stuck", Amp.steps(), "Got it", new Runnable() {
+            @Override
+            public void run() {
+                ampAcked = true;
+                ampShown = false;
+                mapSoon();
+            }
+        });
+    }
+
+    /** "Headlights suggested", large and with the car, as the factory has it. It goes with OK, with the lights, or with the key, and nothing of it stays in a list. */
     void checkLamp() {
         if (!built) return;
-        boolean on = Warn.on(Warn.HEADLAMPS);
-        if (!on) lampAcked = false;
-        boolean front = Front.turn(Front.LAMP, cardFree(), openShown != 0, lampShown, driverUp());
-        boolean want = on && !lampAcked && front;
+        if (!Warn.lamps) lampAcked = false;
+        boolean want = Warn.lamps && !lampAcked && Front.turn(Front.LAMP, cardFree(), openShown != 0, ampShown, lampShown, driverUp());
         if (want == lampShown) return;
         lampShown = want;
         lampCard.animate().cancel();
@@ -3806,7 +3719,7 @@ public class LauncherActivity extends Activity {
         fillVehicle();
         fillSystem();
         refreshDemoPills();
-        boolean front = cardFree(), turn = Front.turn(Front.DRIVER, front, openShown != 0, lampShown, false);
+        boolean front = cardFree(), turn = Front.turn(Front.DRIVER, front, openShown != 0, ampShown, lampShown, false);
         driverOwed = jobOn() || front && !turn;
         if (!front) {
             if (mapUp) {
@@ -3854,7 +3767,7 @@ public class LauncherActivity extends Activity {
 
     void refreshDemo() {
         refreshNotes();
-        pillDemo.set(Car.demo ? "Demo data: on" : "Demo data: off", Car.demo);
+        displayRows.set("demo", Car.demo);
         warnChanged();
         refreshLog();
         fillSystem();
@@ -3865,6 +3778,8 @@ public class LauncherActivity extends Activity {
         boolean box = CarLink.open();
         // made-up warnings must never mix with the car's own
         demoBox.setVisibility(Car.demoNow() ? View.VISIBLE : View.INVISIBLE);
+        int high = Ui.px(Car.demoNow() ? 296f : Folds.HIGH);
+        if (warnList.list.getLayoutParams().height != high) warnList.list.setLayoutParams(Ui.at(0f, Folds.TOP, 1024f, Car.demoNow() ? 296f : Folds.HIGH));
         String tag = box ? "" : (Car.demo ? "Demo data. " : "No data. ") + Same.NO_CAR;
         if (!tag.contentEquals(demoTagPerf.getText())) demoTagPerf.setText(tag);
         readings.setNote(box ? "" : Car.demo ? "Demo data" : "No data yet");
@@ -3872,7 +3787,7 @@ public class LauncherActivity extends Activity {
 
     void setLook(int step) {
         if (!Look.set(this, step)) return;
-        lookForm.set("bg", Look.step);
+        displayRows.set("bg", Look.step);
         invalidateAll(root);
     }
 
@@ -3899,6 +3814,8 @@ public class LauncherActivity extends Activity {
             if (!resumed && !(mapUp && started)) return;
             wakeLook("the clocks", 0);
             if (built) feed();
+            if (built && cur == warnings) warnList.look();
+            if (built && cur == carMenu) CarMenu.look();
             h.removeCallbacks(this);
             boolean lively = (cur == perf || cur == mine.page) && !booting;
             h.postDelayed(this, lively ? 100 : 1000);
@@ -3925,12 +3842,19 @@ public class LauncherActivity extends Activity {
         if (missed.look(!on ? null : cur == perf ? SaidOnce.PERFORMANCE : cur == vehicle ? SaidOnce.VEHICLE : null, mine.values(), SystemClock.elapsedRealtime())) mine.book();
     }
 
+    /** Ten times a second on the Performance page: its words are only put together again when one of their numbers is another one, and written when they are other words. */
+
+    private static void put(TextView v, String s) {
+        if (!s.contentEquals(v.getText())) v.setText(s);
+    }
+
     void feed() {
         Car.tick((SystemClock.uptimeMillis() - shownAt) / 1000f);
 
         checkOpen();
+        checkAmp();
         checkLamp();
-        if (driverOwed && Front.turn(Front.DRIVER, cardFree(), openShown != 0, lampShown, false)) driverShow();
+        if (driverOwed && Front.turn(Front.DRIVER, cardFree(), openShown != 0, ampShown, lampShown, false)) driverShow();
         // the car has not said its mode since something was missed, or says it again
         if ((tagFor != Traction.shown() || tagOff != tagless(cur)) && !mode.active() && !booting) showTag(true);
         if (cur == phonePage) phoneList.invalidate();
@@ -3939,6 +3863,11 @@ public class LauncherActivity extends Activity {
         if (second != clockAt) {
             clockAt = second;
             clockSays = new SimpleDateFormat("h:mm", Locale.US).format(new Date());
+            // what the car has said since the page was opened, or does not say any more
+            if (cur == settings && setTab == 1) {
+                fillOil();
+                Drl.look();
+            }
         }
 
         if (status.set(clockSays, Car.demoNow() || Float.isNaN(Car.outsideF) ? "--°" : deg(Car.outsideF))) np.invalidate();
@@ -3951,16 +3880,18 @@ public class LauncherActivity extends Activity {
 
             arcOil.mark(OilWatch.shown(Car.rpm));
             int hotBatt = Car.tone(Car.level(Car.BATTERY, Car.batteryV), 0);
-            perfIntake.setText(deg(intake));
-            perfBatt.setText(Float.isNaN(Car.batteryV) ? "--" : String.format(Locale.US, "%.1f V", Car.batteryV));
+            put(perfIntake, deg(intake));
+            put(perfBatt, Float.isNaN(Car.batteryV) ? "--" : String.format(Locale.US, "%.1f V", Car.batteryV));
             perfBatt.setTextColor(hotBatt != 0 ? hotBatt : 0xffffffff);
-            perfLat.setText(Float.isNaN(Car.lateralG) ? "--" : String.format(Locale.US, "%.2f g", Math.abs(Car.lateralG)));
-            int worst = Math.max(Car.level(Car.OIL, Car.oilPsi), Math.max(Car.level(Car.COOLANT, cool), Car.level(Car.BATTERY, Car.batteryV)));
+            put(perfLat, Float.isNaN(Car.lateralG) ? "--" : String.format(Locale.US, "%.2f g", Math.abs(Car.lateralG)));
+            // the transmission has no gauge here, but nobody may read that all is well while it is too hot
+            int worst = Math.max(Math.max(Car.level(Car.OIL, Car.oilPsi), Car.level(Car.TRANS, Car.transF)), Math.max(Car.level(Car.COOLANT, cool), Car.level(Car.BATTERY, Car.batteryV)));
             boolean known = !Float.isNaN(Car.oilPsi) && !Float.isNaN(cool) && !Float.isNaN(Car.batteryV);
-            String st = worst == 2 ? "CHECK GAUGES" : worst == 1 ? "WATCH GAUGES" : known ? "ALL SYSTEMS NORMAL" : "WAITING FOR THE ENGINE";
-            perfLine.setText(st + "   ·   OUTSIDE " + (Float.isNaN(Car.outsideF) ? "--" : deg(Car.outsideF)) + "   ·   OIL LIFE "
+            int on = Car.demoNow() ? 0 : Warn.count();
+            boolean alarm = worst == 2 || on > 0 && Warn.worstOfCar() <= Warn.RED;
+            put(perfLine, Limits.line(on, worst, Car.rpm, known) + "   ·   OUTSIDE " + (Float.isNaN(Car.outsideF) ? "--" : deg(Car.outsideF)) + "   ·   OIL LIFE "
                     + (Float.isNaN(life) ? "--" : Math.round(life) + "%"));
-            perfLine.setTextColor(worst == 2 ? Car.HOT_RED : worst == 1 ? Car.HOT_AMBER : 0xff8d96a0);
+            perfLine.setTextColor(alarm ? Car.HOT_RED : on > 0 || worst == 1 ? Car.HOT_AMBER : 0xff8d96a0);
         }
         if (cur == mine.page) mine.feed();
         else mine.keep();
@@ -4005,13 +3936,13 @@ public class LauncherActivity extends Activity {
         feedback.left(old);
         letGo("the page was left");
         if (controls != null && (p == vehicle || p == controls.page)) carTo(p);
-        if (tagOff != tagless(p) || p == mine.page || old == mine.page) showTag(!tagless(p));
+        if (tagOff != tagless(p) || p == mine.page || old == mine.page || old == null || old.tag != p.tag) showTag(!tagless(p));
         if (old == apps && hideEdit) setHideEdit(false);
         // one may have been installed or taken off since the last look
         if (p == apps) loadApps();
         if (p == settings) settingsTab(setTab, false);
         if (p == sound) fillSound();
-        if (p == warnings) warnList.rows.home();
+        if (p == warnings) warnList.home();
         if (p == buslog) {
             logNote = "";
             refreshLog();
@@ -4064,7 +3995,6 @@ public class LauncherActivity extends Activity {
         else if (p == show.page) show.shown();
         else if (p == tractionPage.page) tractionPage.shown();
         else if (p == controls.page) controls.look();
-        else if (p == trouble.page) trouble.shown();
         else if (deck(p) != null) deck(p).look();
         else if (service.has(p)) service.shown(p);
         else if (weather.has(p)) weather.shown(p);
@@ -4108,8 +4038,15 @@ public class LauncherActivity extends Activity {
         return false;
     }
 
+    /** One of the radio's own apps that make sound. */
+    static boolean unitPlays(String pkg) {
+        return java.util.Arrays.asList(UNIT_REMEMBERS).contains(pkg) || pkg.equals("com.acloud.stub.video") || pkg.equals("com.autochips.bluetooth");
+    }
+
     void start(Intent i) {
-        MusicGuard.touched(i.getComponent() != null ? i.getComponent().getPackageName() : i.getPackage());
+        String pkg = i.getComponent() != null ? i.getComponent().getPackageName() : i.getPackage();
+        MusicGuard.touched(pkg);
+        MusicGuard.opens(pkg);
         try {
             if (unitRemembers(i.getComponent())) i = new Intent(Intent.ACTION_MAIN).setComponent(i.getComponent());
             else i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -4148,6 +4085,8 @@ public class LauncherActivity extends Activity {
                 PhoneLink.woke();
                 Sender.newKey();
                 PhoneNotes.muteKeyOff = false;
+                PhoneNotes.woke();
+                if (notify != null) notify.woke();
             }
             Clock.check(this, "wake");
             CarLink.power(this, true, "wake");
@@ -4314,7 +4253,7 @@ public class LauncherActivity extends Activity {
                 if (note.length() > 0) {
                     String line = "Last start-up: " + note + ".";
                     Prefs.of(LauncherActivity.this).edit().putString("lastBoot", line).apply();
-                    if (verText != null) verText.setText("CTS-V launcher " + versionName() + ". " + line);
+                    if (displayRows != null) about(line);
                 }
                 tick.run();
             }
@@ -4443,7 +4382,7 @@ public class LauncherActivity extends Activity {
         modeTag.animate().cancel();
         tagOff = tagless(cur);
         // it comes at its new place, it does not jump there
-        if (modeTag.place(cur == mine.page)) modeTag.setAlpha(0f);
+        if (modeTag.place(cur == mine.page, cur == null ? -1f : cur.tag)) modeTag.setAlpha(0f);
         mine.tag(st != Car.TC_ON);
         if (tagOff) {
             modeTag.setAlpha(0f);

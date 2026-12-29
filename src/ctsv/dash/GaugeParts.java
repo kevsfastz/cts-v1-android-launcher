@@ -67,7 +67,9 @@ final class GaugeParts {
     static Seg seg(ViewGroup to, float right, float middle, float w, Seg.Pick pick, String... choices) {
         Seg s = new Seg(to.getContext(), 1.44f, choices);
         s.pick = pick;
-        to.addView(s, Ui.at(right - w, middle - 30f, w, 60f));
+        // each choice is as wide as a finger: five of them need more room than their words
+        w = Math.max(w, s.wide());
+        to.addView(s, Ui.at(right - w, middle - Spots.FINGER / 2f, w, Spots.FINGER));
         return s;
     }
 
@@ -142,8 +144,10 @@ final class GaugeParts {
     }
 
     /** A round button with a minus or a plus. As long as a finger is on it, it goes on, five times a second. */
-    static final class Step extends View {
+    static final class Step extends View implements Spots.Has {
         private final int n;
+        /** so much around the circle takes the finger too */
+        private final float around;
         private final Steps to;
         private boolean down;
         private final Runnable again = new Runnable() {
@@ -155,8 +159,9 @@ final class GaugeParts {
             }
         };
 
-        Step(Context c, int n, Steps to) {
+        Step(Context c, int n, float around, Steps to) {
             super(c);
+            this.around = around;
             this.n = n;
             this.to = to;
         }
@@ -186,7 +191,8 @@ final class GaugeParts {
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
-            float d = getWidth() / Ui.s, m = d / 2f, a = d * 0.17f;
+            c.translate(around, around);
+            float d = getWidth() / Ui.s - 2f * around, m = d / 2f, a = d * 0.17f;
             Gauge.Pens p = Gauge.pens();
             p.fill.setColor(down ? 0x24ffffff : 0x0dffffff);
             c.drawCircle(m, m, m - 0.5f, p.fill);
@@ -197,6 +203,12 @@ final class GaugeParts {
             p.round.setColor(Ui.TEXT);
             c.drawLine(m - a, m, m + a, m, p.round);
             if (n > 0) c.drawLine(m, m - a, m, m + a, p.round);
+        }
+
+        @Override
+        public void spots(Spots to) {
+            float all = getWidth() / Ui.s;
+            if (isEnabled()) to.add(n > 0 ? "plus" : "minus", around, around, all - 2f * around, all - 2f * around, 0f, 0f, all, all);
         }
     }
 
@@ -228,14 +240,19 @@ final class GaugeParts {
         /** d: how large the buttons are; under: the unit stands so far under the number, 0 = behind it */
         Stepper(Context c, float w, float d, float size, int wght, float under, Steps to) {
             super(c);
-            float h = high(d, size, under);
-            addView(words = new Words(c, size, wght, under), part(d, 0f, w - 2f * d, h));
-            addView(less = new Step(c, -1, to), part(0f, (h - d) / 2f, d, d));
-            addView(more = new Step(c, 1, to), part(w - d, (h - d) / 2f, d, d));
+            float h = high(d, size, under), e = around(d), all = d + 2f * e;
+            addView(words = new Words(c, size, wght, under), part(d + e, 0f, w - 2f * d, h));
+            addView(less = new Step(c, -1, e, to), part(0f, (h - all) / 2f, all, all));
+            addView(more = new Step(c, 1, e, to), part(w - d, (h - all) / 2f, all, all));
+        }
+
+        /** what such a button lacks on each side for a finger */
+        private static float around(float d) {
+            return Math.max(0f, (Spots.FINGER - d) / 2f);
         }
 
         private static float high(float d, float size, float under) {
-            return Math.max(d, under > 0f ? 2f * (0.34f * size + under + 8f) : size * 1.4f);
+            return Math.max(Math.max(d, Spots.FINGER), under > 0f ? 2f * (0.34f * size + under + 8f) : size * 1.4f);
         }
 
         private static LayoutParams part(float x, float y, float w, float h) {
@@ -248,7 +265,7 @@ final class GaugeParts {
         static Stepper in(ViewGroup to, float x, float middle, float w, float d, float size, int wght, float under, Steps steps) {
             Stepper s = new Stepper(to.getContext(), w, d, size, wght, under, steps);
             float h = high(d, size, under);
-            to.addView(s, Ui.at(x, middle - h / 2f, w, h));
+            to.addView(s, Ui.at(x - around(d), middle - h / 2f, w + 2f * around(d), h));
             return s;
         }
 
@@ -268,7 +285,9 @@ final class GaugeParts {
     // ---------- "Tap again" ----------
 
     /** A button that takes a second tap: the bar under it shows how long that counts. */
-    static final class Sure extends View {
+    static final class Sure extends View implements Spots.Has {
+        /** where the button begins in it: what is over and under it takes the finger too */
+        private float up;
         private final String word;
         private final Runnable first, then;
         private final float size, bar;
@@ -295,8 +314,16 @@ final class GaugeParts {
 
         static Sure in(ViewGroup to, String word, float x, float y, float w, float h, Runnable changed, Runnable then) {
             Sure s = new Sure(to.getContext(), word, 20f, h, changed, then);
-            to.addView(s, Ui.at(x, y, w, h + 12f));
+            // the bar that runs out stands under it
+            float all = Math.max(Spots.FINGER, h + 12f), top = Math.min(y, Spots.BAR - all);
+            s.up = y - top;
+            to.addView(s, Ui.at(x, top, w, all));
             return s;
+        }
+
+        @Override
+        public void spots(Spots to) {
+            if (isEnabled()) to.add(word, 0f, up, getWidth() / Ui.s, bar, 0f, 0f, getWidth() / Ui.s, getHeight() / Ui.s);
         }
 
         boolean asks() {
@@ -344,6 +371,7 @@ final class GaugeParts {
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
+            c.translate(0f, up);
             boolean on = asks();
             float w = getWidth() / Ui.s, h = bar;
             Gauge.Pens p = Gauge.pens();

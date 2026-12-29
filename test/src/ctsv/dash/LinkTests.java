@@ -328,10 +328,11 @@ final class LinkTests {
         Got g = new Got();
         Asks.Sub s = Asks.watch(new String[]{"10 22153E", "10 22000C", "42 2A0110"}, 500, g);
         r.device.answers.put("6C 42 F1 2A 01 10", "6C F1 42 7F 2A 01 10 12");
+        int before = count(r.device.onBus, "6C 42 F1 2A 01 10");
         r.run(20000, true);
         check("the engine does not have one, the rear computer does not have another: said once each: " + g.no, g.no.size() == 2 && g.no.contains("10 22153E: The car does not have this.")
                 && g.no.contains("42 2A0110: The car does not have this."));
-        check("and they are not asked for ever: " + count(ecu(r).told, "22153E"), count(ecu(r).told, "22153E") == 1 && count(r.device.onBus, "6C 42 F1 2A 01 10") == 1);
+        check("and they are not asked for ever: " + count(ecu(r).told, "22153E"), count(ecu(r).told, "22153E") == 1 && count(r.device.onBus, "6C 42 F1 2A 01 10") == before + 1);
         check("the other one goes on", g.n("10 22000C") > 30);
         // a page that opens later hears it too
         Got late = new Got();
@@ -343,7 +344,7 @@ final class LinkTests {
         g.clear();
         Asks.Sub u = Asks.watch(new String[]{"99 2A0110"}, 200, g);
         r.run(10000, true);
-        same("no answer is said once", Arrays.asList("99 2A0110: " + Asks.NO_ANSWER), g.no);
+        same("no answer is said once", Arrays.asList("99 2A0110: " + Same.NO_ANSWER_ON), g.no);
         check("and it is asked more and more seldom: " + count(r.device.onBus, "6C 99 F1 2A 01 10"), count(r.device.onBus, "6C 99 F1 2A 01 10") <= 7);
         r.device.answers.put("6C 99 F1 2A 01 10", "6C F1 99 6A 10 01 02 03 04 05 06");
         r.run(6000, true);
@@ -476,6 +477,22 @@ final class LinkTests {
         looks = r.device.onBus.size() - looks;
         System.out.printf("the same, standing: rpm %.1f a second, %.1f looks at the doors and the trunk%n", fast.n("10 22000C") / 20.0, looks / 20.0);
         check("standing: rpm " + fast.n("10 22000C") + ", looks " + looks, fast.n("10 22000C") >= 140 && looks >= 24 && looks <= 32);
+        // each of them makes the cable deaf for a moment: it listens before the next one, and somebody who looks at a door does not wait for that
+        final ArrayList<Long> at = new ArrayList<Long>();
+        r.device.module = q -> {
+            if (q.matches("6C (A[0-3] F1 2A 01 11|42 F1 2A 01 10)")) at.add(SystemClock.now);
+        };
+        r.run(20000, true);
+        long least = Long.MAX_VALUE;
+        for (int i = 1; i < at.size(); i++) least = Math.min(least, at.get(i) - at.get(i - 1));
+        check("it listens between two looks: " + least + " ms, " + at.size() + " looks", at.size() >= 24 && least >= Asks.APART_MS - 5);
+        Got door = new Got();
+        Asks.Sub d = Asks.watch(new String[]{"A0 2A0111"}, 250, door);
+        at.clear();
+        r.run(10000, true);
+        check("a page about a door: " + door.n("A0 2A0111") + " of its answers, " + at.size() + " looks", door.n("A0 2A0111") >= 25 && at.size() - door.n("A0 2A0111") >= 8);
+        d.stop();
+        r.device.module = null;
         f.stop();
         l.stop();
         r.talkEvery = 100;

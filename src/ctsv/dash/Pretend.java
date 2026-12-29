@@ -75,6 +75,14 @@ final class Pretend {
         for (String w : new String[]{"mil", "rpm", "speed", "tcs", "starter", "pump", "ac", "purge", "vent", "rev", "skip", "fan_1", "fan_23", "main", "alt"}) say.put("10.wire_" + w, "=OK");
     }
 
+    /** What the demo car is not set to its first choice in: a CTS-V for the United States has its steering wheel on the left, a manual, and nothing more for its alarm. */
+    private static final java.util.List<String> SECOND = java.util.Arrays.asList("40.set.rhd", "40.set.siren", "40.set.tilt", "40.set.motion", "42.set.tap", "42.set.siren", "42.set.tilt", "42.set.motion",
+            "80.set.export", "80.set.long_wave", "80.set.traffic");
+
+    static Book.Choice set(Book.Option o) {
+        return o.choices.get(SECOND.contains(o.id) ? 1 : 0);
+    }
+
     /** by turns: all fine, one low, one silent and one with an empty battery, none at all */
     static int tires = -1;
     private static final double[][] PSI = {{32, 33, 31, 32}, {32, 33, 21, 32}, {32, Double.NaN, 31, 32}, {Double.NaN, Double.NaN, Double.NaN, Double.NaN}};

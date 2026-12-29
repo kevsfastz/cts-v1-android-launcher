@@ -18,7 +18,8 @@ abstract class Job {
     private static final long LOOK_MS = 50L;
     static final String GO = "Continue", STOP = "Stop";
     private static final Handler h = new Handler(Looper.getMainLooper());
-    private static Job now;
+    /** the reader asks whether one is going on */
+    private static volatile Job now;
     static Runnable onChange;
 
     /** what has to outlive the launcher: what a setting was before we changed it */
@@ -430,7 +431,7 @@ abstract class Job {
                 Sender.forget(w.frame);
                 j.wait = null;
                 if (--w.tries > 0 && Sender.sendNot() == null) j.say(w.frame, w.number, w.tries, w.out, w.answer);
-                else w.answer.no(Same.NO_ANSWER);
+                else w.answer.no(Same.noAnswer());
             } else if (w == null) j.tick(time);
             if (busy() && j.ordered != null && time >= j.orderUntil) {
                 Sender.withdraw(j.ordered);

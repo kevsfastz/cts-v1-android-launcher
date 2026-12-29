@@ -29,7 +29,7 @@ final class LastRun {
     private static final StillThere still = new StillThere();
     private static File dir;
     private static Handler main;
-    private static volatile boolean loop, dirty, ready;
+    private static volatile boolean loop, dirty, ready, byKey;
     private static boolean on;
 
     /** As early as anything of ours runs. Whatever goes wrong here, the launcher starts. */
@@ -45,6 +45,7 @@ final class LastRun {
         String was = Falls.get(new File(dir, NOTE));
         Runs.End e = runs.begin(was.isEmpty() ? null : was, left == null ? -1 : left.ran, new Runs.Now(wall(), SystemClock.elapsedRealtime(), boot(c), version(c), android.os.Process.myPid()));
         loop = runs.loop();
+        byKey = e != null && e.kind == Runs.KEY;
         dirty = e != null;
         // at once: a crash in the first second belongs to this run and to this version
         try {
@@ -175,7 +176,8 @@ final class LastRun {
         return Today.known() ? Today.now() : 0;
     }
 
-    private static String boot(Context c) {
+    /** The number of this start of the radio, "-1" when it does not say. */
+    static String boot(Context c) {
         return String.valueOf(Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, -1));
     }
 
@@ -194,6 +196,11 @@ final class LastRun {
     /** It has crashed right after the start again and again. */
     static boolean loop() {
         return loop;
+    }
+
+    /** The key was off, or the radio itself was, when the last run ended. */
+    static boolean byKey() {
+        return byKey;
     }
 
     /** He wants to try again. */

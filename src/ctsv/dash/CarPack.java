@@ -105,6 +105,8 @@ final class CarPack {
                 FileOutputStream o = new FileOutputStream(f);
                 try {
                     for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+                    // the folder gets its name in the end, and a radio without power must not find empty pictures under it
+                    o.getFD().sync();
                 } finally {
                     o.close();
                 }

@@ -85,10 +85,11 @@ final class Gauges {
         private float mark = Float.NaN, markTo = Float.NaN;
         private final String markSays;
         private final long[] stepAt = new long[1], markAt = new long[1];
+        private final Glide next = new Glide(this);
         private final Paint track, fill, fine = Ui.stroke(1f, 0xff3a4048), major = Ui.stroke(2f, 0xff9aa3ad),
                 amb = Ui.stroke(3f, Car.HOT_AMBER), red = Ui.stroke(3f, Car.HOT_RED),
                 tip = new Paint(Paint.ANTI_ALIAS_FLAG), halo = new Paint(Paint.ANTI_ALIAS_FLAG),
-                tk = Ui.paint(15f, 400, 100, 0xff6d757f, Paint.Align.CENTER), big, un = Ui.paint(18f, 400, 100, 0xff8d96a0, Paint.Align.CENTER), lab;
+                tk = Ui.paint(15f, 400, 100, 0xff8d96a0, Paint.Align.CENTER), big, un = Ui.paint(18f, 400, 100, 0xff8d96a0, Paint.Align.CENTER), lab;
         private final Paint under = Ui.stroke(7f, 0xff000000), line = Ui.stroke(2.5f, MARK), solid = new Paint(Paint.ANTI_ALIAS_FLAG), rim = Ui.stroke(3f, 0xff000000),
                 says = Ui.paint(18f, 400, 100, 0xff9aa3ad, Paint.Align.LEFT);
         private static final int MARK = 0xffc9d0d8;
@@ -258,10 +259,11 @@ final class Gauges {
 
         @Override
         protected void onDraw(Canvas c) {
-            float dt = since(stepAt);
+            float dt = since(stepAt), way = 1.5f * (float) Math.PI * R * Ui.s / (hi - lo);
+            long rest = -1L;
             if (!Float.isNaN(to) && !Float.isNaN(value)) {
                 value += (to - value) * ease(dt, 0.4f);
-                if (Math.abs(to - value) > (hi - lo) * 0.001f) postInvalidateOnAnimation();
+                if (Math.abs(to - value) > (hi - lo) * 0.001f) rest = Glide.rest(Math.abs(to - value) * way, 0.4f);
                 else {
                     value = to;
                     stepAt[0] = 0L;
@@ -270,12 +272,15 @@ final class Gauges {
             dt = since(markAt);
             if (!Float.isNaN(mark)) {
                 mark += (markTo - mark) * ease(dt, 0.25f);
-                if (Math.abs(markTo - mark) > (hi - lo) * 0.001f) postInvalidateOnAnimation();
-                else {
+                if (Math.abs(markTo - mark) > (hi - lo) * 0.001f) {
+                    long r = Glide.rest(Math.abs(markTo - mark) * way, 0.25f);
+                    rest = rest < 0L ? r : Math.min(rest, r);
+                } else {
                     mark = markTo;
                     markAt[0] = 0L;
                 }
             }
+            if (rest >= 0L) next.in(rest);
             c.scale(Ui.s, Ui.s);
             c.drawLines(shortTicks, fine);
             c.drawLines(longTicks, major);

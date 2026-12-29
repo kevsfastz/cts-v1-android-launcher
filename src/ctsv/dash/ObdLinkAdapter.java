@@ -230,6 +230,7 @@ final class ObdLinkAdapter extends BusAdapter {
             boolean out = line.contains("NO DATA") || line.contains("DATA ERROR") || line.contains("RX ERROR");
             if (!out && trouble == null) trouble = line;
         } else if (state == LISTENING) {
+            damaged++;
             // a frame cut short, or the tool's buffer ran over; not the line itself, it may hold a piece of the position
             sink.said("a damaged line, " + line.length() + " characters");
         }
@@ -482,6 +483,15 @@ final class ObdLinkAdapter extends BusAdapter {
     private int broken() {
         lost = "the scan tool did not take a whole line";
         return BROKEN;
+    }
+
+    /** The voltage at the port and the network it is on, as the tool sees them: nothing of this goes to the car. */
+    @Override
+    String about() {
+        String heard = came + " characters came in, " + damaged + " damaged lines";
+        port.write("ATI\r");
+        settle();
+        return " (" + heard + ", " + command("ATRV").trim() + ", " + command("STPRS").trim() + ")";
     }
 
     @Override

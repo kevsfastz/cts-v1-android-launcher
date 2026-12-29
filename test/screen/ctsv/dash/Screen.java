@@ -94,6 +94,10 @@ final class Screen {
         run(1200);
     }
 
+    void tap(double x, double y) {
+        tap((float) x, (float) y);
+    }
+
     void tap(float x, float y) {
         x = Ui.ox + x * Ui.s;
         y = Ui.oy + y * Ui.s;
@@ -123,6 +127,8 @@ final class Screen {
     }
 
     void shot(String name) {
+        // only for somebody who wants to look at them
+        if (System.getProperty("shots") == null) return;
         try {
             File f = new File(System.getProperty("shots"), name + ".png");
             f.getParentFile().mkdirs();

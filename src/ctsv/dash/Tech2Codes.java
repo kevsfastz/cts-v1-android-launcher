@@ -1,168 +1,127 @@
 package ctsv.dash;
 
 import android.graphics.Canvas;
-import android.os.SystemClock;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
-/** The trouble codes of one computer, each with what is wrong in plain words, and "Clear codes" with a second tap. */
+/** The trouble codes of one computer: what happens now large, and what is from before and what is non-critical closed under it. */
 final class Tech2Codes extends Deck.Screen {
-    private static final float STEP = 136f, H = 128f, TOP = 96f;
+    private static final int BEFORE = -1, QUIET = -2;
     private final String computer;
-    private List<Tech2.Trouble> codes = new ArrayList<Tech2.Trouble>();
-    private Blocks blocks;
-    private Widgets.Pill clear;
-    private long sureUntil;
-    /** sent, and not answered yet; answered, and what is left has not been read yet */
-    private boolean clearing, waits;
+    private final ClearOne clear;
+    private Folds list;
+    private boolean before, quiet;
+    /** why they can't be read now, or "" */
+    private String not = "";
+    private String shown = "";
     private float at;
-    private String said = "";
+    private final List<CodeSort.Line> lines = new ArrayList<CodeSort.Line>();
 
     Tech2Codes(String computer) {
         this.computer = computer;
+        title = Tech2Computer.word(computer) + " codes";
+        tight = true;
+        clear = new ClearOne(this, computer);
     }
 
     @Override
     void build() {
-        title = Tech2Computer.word(computer) + " codes";
-        noteRight = 812f;
-        blocks = new Blocks();
-        v.addView(blocks, Ui.at(0f, TOP, 1024f, 416f));
-        final Blocks now = blocks;
+        clear.build();
+        list = new Folds(a);
+        list.tap = new Folds.Tap() {
+            @Override
+            public void on(int id) {
+                open(id);
+            }
+        };
+        shown = "";
+        v.addView(list, Ui.at(0f, Folds.TOP, 1024f, Folds.HIGH));
+        final Folds now = list;
         now.post(new Runnable() {
             @Override
             public void run() {
                 now.to(at);
             }
         });
-        clear = pill("Clear codes", 828f, 21f, 156f, 46f, 18f, new Runnable() {
-            @Override
-            public void run() {
-                tap();
-            }
-        });
-        clear.weight(300);
     }
 
-    /** the ones he was asked about: others are another question */
-    private String sureOf = "";
-
-    private boolean sure() {
-        return SystemClock.elapsedRealtime() < sureUntil && sureOf.equals(World.now() + blocks());
-    }
-
-    /** Not while they are being read or cleared: nobody knows then what it would be about. */
-    private boolean may() {
-        return !clearing && !waits && (Car.demoNow() || !Codes.reading);
-    }
-
-    /** Twice within four seconds, and only while the car stands. */
-    private void tap() {
-        if (!may()) return;
-        said = "";
-        if (!sure()) {
-            sureUntil = SystemClock.elapsedRealtime() + Traction.SURE_MS;
-            sureOf = World.now() + blocks();
-        } else {
-            sureUntil = 0;
-            if (Car.demoNow()) said = "Demo data is on: nothing goes to the car.";
-            else if (Car.moving()) said = Same.PARKED;
-            else if (!Codes.clear(computer)) said = Sender.why();
-            else clearing = true;
+    private void open(int id) {
+        if (id == BEFORE) before = !before;
+        else if (id == QUIET) quiet = !quiet;
+        else {
+            deck.push(new TroublePart(lines.get(id)));
+            return;
         }
         deck.look();
+        if (id == BEFORE ? before : quiet) list.reach(id);
+    }
+
+    @Override
+    boolean works() {
+        return Codes.reading && !Car.demoNow();
     }
 
     @Override
     long look() {
-        String how = Codes.cleared.get(computer);
-        if (clearing && !"Clearing".equals(how)) {
-            clearing = false;
-            waits = "Cleared".equals(how);
-            said = waits ? "Cleared. Reading them again..." : "Refused".equals(how) ? "The car refused to clear them." : Same.NO_ANSWER;
-        }
-        Tech2.readCodes(false);
-        if (waits && Tech2.known() && Codes.readAt > Codes.clearedAt) {
-            waits = false;
-            said = Tech2.codes(computer) == null ? "Cleared. It has not said what is left." : "Cleared. This is what is left.";
-        }
-        List<Tech2.Trouble> l = Tech2.codes(computer);
+        not = Tech2.readCodes(false);
+        Map<String, List<Tech2.Trouble>> found = CodeSort.read();
+        List<Tech2.Trouble> l = found.get(computer);
+        Book b = Tech2.book();
+        Book.Computer gm = b == null ? null : b.computer(computer);
         // while it reads again the ones of before stay there
-        if (l != null || !Codes.reading) codes = l == null ? new ArrayList<Tech2.Trouble>() : l;
-        blocks.settle();
-        sub = Codes.reading && !Car.demoNow() ? "Reading..." : Tech2.stored(computer);
-        boolean sure = sure();
-        clear.weight(sure ? 500 : 300);
-        word(clear, clearing ? "Clearing..." : sure ? "Tap again" : "Clear codes", sure);
-        shown(clear, !codes.isEmpty() || clearing);
-        able(clear, may());
-        note = sure ? codes.size() == 1 ? "Tap again to clear this code." : "Tap again to clear all " + codes.size() + " codes." : said;
-        blocks.show(blocks());
-        return sure ? 40L : 250L;
+        String is = System.identityHashCode(found) + " " + World.now() + before + quiet + (l == null ? Tech2.state(computer).kind + not : (TroublePage.past() ? -1 : -2) + Tech2.readAt() + Tech2.half(computer)) + (gm == null);
+        if (!is.equals(shown)) {
+            shown = is;
+            list.set(rows(l, TroubleWords.radioOut(found), gm == null || gm.gm.equalsIgnoreCase(gm.name) ? "" : "GM calls it the " + gm.gm + "."));
+        }
+        return clear.look(l);
     }
 
-    private String blocks() {
-        StringBuilder b = new StringBuilder();
-        for (Tech2.Trouble t : codes) b.append(t.code).append(t.now);
-        return b.toString();
+    private List<Folds.Row> rows(List<Tech2.Trouble> codes, boolean radio, String gm) {
+        List<Folds.Row> l = new ArrayList<Folds.Row>();
+        lines.clear();
+        if (codes == null) {
+            Tech2.State s = Tech2.state(computer);
+            boolean out = s.kind == Tech2.SILENT && s.line.equals(Tech2.OUT);
+            l.add(Folds.said(Folds.NO, s.line, s.kind != Tech2.SILENT ? not.equals(Sender.NOT_READY) ? "They are read as soon as the car can be asked." : not : out ? "This radio is in its place." : "This computer does not answer. Some only do with the engine running."));
+            if (!gm.isEmpty()) l.add(Folds.plain(Folds.NO, gm, "", Folds.NOTHING, "", ""));
+            return l;
+        }
+        Map<String, List<Tech2.Trouble>> own = new java.util.LinkedHashMap<String, List<Tech2.Trouble>>();
+        own.put(computer, codes);
+        CodeSort.Groups g = CodeSort.groups(own, false, CodeSort.read().keySet());
+        boolean past = TroublePage.past();
+        if (!g.now.isEmpty()) TroublePage.nowRows(l, g.now, past, false, lines, true);
+        else if (Tech2.half(computer)) l.add(Folds.said(Folds.NO, "Not all read", Tech2.HALF));
+        else if (codes.isEmpty()) l.add(Folds.said(Folds.GOOD, past ? "No codes then" : "No codes", "Nothing is stored in this computer."));
+        if (!g.now.isEmpty()) l.add(Folds.gap(16f));
+        String of = "in " + TroubleWords.low(Tech2.called(computer)).replaceAll("\\.$", "");
+        TroublePage.group(l, g.before, Folds.BEFORE, TroubleWords.BEFORE, before, BEFORE, lines, radio);
+        TroublePage.group(l, g.quiet, Folds.QUIET, TroubleWords.QUIET, quiet, QUIET, lines, radio);
+        l.add(Folds.foot((codes.isEmpty() ? Character.toUpperCase(of.charAt(0)) + of.substring(1) : Tech2.count(codes.size()) + " " + of) + (Tech2.readAt().isEmpty() ? "" : ", read " + Tech2.readAt()), gm));
+        return l;
     }
 
     @Override
     String now() {
-        return sure() ? String.valueOf(SystemClock.elapsedRealtime() / 40) : "";
+        return clear.now();
     }
 
     @Override
     void left(String why) {
-        sureUntil = 0;
+        clear.left();
     }
 
     @Override
     void gone() {
-        at = blocks.getScrollY() / Ui.s;
+        at = list.getScrollY() / Ui.s;
     }
 
     @Override
     void draw(Canvas c) {
-        if (sure()) Ink.box(c, 850f, 71f, 112f * (sureUntil - SystemClock.elapsedRealtime()) / Traction.SURE_MS, 4f, Theme.cur.acc);
-    }
-
-    private final class Blocks extends Sheet.Roll {
-        Blocks() {
-            super(Tech2Codes.this.a);
-            barX = 1000f;
-        }
-
-        @Override
-        float high() {
-            // three fit exactly
-            return codes.size() * STEP + (codes.size() > 3 ? 16f : 0f);
-        }
-
-        @Override
-        void draw(Canvas c, float top, float bottom) {
-            for (int i = Math.max(0, (int) ((top - 8f) / STEP)); i < codes.size() && 8f + i * STEP < bottom; i++) {
-                Tech2.Trouble t = codes.get(i);
-                float y = 8f + i * STEP;
-                CodeBook.Entry e = CodeBook.of(t.code, computer);
-                Ink.tile(c, 40f, y, 944f, H, spot(40f, y, 944f, H, i) ? Ink.DOWN : Ink.PLAIN);
-                if (t.now) Ink.box(c, 40f, y, 6f, H, Car.HOT_AMBER);
-                Ink.left(c, t.code, 66f, y + 58f, 40f, 250, 118, Ui.WHITE);
-                Ink.state(c, 75f, y + 91f, t.now, 7f);
-                Ink.left(c, t.now ? "Now" : "From before", 92f, y + 98f, 20f, 300, 100, t.now ? Ui.WHITE : Ink.VALUE);
-                Ink.fit(c, CodeBook.title(t.code, computer), 290f, y + 46f, 26f, 19f, 400, 106, Ui.WHITE, 674f);
-                String means = CodeBook.means(e);
-                if (means.isEmpty()) means = e == null ? "I don't have a description for this one. A shop can look up the number." : e.name + ".";
-                String[] l = Ink.lines(means, 20f, 300, 100, 674f, 2);
-                for (int k = 0; k < l.length; k++) Ink.left(c, l[k], 290f, y + 78f + k * 27f, 20f, 300, 100, Ink.LINE);
-            }
-        }
-
-        @Override
-        void tapped(int i) {
-            if (i < codes.size()) deck.push(new One(codes.get(i).code, computer));
-        }
+        clear.draw(c);
     }
 
     /** One code with everything the launcher knows about it. computer "" = it was only looked up; when one has it after all, that one. */
@@ -227,7 +186,7 @@ final class Tech2Codes extends Deck.Screen {
                 y += 54f;
             }
             if (here) Ink.state(c, 49f, y - 7f, there, 7f);
-            Ink.left(c, here ? there ? "Now" : "From before" : nowhere(), here ? 66f : 40f, y, 21f, 300, 106, there ? Ui.WHITE : Ink.VALUE);
+            Ink.left(c, here ? there ? "Now" : TroubleWords.BEFORE : nowhere(), here ? 66f : 40f, y, 21f, 300, 106, there ? Ui.WHITE : Ink.VALUE);
             y += 44f;
             for (String s : Ink.lines(CodeBook.means(e), 24f, 300, 106, 944f, 5)) {
                 Ink.left(c, s, 40f, y, 24f, 300, 106, Ui.TEXT);

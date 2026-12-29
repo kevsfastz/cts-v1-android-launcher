@@ -89,12 +89,7 @@ final class WidebandSet {
 
     static final int NONE = 0, WAITING = 1, READING = 2, WARMING = 3, SILENT = 4;
     private static final long SILENT_MS = 3000, HEATS_MS = 60000;
-    private static final double OVER = 0.05, DEAD = 0.02;
-
-    /** So far over the scale it still counts: the engine computer's steps are 0.02 volts. Where the maker says that more is an error, only half a step. */
-    private static double over(Wideband.Gauge g) {
-        return g.hi + (g.over.equals(Wideband.ERROR) ? 0.01 : OVER);
-    }
+    private static final double DEAD = 0.02;
 
     /** There is next to nothing on the wire. That is never a reading, also when the scale begins at 0 volts. */
     static boolean dead(double volts) {
@@ -103,7 +98,7 @@ final class WidebandSet {
 
     /** The air/fuel ratio at this voltage, not a number when it is under or over the scale. */
     static double afr(Wideband.Gauge g, double volts) {
-        return g == null || dead(volts) || !(volts <= over(g)) ? Double.NaN : g.afr(Math.min(volts, g.hi));
+        return g == null || dead(volts) ? Double.NaN : g.afr(volts);
     }
 
     /**
@@ -121,7 +116,7 @@ final class WidebandSet {
                 return now = WAITING;
             }
             // a scale that begins at 0 volts can say so little; and the last step of the engine computer's numbers may lie a hair over the top
-            boolean dead = volts < (g.lo > 0 ? 0.1 : DEAD) || volts > over(g);
+            boolean dead = volts < (g.lo > 0 ? 0.1 : DEAD) || volts > g.top();
             if (!dead) {
                 badSince = -1;
                 return now = volts < g.lo ? WARMING : READING;

@@ -70,7 +70,12 @@ final class AskList {
     static final String OIL = "10 1A6D", OIL_LS6 = "10 3C6D";
 
     static final String NEVER = "The launcher does not ask this.", BAG = "The airbag computer is only asked for its trouble codes.",
-            NOT_THIS = "This engine does not have this value.";
+            NOT_THIS = "This engine does not have this value.", NOT_HERE = "The car does not have this.";
+
+    /** The reason of one that will not come on this connection, however long somebody waits. */
+    static boolean never(String why) {
+        return NOT_THIS.equals(why) || NOT_HERE.equals(why);
+    }
 
     static boolean ofEngine(String ask) {
         return ask != null && ask.startsWith("10 ");
@@ -146,7 +151,7 @@ final class AskList {
             case 0x11:
             case 0x12:
             case 0x31:
-                return "The car does not have this.";
+                return NOT_HERE;
             case 0x21:
             case 0x23:
             case 0x78:

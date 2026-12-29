@@ -38,6 +38,7 @@ final class Tech2Job extends Deck.Screen {
             @Override
             public void run() {
                 if (run.state() == JobRun.BEFORE) run.tap();
+                else if (run.again()) run.anew();
                 else deck.back();
                 moved = false;
                 deck.look();
@@ -87,7 +88,7 @@ final class Tech2Job extends Deck.Screen {
         sub = before || (moved && moves != null) ? run.about() : "";
         note = !run.note().isEmpty() ? run.note() : work && run.steps() > 1 ? (car ? "Wheel " : run.kind == JobRun.Kind.FOBS ? "Fob " : "Step ") + run.step() + " of " + run.steps() : "";
         shown(start, !work);
-        word(start, before ? run.asks() ? Care.AGAIN : "Start" : moved && moves != null ? "Start" : s == JobRun.STOPPED ? "Back" : "Finish", moves == null);
+        word(start, before ? run.asks() ? Care.AGAIN : "Start" : moved && moves != null ? "Start" : s == JobRun.STOPPED ? run.again() ? "Try again" : "Back" : "Finish", moves == null);
         able(start, moves == null);
         shown(stop, work);
         shown(other, run.undo());
@@ -97,7 +98,7 @@ final class Tech2Job extends Deck.Screen {
             if (!is) continue;
             word(button[i], words.buttons[i], true);
             float w = words.buttons.length == 1 ? 300f : words.buttons.length == 2 ? WIDE : 100f;
-            if (button[i].getLayoutParams().width != Ui.px(w)) button[i].setLayoutParams(Ui.at(40f + i * (w + 16f), AT, w, 64f));
+            if (button[i].wide != w) button[i].at(40f + i * (w + 16f), AT, w, 64f);
         }
         return run.asks() ? 40L : 100L;
     }
@@ -126,7 +127,7 @@ final class Tech2Job extends Deck.Screen {
     @Override
     boolean runs() {
         // the oil life is only read until somebody taps
-        return run.state() == JobRun.WORK && !(run.kind == JobRun.Kind.OIL && run.step() < 3);
+        return run.state() == JobRun.WORK && !run.soon() && !(run.kind == JobRun.Kind.OIL && run.step() < 3);
     }
 
     // ---------- the pictures ----------
@@ -157,9 +158,9 @@ final class Tech2Job extends Deck.Screen {
         Ink.caps(c, "BEFORE YOU START", 40f, 138f);
         for (int i = 0; i < lines.length; i++) {
             Ink.ring(c, 49f, y + i * 44f - 8f, 5f, 1.5f, Ink.SIGN);
-            Ink.fit(c, lines[i], 70f, y + i * 44f, 24f, 17f, 300, 106, Ui.TEXT, wide - 30f);
+            Ink.fit(c, lines[i], 70f, y + i * 44f, 24f, 18f, 300, 106, Ui.TEXT, wide - 30f);
         }
-        if (untried) Ink.fit(c, Tech2Job.UNTRIED, 40f, Math.min(410f, y + lines.length * 44f + 20f), 20f, 16f, 300, 100, Ink.QUIET, 560f);
+        if (untried) Ink.fit(c, Tech2Job.UNTRIED, 40f, Math.min(410f, y + lines.length * 44f + 20f), 20f, 18f, 300, 100, Ink.QUIET, Math.max(600f, wide - 40f));
     }
 
     static final String UNTRIED = "Not done in a car with the launcher yet. If you do it, tell me how it went.";
@@ -180,7 +181,7 @@ final class Tech2Job extends Deck.Screen {
         Ink.caps(c, "NOW", 40f, 138f);
         Ink.fit(c, w.big, 38f, 200f, 48f, 30f, 300, 106, Ui.WHITE, wide);
         String[] how = Ink.wide(w.line, 17f, 300, 106) <= wide ? new String[]{w.line} : Ink.lines(w.line, 19f, 300, 106, wide, 2);
-        if (how.length == 1) Ink.fit(c, how[0], 40f, 238f, 21f, 17f, 300, 106, Ink.LINE, wide);
+        if (how.length == 1) Ink.fit(c, how[0], 40f, 238f, 21f, 18f, 300, 106, Ink.LINE, wide);
         // two lines between the large words and the button
         else for (int i = 0; i < how.length; i++) Ink.left(c, how[i], 40f, 224f + i * 21f, 19f, 300, 106, Ink.LINE);
         boolean button = w.buttons.length > 0;
@@ -238,7 +239,7 @@ final class Tech2Job extends Deck.Screen {
         boolean wait = !why.startsWith("Only");
         Ink.disc(c, 53f, 160f, 11f, Car.HOT_AMBER);
         Ink.fit(c, wait ? "Wait a moment" : big, 78f, 182f, 60f, 40f, 250, 118, Ui.WHITE, wide - 38f);
-        Ink.fit(c, wait ? "The car has not said yet that it stands still." : line, 40f, 224f, 21f, 16f, 300, 106, Ink.LINE, wide);
+        Ink.fit(c, wait ? "The car has not said yet that it stands still." : line, 40f, 224f, 21f, 18f, 300, 106, Ink.LINE, wide);
         // on the page of a test the button stands higher
         float up = wide < 500f ? 20f : 0f;
         Ink.caps(c, "SPEED", 40f, 290f - up);

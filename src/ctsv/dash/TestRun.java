@@ -13,17 +13,17 @@ import java.util.List;
 final class TestRun {
     static final int READY = 0, STARTS = 1, RUNS = 2, ENDS = 3, REFUSED = 4;
 
-    final Book.Test test;
-    private final boolean valve;
+    Book.Test test;
+    private boolean valve;
     private Job job;
     /** Trial has it: begun by this page, and he has tapped Stop */
     private boolean mine, stopping;
     private final Given given = new Given();
     private long until, whole;
     /** what can happen, "" = nothing; then one tap starts it */
-    final String care;
+    String care;
     /** one plain line about it, or "" */
-    final String also;
+    String also;
     private final Care.Twice twice = new Care.Twice();
     /** one cylinder was off, until then: the engine has to run smoothly again before the next one */
     private static long cylinderAt;
@@ -74,6 +74,10 @@ final class TestRun {
         return valve;
     }
 
+    boolean notHere() {
+        return notHere;
+    }
+
     /** Why it can't begin now because the car moves, or null. The valves of the brakes wait until the car has said that it stands. */
     String moves() {
         if (!stands() && !test.standing) return null;
@@ -86,7 +90,7 @@ final class TestRun {
     }
 
     void start() {
-        if ((state() != READY && state() != REFUSED) || rest() > 0) return;
+        if ((state() != READY && state() != REFUSED) || rest() > 0 || notHere) return;
         note = reason = "";
         stays = offOnly = false;
         whole = seconds() * 1000L;
@@ -108,6 +112,11 @@ final class TestRun {
     /** The car says that it is still on although it has it back, and it was off before: the button switches it off then. */
     boolean stays() {
         return stays && state() == READY && !Car.demoNow();
+    }
+
+    /** How it ends, before it begins. Nothing while the car says that it is still on: it has not stopped by itself then. */
+    String ends() {
+        return stays() ? "" : test.once ? "Happens once. Nothing to stop." : "It stops by itself after " + seconds(seconds()) + ".";
     }
 
     private boolean stays, offOnly;
@@ -183,7 +192,40 @@ final class TestRun {
         return whole == 0 ? 0f : left() / (float) whole;
     }
 
+    private final Said.Watch told = new Said.Watch(), on = new Said.Watch();
+    /** what the page held of a car of another year */
+    static final String KNOWN = "Now the launcher knows which car this is. Tap Start again.";
+
+    private Book of;
+    /** the car has said its year since, and that one does not have this test */
+    private boolean notHere;
+
+    /** The book of another year has this test in another form: a page that was opened before the car had said its year takes that one. */
+    private void ofThisCar() {
+        Book b = Tech2.book();
+        if (b == null || b == of || (state() != READY && state() != REFUSED)) return;
+        of = b;
+        Book.Test t = b.test(test.id);
+        notHere = t == null;
+        // the first of two taps was meant for what stood there
+        if (t != test) twice.off();
+        if (t == null || t == test) return;
+        boolean other = reason.equals(Trial.UNKNOWN_TEST) && !t.on.equals(test.on);
+        test = t;
+        valve = Job.forTest(t.on) instanceof ValveJob;
+        care = Care.of(t);
+        also = Care.note(t);
+        if (!other) return;
+        reason = "";
+        note = KNOWN;
+    }
+
     void look() {
+        ofThisCar();
+        // what came of it belongs to this start of the car; only that it is still on counts until the key is turned
+        if (on.otherKey(stays ? STILL : "")) stays = false;
+        if (told.over(state() == READY || state() == REFUSED ? note + reason : "") && !stays) note = reason = "";
+        if (notHere) reason = AskList.NOT_HERE;
         if (cylinder() && state() == RUNS) cylinderAt = SystemClock.elapsedRealtime();
         if (until > 0 && SystemClock.elapsedRealtime() >= until) over(test.once ? "Done, but only here: demo data is on." : "It ran for " + seconds(seconds()) + ". It's off again.");
         // the car is there: from here on only what is real counts
@@ -222,10 +264,12 @@ final class TestRun {
 
     /** How it is now, and no more than the car has said. */
     private String now() {
-        stays = Trial.after == 1 && (Trial.before == Trial.OFF || offOnly);
+        // when the car did not say how it was before, nobody may say that it was on
+        boolean was = Trial.before == 1 && !offOnly;
+        stays = Trial.after == 1 && !was;
         if (stays) return STILL;
         if (Trial.after == Trial.UNKNOWN) return BACK;
-        if (Trial.after == Trial.OFF) return Trial.before == Trial.OFF || offOnly ? OFF : "It was on before the test. The car says it's off now.";
+        if (Trial.after == Trial.OFF) return !was ? OFF : "It was on before the test. The car says it's off now.";
         return "It was on before the test, and it still is.";
     }
 
@@ -243,7 +287,7 @@ final class TestRun {
 
     /** The large words after it was not even on. */
     String refused() {
-        return reason.contains("said no") ? "The car said no" : "It did not start";
+        return reason.contains("said no") ? "The car said no" : notHere ? "Not on this car" : "It did not start";
     }
 
     /** And the line under them. */

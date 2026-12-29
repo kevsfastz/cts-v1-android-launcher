@@ -46,8 +46,8 @@ final class LimitSheet extends GaugeSheet {
         for (int i = 0; i < order.length; i++) if (order[i] == own.choice) s.set(i);
         s.setVisibility(v.scale() ? VISIBLE : INVISIBLE);
         GaugeParts.rule(this, 40f, 204f, 944f);
-        yellow = GaugeParts.label(this, "", 40f, 262f, 156f);
-        red = GaugeParts.label(this, "", 540f, 262f, 132f);
+        yellow = words(40f, 156f);
+        red = words(540f, 132f);
         OnClickListener turn = new OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -105,6 +105,14 @@ final class LimitSheet extends GaugeSheet {
             }
         });
         words();
+    }
+
+    /** Words that can be tapped: over the whole height of their row. */
+    private TextView words(float x, float w) {
+        TextView v = GaugeParts.label(this, "", x, 262f, w);
+        v.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        v.setLayoutParams(Ui.at(x, 254f - Spots.FINGER / 2f, w, Spots.FINGER));
+        return v;
     }
 
     /** The style this place comes with: the page's own when it still shows what it came with. */

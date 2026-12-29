@@ -1,5 +1,45 @@
 # Changes
 
+## 3.0.2
+
+**This is the finished 3.0, no beta anymore.** I drove my own car with the beta, wrote down everything that bugged me, and fixed it.
+
+**Coming from 2.1.0?** This is the big one: Tech 2 on your radio, gauge pages you build yourself, Track with a shift light, tires, a service log, weather with radar and storm alerts, windows, locks and trunk, a light show and a new phone app. It's all explained further down.
+
+**New since the beta**
+
+- **Trouble codes are cleaned up.** Engine is always on top. Then what's happening now, old codes, and the ones that don't matter, like seats or satellite radio. Those stay folded until you tap them. The phone app shows it the same way. Warnings, Troubleshooting.
+- **Clear all.** One tap clears every computer in the car. What comes right back is really there.
+- **Warnings** are only what's wrong with the car now. An oil change, washer fluid, the gas cap and things like that have their own group, Non-critical, and the bell stays quiet for them. "Headlights suggested" still pops up, but it's not in the list anymore.
+- **Settings are easier to hit.** One list with big rows instead of tiny buttons, and small buttons on the other pages got bigger too.
+- **The radar map** has zoom, play and pause, and shows the time of each picture. It should be there faster. Once you've opened it, it stays fresh until you turn the key off. If there's no rain near you, the map says so. Weather, then tap the map.
+- **Your car's miles** always show on the Service page now, also before you've logged anything. Vehicle, Service.
+- **Less work for a slow radio.** The gauge pages use about half the processor they did. They look the same.
+
+**Fixed**
+
+- **SERVICE AIR BAG** could come up by mistake when you only use the OBDLink cable. It did that in my own car too. A real one still comes up.
+- **No sound after you turn the key:** if the Bose amp stays off, the launcher now tells it to turn on, up to three times. If the amp still won't, a card tells you what to do: take the negative cable off the battery for a minute. That's what fixes it on my car.
+- **Opening the Radio** closed Spotify or your other music app completely. Now it only pauses, and your music picks up again when you go back.
+- **"The car sleeps" with the key on:** the launcher gave up on the cable too early. It keeps trying by itself now.
+- **Everything off when the car starts** works now when you turn the key off and right back on. The red tag at the top shows what the car really has on, also when you use the button on the dash.
+- **When the radio loses power** right after you changed something, the old setting could come back. Not anymore. Trips lose ten seconds at most.
+- **Warnings that are still on** no longer disappear from the list when the cable reconnects, and the Performance page no longer says "All systems normal" while one is on.
+- **Door open** no longer stays up after you close the door.
+- **Low oil pressure** no longer comes up just because you switched the engine off, and the oil gauge isn't red for a moment at every start.
+- **Wideband:** a good one could say "Sensor error" with the engine off.
+- **Track:** your last run is only your last drive now, and the cable coming loose doesn't start a new one. On a 2004 and 2005 the engine speed should update faster.
+- **Storm alerts** tell you when they can't come, like without internet, and one that's still on stays until it's over.
+- **Phone app:** the connection to the radio dropped about once a minute. Messages that came in between show up now.
+- **The screen** gets dark at night even if the car's word about the headlights was missed.
+- **After an update** the launcher comes back by itself. If your radio still needs the Home button, it tells you before.
+- **Setup** stays open until you're done with it. On Android 9 and newer it could end too early, with permissions still missing. It also remembers when the radio still needs a restart.
+- **Reading the codes twice in a row** no longer misses a computer.
+- **Tests, windows and the light show** notice sooner that the car rolls, and tests stop when you shift into reverse, even if the car's answer gets lost. If a test leaves a light on, the page tells you and has a button to switch it off.
+- **Traction:** if the car's answer got lost and you tapped **Everything on** again, it could switch it off. Now it checks with the car first.
+- **Windows** only say they're done when that window's own door says yes.
+- **Old messages** like "Turn the key on" or "Try again in a moment" no longer stay on the page after they're not true anymore.
+
 ## 3.0.1
 
 I took 3.0.0 to my own car, a 2006, and this is what it showed.

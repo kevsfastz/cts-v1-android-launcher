@@ -25,17 +25,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** The song in the bottom bar, from whichever app is playing. Also sends the wheel's next and previous to that app. */
-final class NowPlaying extends View {
+final class NowPlaying extends View implements Spots.Has {
     interface Host {
         float statusLeft();
 
         void open(Intent launch);
     }
 
-    static final float X = 430f, Y = 527f, W = 290f, H = 60f;
+    static final float X = 430f, Y = 517f, W = 340f, H = 83f;
 
     private static final float COVER_X = 438f, COVER_Y = 534f, COVER = 46f, ROUND = 5f, TEXT_X = 494f, TITLE_TOP = 535f,
-            ARTIST_TOP = 557f, ICON = 24f, ICON_Y = 545f, PAUSE_X = 636f, NEXT_X = 672f, RIGHT = 696f;
+            ARTIST_TOP = 557f, ICON = 24f, ICON_Y = 545f, PAUSE_X = 622f, NEXT_X = 678f, RIGHT = 702f;
 
     private final class Watch extends MediaController.Callback {
         final MediaController c;
@@ -200,13 +200,19 @@ final class NowPlaying extends View {
             }
             if (s == PlaybackState.STATE_PAUSED && pick == null) pick = w;
         }
+        // the song that is on the glass already, only another copy of it
+        if (pick != null && cur != null && pick.c.getPackageName().equals(cur.c.getPackageName()) && same(pick.meta, drawnMeta)) drawnMeta = pick.meta;
+        boolean other = pick != cur || pick != null && pick.meta != drawnMeta, played = playing, there = shown || quiet;
         cur = pick;
         if (pick == null) {
             hide();
             if (onChange != null) onChange.run();
             return;
         }
+        boolean was = playing;
         playing = isPlaying(state(pick));
+        if (playing != was) Amp.music(playing);
+        if (playing != was) Journal.note("audio: music " + (playing ? "on" : "off"));
         if (pick.meta != drawnMeta) {
             drawnMeta = pick.meta;
             title = text(pick.meta, MediaMetadata.METADATA_KEY_DISPLAY_TITLE, MediaMetadata.METADATA_KEY_TITLE);
@@ -222,9 +228,26 @@ final class NowPlaying extends View {
             app = appName(pick.c.getPackageName());
         }
         show();
+        // many players tell every second how far they are: nothing of that is on the glass
+        if (!other && there && playing == played) return;
         invalidate();
         if (onChange != null) onChange.run();
     }
+
+    /** Players say the same song again and again, and every new look at a player brings another copy of it: its cover is not made smaller anew each time. */
+    private static boolean same(MediaMetadata a, MediaMetadata b) {
+        if (a == null || b == null) return false;
+        for (String k : WORDS) if (!text(a, k).equals(text(b, k))) return false;
+        for (String k : COVERS) {
+            Bitmap x = a.getBitmap(k), y = b.getBitmap(k);
+            if (x != y && (x == null || y == null || !x.sameAs(y))) return false;
+        }
+        return true;
+    }
+
+    private static final String[] WORDS = {MediaMetadata.METADATA_KEY_DISPLAY_TITLE, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_ARTIST,
+            MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, MediaMetadata.METADATA_KEY_ALBUM},
+            COVERS = {MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON};
 
     private String appName(String pkg) {
         try {
@@ -251,6 +274,13 @@ final class NowPlaying extends View {
         int best = MusicStays.GONE;
         for (Watch w : watches) if (w.c.getPackageName().equals(pkg)) best = Math.min(best, isPlaying(state(w)) ? MusicStays.PLAYS : MusicStays.SILENT);
         return best;
+    }
+
+    void play(String pkg) {
+        for (Watch w : watches) if (w.c.getPackageName().equals(pkg)) {
+            w.c.getTransportControls().play();
+            return;
+        }
     }
 
     boolean has() {
@@ -402,10 +432,24 @@ final class NowPlaying extends View {
         c.drawPath(tri, line);
     }
 
+    /** 72 for each of the two buttons: they meet in the middle between their signs. The end of the title belongs to the first one. */
     private int zone(float x) {
-        float shift = RIGHT - right(), pauseX = PAUSE_X - shift, nextX = NEXT_X - shift;
-        if (x < pauseX - 10f) return 0;
-        return x < (pauseX + nextX + ICON) / 2f ? 1 : 2;
+        float mid = middle();
+        if (x < mid - Spots.FINGER) return 0;
+        return x < mid ? 1 : 2;
+    }
+
+    private float middle() {
+        return (PAUSE_X + NEXT_X + ICON) / 2f - RIGHT + right();
+    }
+
+    @Override
+    public void spots(Spots to) {
+        if (!shown || cur == null) return;
+        float mid = middle(), shift = RIGHT - right();
+        to.add("song", COVER_X - X, COVER_Y - Y, mid - Spots.FINGER - COVER_X, COVER, COVER_X - 6f - X, 0f, mid - Spots.FINGER - COVER_X + 6f, H);
+        to.add("play", PAUSE_X - shift - X, ICON_Y - Y, ICON, ICON, mid - Spots.FINGER - X, 0f, Spots.FINGER, H);
+        to.add("next", NEXT_X - shift - X, ICON_Y - Y, ICON, ICON, mid - X, 0f, Spots.FINGER, H);
     }
 
     @Override
@@ -414,7 +458,7 @@ final class NowPlaying extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
 
-                if (!shown || cur == null || x < COVER_X - 6f || x > right() + 10f) return false;
+                if (!shown || cur == null || x < COVER_X - 6f || x > middle() + Spots.FINGER) return false;
                 pressed = zone(x);
                 invalidate();
                 return true;
@@ -453,7 +497,10 @@ final class NowPlaying extends View {
             if (z == 1) {
                 MusicGuard.touched(null);
                 if (playing) c.getTransportControls().pause();
-                else c.getTransportControls().play();
+                else {
+                    MusicGuard.spare(c.getPackageName());
+                    c.getTransportControls().play();
+                }
             } else if (z == 2) {
                 c.getTransportControls().skipToNext();
             } else if (z == 3) {

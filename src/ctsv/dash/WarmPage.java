@@ -20,6 +20,8 @@ final class WarmPage extends GaugeContent {
     private final GaugeValue[] v = new GaugeValue[3];
     private final double[] x = new double[3];
     private final boolean[] has = new boolean[3];
+    /** those of them this engine really says: nobody waits for one that it refuses */
+    private final boolean[] gives = new boolean[3];
     private final Verdict verdict;
     private final Row[] row = new Row[3];
     private final View still;
@@ -53,6 +55,7 @@ final class WarmPage extends GaugeContent {
         for (int i = 0; i < 3; i++) {
             if (!has[i]) continue;
             x[i] = f.now(v[i], now);
+            gives[i] = !f.never(v[i]);
             GaugePast.of(v[i].id).heard(x[i], now);
             row[i].look();
         }
@@ -102,16 +105,16 @@ final class WarmPage extends GaugeContent {
 
         void look() {
             for (int i = 0; i < 3; i++) red[i] = has[i] && GaugeScale.level(v[i], null, x[i], Double.NaN) == 2;
-            boolean r = WarmUp.ready(x, has);
+            boolean r = WarmUp.ready(x, gives);
             // the words are only put together when something has changed its side
             int k = r ? 1 : 0;
-            for (int i = 0; i < 3; i++) k = k * 4 + (red[i] ? 3 : !has[i] || Double.isNaN(x[i]) ? 2 : WarmUp.cold(i, x[i]) ? 1 : 0);
+            for (int i = 0; i < 3; i++) k = k * 5 + (red[i] ? 3 : !gives[i] ? 4 : Double.isNaN(x[i]) ? 2 : WarmUp.cold(i, x[i]) ? 1 : 0);
             if (k == of) return;
             of = k;
             String h = WarmUp.hot(red);
             hot = h != null;
             ready = r && !hot;
-            says = hot ? h : WarmUp.says(x, has);
+            says = hot ? h : WarmUp.says(x, gives);
             invalidate();
         }
 

@@ -15,7 +15,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /** The Phone page: today's messages. Tap one to open it, swipe it away to clear it on the phone too. */
-final class PhoneList extends View {
+final class PhoneList extends View implements Spots.Has {
     interface Tap {
         void open(PhoneNote n);
 
@@ -25,9 +25,9 @@ final class PhoneList extends View {
     static final float ROW = 76f, GAP = 12f;
     Tap tap;
     private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x1effffff), dot = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final TextPaint who = NotifyCard.tp(19f, 500, 100, 0xfff2f3f4), whoRead = NotifyCard.tp(19f, 400, 100, 0xffc4c7cb),
-            text = NotifyCard.tp(16f, 300, 100, 0xffc4c7cb), textRead = NotifyCard.tp(16f, 300, 100, 0xff7c8188), meta = NotifyCard.tp(13f, 400, 100, 0xffa0a5ac),
-            empty = NotifyCard.tp(18f, 300, 100, 0xff8f9296);
+    private final TextPaint who = NotifyCard.tp(22f, 500, 100, 0xfff2f3f4), whoRead = NotifyCard.tp(22f, 400, 100, 0xffc4c7cb),
+            text = NotifyCard.tp(19f, 300, 100, 0xffc4c7cb), textRead = NotifyCard.tp(19f, 300, 100, 0xff9da0a4), meta = NotifyCard.tp(18f, 300, 100, 0xffa0a5ac),
+            empty = NotifyCard.tp(20f, 300, 100, 0xff9da0a4);
     private final RectF r = new RectF();
     private float scroll;
     private static final SimpleDateFormat HM = new SimpleDateFormat("h:mm", Locale.US);
@@ -70,14 +70,14 @@ final class PhoneList extends View {
             NotifyCard.PhoneDraw.face(c, n, 16f, y + 12f, 52f);
             String m = n.app + "  \u00b7  " + HM.format(new Date(n.when > 0 ? n.when : n.at));
             float mw = meta.measureText(m);
-            c.drawText(NotifyCard.drawable(m, meta), w - 20f, y + 27f, meta);
+            c.drawText(NotifyCard.drawable(m, meta), w - 20f, y + 30f, meta);
             String t = !n.title.isEmpty() ? n.title : hide ? n.app : n.text;
             c.drawText(TextUtils.ellipsize(NotifyCard.drawable(t, who), n.unread ? who : whoRead, w - 86f - mw - 40f, TextUtils.TruncateAt.END).toString(),
                     86f, y + 31f, n.unread ? who : whoRead);
             String b = hide ? "Hidden while the car is moving" : n.title.isEmpty() ? "" : n.text.replace('\n', ' ');
             c.drawText(TextUtils.ellipsize(NotifyCard.drawable(b, text), n.unread ? text : textRead, w - 86f - 60f, TextUtils.TruncateAt.END).toString(),
-                    86f, y + 58f, n.unread ? text : textRead);
-            if (n.unread) c.drawCircle(w - 26f, y + 52f, 5f, dot);
+                    86f, y + 59f, n.unread ? text : textRead);
+            if (n.unread) c.drawCircle(w - 26f, y + 53f, 5f, dot);
             c.restore();
         }
         c.restore();
@@ -89,6 +89,14 @@ final class PhoneList extends View {
     private PhoneNote pressNote, swipeNote;
     private float swipeDx;
     private int mode;
+
+    @Override
+    public void spots(Spots to) {
+        for (int i = 0; i < PhoneNotes.list.size(); i++) {
+            float y = i * (ROW + GAP) - scroll;
+            if (y >= 0f && y + ROW <= getHeight() / Ui.s) to.add("message " + i, 0f, y, getWidth() / Ui.s, ROW);
+        }
+    }
 
     private int rowAt(float y) {
         float yy = y + scroll;

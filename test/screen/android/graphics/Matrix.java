@@ -1,6 +1,14 @@
 package android.graphics;
 
 public class Matrix {
+    public enum ScaleToFit {
+        FILL
+    }
+
+    public boolean setRectToRect(RectF from, RectF to, ScaleToFit how) {
+        return true;
+    }
+
     public void setScale(float x, float y) {
     }
 

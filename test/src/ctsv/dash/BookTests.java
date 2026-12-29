@@ -584,6 +584,14 @@ final class BookTests {
         same("AEM not ready", "Not ready", aem.says(0.22));
         same("AEM error", "Sensor error", aem.says(4.6));
         same("AEM fine", "", aem.says(3));
+        // in plain air it stands at 4.50, and what the engine computer reads there is a hair more or less: no page may call that an error, hunt 17
+        for (double v = 4.49; v <= 4.51; v += 0.001)
+            check("the top of the scale on both pages: " + v, aem.says(v).isEmpty() && Math.abs(aem.afr(v) - 18) < 0.03 && aem.afr(v) == WidebandSet.afr(aem, v) && new WidebandSet.State().look(aem, v, true, 1000) == WidebandSet.READING);
+        check("and where the maker says error, both say so", aem.says(4.53).equals("Sensor error") && Double.isNaN(WidebandSet.afr(aem, 4.53)));
+        Book wired = Book.of(2006);
+        Book.Value w = wired.wideband(aem, false);
+        same("a word has no unit behind it", "|:1|", Reads.unit(w, "Sensor error") + "|" + Reads.unit(w, "18.0") + "|" + Reads.unit(w, Book.NONE));
+        wired.wideband(null, false);
         check("no number then", Double.isNaN(aem.afr(0.22)) && Double.isNaN(aem.afr(4.6)) && Double.isNaN(aem.afr(Double.NaN)));
         Set<String> ids = new HashSet<String>(), names = new HashSet<String>();
         for (Wideband.Gauge g : Wideband.ALL) {

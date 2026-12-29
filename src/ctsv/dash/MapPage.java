@@ -88,8 +88,8 @@ final class MapPage {
         private final NowPlaying np;
         private final Host host;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x1cffffff),
-                label = Ui.paint(11.5f, 400, 100, 0xff9aa6b4, Paint.Align.LEFT), tp = Ui.paint(21f, 300, 104, 0xfff2f3f4, Paint.Align.CENTER),
-                ap = Ui.paint(14.5f, 320, 100, 0xff9aa6b4, Paint.Align.CENTER), line = Ui.stroke(1.6f, 0xfff2f3f4),
+                label = Ui.paint(18f, 300, 100, 0xff9aa6b4, Paint.Align.LEFT), tp = Ui.paint(21f, 300, 104, 0xfff2f3f4, Paint.Align.CENTER),
+                ap = Ui.paint(18f, 320, 100, 0xff9aa6b4, Paint.Align.CENTER), line = Ui.stroke(1.6f, 0xfff2f3f4),
                 ring = Ui.stroke(1.5f, 0xbfffffff), artPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG),
                 blank = new Paint(Paint.ANTI_ALIAS_FLAG), note = Ui.stroke(2.2f, 0xff6c7888);
         private final RectF r = new RectF(), cover = new RectF();
@@ -104,7 +104,7 @@ final class MapPage {
             this.host = host;
             fill.setColor(0x0cffffff);
             blank.setColor(0x14ffffff);
-            label.setLetterSpacing(0.14f);
+            label.setLetterSpacing(0.08f);
             for (Paint p : new Paint[]{line, note}) {
                 p.setStrokeCap(Paint.Cap.ROUND);
                 p.setStrokeJoin(Paint.Join.ROUND);
@@ -130,7 +130,7 @@ final class MapPage {
             c.drawRoundRect(r, ROUND, ROUND, edge);
             boolean has = np.has();
             String app = has ? np.app().toUpperCase(java.util.Locale.US) : "";
-            c.drawText(app.length() > 0 ? "NOW PLAYING  ·  " + fit(app, label, 190f) : "NOW PLAYING", 22f, 34f, label);
+            c.drawText(app.length() > 0 ? "NOW PLAYING  ·  " + fit(app, label, 150f) : "NOW PLAYING", 22f, 38f, label);
 
             cover.set(CX - COVER / 2f, COVER_TOP, CX + COVER / 2f, COVER_TOP + COVER);
             Bitmap art = np.cover();

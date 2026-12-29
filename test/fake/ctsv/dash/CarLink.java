@@ -15,6 +15,22 @@ final class CarLink {
     }
 
     static volatile boolean parked;
+    /** the cable is there; what the battery had while it was starting, and when */
+    static boolean open = true;
+    static float startVolts = Float.NaN;
+    static long startVoltsAt;
+
+    static boolean open() {
+        return open;
+    }
+
+    static float startVolts() {
+        return startVolts;
+    }
+
+    static long startVoltsAt() {
+        return startVoltsAt;
+    }
 
     static void tractionDoubt() {
         Rig.car.tractionDoubt();
@@ -42,6 +58,11 @@ final class CarLink {
 
     static long stands() {
         return Rig.car.stands(android.os.SystemClock.now);
+    }
+
+    /** What the car has said, for the screens: the real one takes it from CarState. */
+    static void fill() {
+        Car.tick(0f);
     }
 
     static boolean engineOff() {

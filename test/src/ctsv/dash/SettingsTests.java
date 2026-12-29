@@ -47,7 +47,11 @@ final class SettingsTests {
 
     /** What comes by itself: "now" = Setup right at the start, "news", "later" = Setup on the home screen, in the order they come. */
     private static String comes(FakePrefs p, boolean home, boolean language, boolean missing, boolean updated) {
-        if (SetupWhen.now(p, home, language)) return "now";
+        return comes(p, home, language, missing, updated, "7");
+    }
+
+    private static String comes(FakePrefs p, boolean home, boolean language, boolean missing, boolean updated, String boot) {
+        if (SetupWhen.now(p, home, language, boot)) return "now";
         return (SetupWhen.news(p, NEWS, OF, updated) ? "news " : "") + (SetupWhen.later(p, missing) ? "later" : "");
     }
 
@@ -88,6 +92,31 @@ final class SettingsTests {
             p.m.put(SetupWhen.DONE, true);
             same(who + ", and closed", "", comes(p, home, false, missing, true));
         }
+        // he picks CTS-V on Android's page before the permissions are given, or presses Home: Android opens a new launcher, and that one goes on with Setup
+        p = with(null, SetupWhen.STARTED, true, SetupWhen.DONE, true);
+        same("Set up is through, the home app is not picked yet", "news ", comes(p, false, false, true, false));
+        SetupWhen.Open gone = new SetupWhen.Open(3, 3, "7", true, "Not possible on this radio", "the radio did not\ntake the question");
+        p.m.put(SetupWhen.OPEN, gone.line());
+        p = new FakePrefs(p.m);
+        same("something is left to do, and there is a new launcher: Setup comes again", "now", comes(p, true, false, true, false));
+        SetupWhen.Open b = SetupWhen.Open.of(p);
+        same("as he left it", "3 3 7 true Not possible on this radio/the radio did not take the question", b.zone + " " + b.wheel + " " + b.restart + " " + b.todo + " " + b.said + "/" + b.noHelp);
+        same("the helper did its part", "0//", (b = SetupWhen.Open.of(with(null, SetupWhen.OPEN, new SetupWhen.Open(0, 2, "", true, "", "").line()))).zone + "/" + b.said + "/" + b.noHelp);
+        p.m.put(SetupWhen.OPEN, "");
+        same("Done tapped, or nothing left to do: not again at the next start", "news ", comes(p, true, false, true, false));
+        for (Object junk : new Object[]{"", "x", 1, true, "9\n1", "-1\n3\n7\ntrue\na\nb", "11\n3\n7\ntrue\na\nb", "1\n3\n-1\ntrue\na\nb", "1\n3\n7\ntrue\na\nb\nc", "3\n3\ntrue\na\nb"}) check("no way back from \"" + junk + "\"", SetupWhen.Open.of(with(null, SetupWhen.OPEN, junk)) == null);
+
+        // every line is green, but the wheel buttons need a restart of the radio: that is not lost, and it goes away with the restart, whoever did it
+        p = with(null, SetupWhen.STARTED, true, SetupWhen.DONE, true, NEWS, OF, SetupWhen.OPEN, new SetupWhen.Open(0, 2, "7", false, "Fixed, works after the restart", "").line());
+        same("a new launcher before the restart: it is still said", "now", comes(p, true, false, false, false, "7"));
+        same("the radio was restarted", "", comes(p, true, false, false, false, "8"));
+        same("a radio that does not know any more", "", comes(p, true, false, false, false, "-1"));
+        check("restart open, then done", SetupWhen.Open.of(p).restarts("7") && !SetupWhen.Open.of(p).restarts("8"));
+        p.m.put(SetupWhen.OPEN, new SetupWhen.Open(0, 2, "7", true, "Fixed, works after the restart", "").line());
+        same("with a line left to do it comes after the restart too", "now", comes(p, true, false, true, false, "8"));
+        check("but does not ask for another one", !SetupWhen.Open.of(p).restarts("8"));
+        SetupWhen.Open blind = new SetupWhen.Open(0, 2, "-1", true, "Fixed, works after the restart", "");
+        check("a radio that never numbers its starts is not asked for ever", !blind.restarts("-1") && SetupWhen.Open.of(with(null, SetupWhen.OPEN, blind.line())).todo);
         for (Object junk : new Object[]{"x", 1}) same("junk under the names", "later", comes(new FakePrefs(java.util.Collections.singletonMap(SetupWhen.DONE, junk)), true, false, true, false));
     }
 

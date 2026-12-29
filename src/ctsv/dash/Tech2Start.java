@@ -8,7 +8,10 @@ import java.util.List;
 
 /** The first page of the Tech 2: every computer of the car with its codes in a word, and one search box over everything. */
 final class Tech2Start extends Deck.Screen {
-    private static final float X = 40f, Y = 141f, W = 227f, H = 70f, STEP_X = 239f, STEP_Y = 76f, ROW = 58f, JOBS_Y = 445f, JOBS_H = 67f;
+    /** the search box, the tiles and the jobs: 72 high for the finger each, from the title down to the bar */
+    private static final float SEARCH_Y = 80f, X = 40f, Y = 155f, W = 227f, H = 67f, STEP_X = 239f, STEP_Y = 73f, ROW = Spots.FINGER, JOBS_Y = 447f, JOBS_H = 67f;
+    /** what is silent or can't be done steps back, but can still be read: 4.5 to 1 */
+    static final int PALE = 200;
     private static final int WORDS_MS = 200, JOBS = 100;
 
     private final Tech2.State[] state = new Tech2.State[Tech2.TILES.length];
@@ -34,6 +37,10 @@ final class Tech2Start extends Deck.Screen {
         return no == null ? "" : no;
     }
 
+    private static String read(String at) {
+        return at.isEmpty() ? "" : "Read " + at + ". ";
+    }
+
     private String not = "";
 
     @Override
@@ -51,8 +58,8 @@ final class Tech2Start extends Deck.Screen {
             }
         });
         found = new Found();
-        v.addView(found, Ui.at(0f, Y - 6f, 1024f, 376f));
-        v.addView(search, Ui.at(X, 84f, 944f, 46f));
+        v.addView(found, Ui.at(0f, SEARCH_Y + Spots.FINGER, 1024f, Spots.BAR - SEARCH_Y - Spots.FINGER));
+        v.addView(search, Ui.at(X, SEARCH_Y, 944f, Spots.FINGER));
         again = pill("Read again", 828f, 21f, 156f, 46f, 18f, new Runnable() {
             @Override
             public void run() {
@@ -133,6 +140,11 @@ final class Tech2Start extends Deck.Screen {
     }
 
     @Override
+    boolean works() {
+        return Codes.reading && !Car.demoNow();
+    }
+
+    @Override
     long look() {
         for (int i = 0; i < state.length; i++) {
             String[] t = Tech2.TILES[i];
@@ -143,7 +155,7 @@ final class Tech2Start extends Deck.Screen {
         if (Sender.sendNot() == null) not = Tech2.readCodes(false);
         else if (not.isEmpty() && Codes.readAt == 0) not = Sender.sendNot();
         if (Codes.reading || Car.demoNow()) not = "";
-        note = !searching() ? not.isEmpty() ? Tech2.all() : not : words.isEmpty() ? "" : !words.equals(asked) ? "" : hits.isEmpty() ? "Nothing found" : hits.size() + " found";
+        note = !searching() ? not.isEmpty() ? read(Tech2.readAt()) + Tech2.all() : not : words.isEmpty() ? "" : !words.equals(asked) ? "" : hits.isEmpty() ? "Nothing found" : hits.size() + " found";
         // not between two letters: the last one starts it itself
         if (Tech2.book() != null && (!words.equals(asked) || (!words.isEmpty() && !Tech2.state(Tech2.book()).equals(knew))) && android.os.SystemClock.elapsedRealtime() - typedAt >= WORDS_MS) look.run();
         return 300L;
@@ -168,18 +180,18 @@ final class Tech2Start extends Deck.Screen {
         if (searching()) return;
         for (int i = 0; i < state.length; i++) {
             float x = X + i % 4 * STEP_X, y = Y + i / 4 * STEP_Y;
-            boolean down = body.spot(x, y, W, H, i);
+            boolean down = body.spot(x, y - (STEP_Y - H) / 2f, W, STEP_Y, i);
             Tech2.State s = state[i];
             boolean codes = s.kind >= Tech2.BEFORE, now = s.kind == Tech2.NOW, silent = s.kind == Tech2.SILENT;
-            if (silent) c.saveLayerAlpha(x, y, x + W, y + H, 128);
+            if (silent) c.saveLayerAlpha(x, y, x + W, y + H, PALE);
             Ink.tile(c, x, y, W, H, down ? Ink.DOWN : Ink.PLAIN);
             if (now) Ink.box(c, x, y, 6f, H, Car.HOT_AMBER);
-            Ink.left(c, Tech2.TILES[i][0], x + 20f, y + 31f, 24f, codes ? 400 : 300, 106, codes ? Ui.WHITE : Ink.NAME);
-            if (codes) Ink.state(c, x + 27f, y + 50.5f, now, 6.5f);
-            Ink.fit(c, s.line, codes ? x + 42f : x + 20f, y + 57f, 19f, 15f, 300, 100, now ? Ui.WHITE : codes ? Ink.VALUE : Ink.QUIET, codes ? W - 50f : W - 28f);
+            Ink.left(c, Tech2.TILES[i][0], x + 20f, y + 29.5f, 24f, codes ? 400 : 300, 106, codes ? Ui.WHITE : Ink.NAME);
+            if (codes) Ink.state(c, x + 27f, y + 49f, now, 6.5f);
+            Ink.fit(c, s.line, codes ? x + 42f : x + 20f, y + 55.5f, 19f, 18f, 300, 100, now ? Ui.WHITE : codes ? Ink.VALUE : Ink.QUIET, codes ? W - 50f : W - 28f);
             if (silent) c.restore();
         }
-        Tech2Computer.row(c, JOBS_Y, JOBS_H, "Step by step", 25f, Tech2.jobsLine(Tech2.jobs("")), body.spot(X, JOBS_Y, 944f, JOBS_H, JOBS));
+        Tech2Computer.row(c, JOBS_Y, JOBS_H, "Step by step", 25f, Tech2.jobsLine(Tech2.jobs("")), body.spot(X, JOBS_Y - (Spots.FINGER - JOBS_H) / 2f, 944f, Spots.FINGER, JOBS));
     }
 
     @Override
@@ -212,21 +224,21 @@ final class Tech2Start extends Deck.Screen {
 
         @Override
         float high() {
-            return 6f + hits.size() * ROW + 16f;
+            return 4f + hits.size() * ROW + 16f;
         }
 
         @Override
         void draw(Canvas c, float top, float bottom) {
-            for (int i = Math.max(0, (int) ((top - 6f) / ROW)); i < hits.size() && 6f + i * ROW < bottom; i++) {
+            for (int i = Math.max(0, (int) ((top - 4f) / ROW)); i < hits.size() && 4f + i * ROW < bottom; i++) {
                 Tech2.Hit h = hits.get(i);
-                float y = 6f + i * ROW;
-                Ink.tile(c, 40f, y, 944f, 54f, spot(40f, y, 944f, 54f, i) ? Ink.DOWN : Ink.PLAIN);
+                float y = 8f + i * ROW;
+                Ink.tile(c, 40f, y, 944f, 64f, spot(40f, y - 4f, 944f, ROW, i) ? Ink.DOWN : Ink.PLAIN);
                 float label = Math.min(18f, 18f * 124f / Ink.capsWide(h.kind, 18f));
-                Ink.caps(c, h.kind, 60f, y + 33f, label, Ink.LABEL);
+                Ink.caps(c, h.kind, 60f, y + 38f, label, Ink.LABEL);
                 float where = Ink.wide(h.where, 20f, 300, 100);
-                Ink.fit(c, h.name, 196f, y + 34.5f, 22f, 17f, 300, 106, Ui.WHITE, 936f - where - 24f - 196f);
-                Ink.right(c, h.where, 936f, y + 34f, 20f, 300, 100, Ink.QUIET);
-                Ink.chevron(c, 960f, y + 27f, 16f);
+                Ink.fit(c, h.name, 196f, y + 39.5f, 22f, 18f, 300, 106, Ui.WHITE, 936f - where - 24f - 196f);
+                Ink.right(c, h.where, 936f, y + 39f, 20f, 300, 100, Ink.QUIET);
+                Ink.chevron(c, 960f, y + 32f, 16f);
             }
         }
 

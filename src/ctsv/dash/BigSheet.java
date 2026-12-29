@@ -27,9 +27,13 @@ final class BigSheet extends GaugeSheet {
     private final Widgets.Pill over;
     private Gauge.Trace trace;
     private double x = Double.NaN, rpm = Double.NaN;
+    /** the engine speed what does not move was drawn for: the zones of the oil pressure go with it */
+    private double drawn = Double.NaN;
     private long slot = -1;
     private boolean gone;
     private float downX, downY;
+    /** the page and which gauge of it, where no reason stands why there is no number */
+    private String place = "";
 
     BigSheet(final GaugePage g, String where, GaugeValue[] all, Limits.Range[] own, int at) {
         super(g);
@@ -41,7 +45,7 @@ final class BigSheet extends GaugeSheet {
         addView(graph = new Graph(), Ui.at(LEFT - 10f, TOP - 10f, W + 20f, H + 20f));
         addView(reading = new Reading(), Ui.at(84f, 130f, 350f, 280f));
         head = GaugeParts.Head.in(this, "", close);
-        sub = GaugeParts.text(this, "", 21f, 300, 106, GaugeParts.LINE, 40f, 85.8f, 500f);
+        sub = GaugeParts.text(this, "", 21f, 300, 106, GaugeParts.LINE, 40f, 85.8f, 900f);
         final Seg s = GaugeParts.seg(this, 984f, 44f, 280f, new Seg.Pick() {
             @Override
             public void on(int i) {
@@ -80,7 +84,8 @@ final class BigSheet extends GaugeSheet {
         }
         head.set(v.label);
         over.setVisibility(most() ? VISIBLE : INVISIBLE);
-        sub.setText(where + ", gauge " + of + " of " + n);
+        place = where + ", gauge " + of + " of " + n;
+        sub.setText(place);
         trace = v.scale() || v.switched() ? new Gauge.Trace(MINUTES[span] * 30, LEFT, TOP, W, H, v.switched() ? 0 : v.lo, v.switched() ? 1 : v.hi, 2.5f) : null;
         slot = -1;
         x = Double.NaN;
@@ -106,15 +111,18 @@ final class BigSheet extends GaugeSheet {
     @Override
     void feed(GaugeFeed f, double rpm, long now) {
         GaugeValue v = v();
-        boolean moves = v.id.equals(GaugeValue.OIL) && (Double.isNaN(this.rpm) || Math.abs(OilWatch.least((float) rpm) - OilWatch.least((float) this.rpm)) >= 0.5f);
+        // every reading is judged with the engine speed of now; the zones are only drawn again when they are somewhere else
+        this.rpm = rpm;
+        boolean moves = v.id.equals(GaugeValue.OIL) && zones(rpm) != zones(drawn);
         x = v.id.equals(Book.WIDEBAND) && Double.isNaN(f.now(v, now)) ? WidebandSet.afr((Wideband.Gauge) WidebandSet.gauge(Prefs.of(a))[0], f.volts(v, now)) : f.now(v, now);
+        String no = Double.isNaN(x) ? f.why(v, now) : null, says = no != null ? no : place;
+        if (!says.contentEquals(sub.getText())) sub.setText(says);
         GaugePast p = GaugePast.of(v.id);
         p.heard(x, now);
         if (moves) {
-            this.rpm = rpm;
+            drawn = rpm;
             scale.invalidate();
         }
-        this.rpm = moves || !v.id.equals(GaugeValue.OIL) ? rpm : this.rpm;
         reading.look();
         if (Double.isNaN(x) != gone) {
             gone = !gone;
@@ -127,6 +135,11 @@ final class BigSheet extends GaugeSheet {
         trace.limits(r == null ? Double.NaN : r.redLow, r == null ? Double.NaN : r.redHigh);
         trace.load(p, now);
         graph.invalidate();
+    }
+
+    /** Where they are at this engine speed, in half psi, and whether GM says what is normal there. */
+    private static int zones(double rpm) {
+        return Double.isNaN(rpm) ? -1 : Math.round(OilWatch.least((float) rpm) * 2f) * 2 + (rpm >= 400 && rpm <= 1000 ? 1 : 0);
     }
 
     @Override
@@ -193,14 +206,14 @@ final class BigSheet extends GaugeSheet {
             p.caps(c, AGO[span], LEFT, 452f, 18f, Gauge.FAINT, Paint.Align.LEFT);
             p.caps(c, "NOW", LEFT + W, 452f, 18f, Gauge.FAINT, Paint.Align.RIGHT);
             if (!v.scale()) return;
-            Limits.Range r = GaugeScale.range(v, own[at], rpm);
+            Limits.Range r = GaugeScale.range(v, own[at], drawn);
             if (r != null) {
                 zone(c, p, v.lo, r.redLow, Car.HOT_RED, true);
                 zone(c, p, Double.isNaN(r.redLow) ? v.lo : r.redLow, r.yellowLow, Car.HOT_AMBER, true);
                 zone(c, p, r.yellowHigh, Double.isNaN(r.redHigh) ? v.hi : r.redHigh, Car.HOT_AMBER, false);
                 zone(c, p, r.redHigh, v.hi, Car.HOT_RED, false);
             }
-            double lo = GaugeScale.normal(v, false, rpm), hi = GaugeScale.normal(v, true, rpm);
+            double lo = GaugeScale.normal(v, false, drawn), hi = GaugeScale.normal(v, true, drawn);
             if (!Double.isNaN(lo)) p.bar(c, LEFT + W + 8f, y(hi), 4f, y(lo) - y(hi), Gauge.QUIET);
         }
 
@@ -260,7 +273,7 @@ final class BigSheet extends GaugeSheet {
                 double r = i == 0 ? x : i == 1 ? p.lowest : p.highest;
                 // ten times a second, and mostly it is the same
                 long step = v.seen(r);
-                int lev = GaugeScale.level(v, own[at], r, rpm);
+                int lev = i == 0 ? GaugeScale.level(v, own[at], r, rpm) : i == 1 ? GaugeScale.lowest(v, own[at], p) : GaugeScale.highest(v, own[at], p);
                 if (!other && step == steps[i] && lev == levels[i]) continue;
                 steps[i] = step;
                 levels[i] = lev;

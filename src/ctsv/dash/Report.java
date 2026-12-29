@@ -109,7 +109,7 @@ final class Report {
             try (FileInputStream in = new FileInputStream(f)) {
                 // all of it: the radio was set up long before the latest lines, and the journal keeps the file small
                 BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-                for (String l; (l = r.readLine()) != null; ) if (Scrub.may(l)) lines.add(l.length() > LONGEST ? l.substring(0, LONGEST) : l);
+                for (String l; (l = r.readLine()) != null; ) if (Scrub.may(l = ReportLines.whole(l))) lines.add(l.length() > LONGEST ? l.substring(0, LONGEST) : l);
             } catch (Exception e) {
                 b.append("log: ").append(e.getClass().getSimpleName()).append('\n');
             }
@@ -181,7 +181,7 @@ final class Report {
                     if (in != null) in.close();
                     if (answer != 200) wrong = answer == 429 ? "Too many reports right now. Try again in an hour." : REFUSED + answer + "). Try again later.";
                 } catch (Exception e) {
-                    wrong = "It could not be sent. Check the radio's internet and try again.";
+                    wrong = "It could not be sent. " + Same.noNet();
                     Journal.warn("report: " + e);
                 } finally {
                     if (c != null) c.disconnect();

@@ -148,6 +148,7 @@ final class Car {
             Fluids.load(sp);
             Limits.load(sp);
             ServiceLog.load(sp);
+            Weather.files = new MapFiles(new java.io.File(c.getApplicationContext().createDeviceProtectedStorageContext().getCacheDir(), "roads"));
             Weather.load(sp);
         }
         tick(0f);

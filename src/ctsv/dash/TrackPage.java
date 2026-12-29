@@ -113,6 +113,7 @@ final class TrackPage extends GaugeContent {
             GaugeValue v = of(i);
             lev[i] = v == null ? 0 : GaugeScale.level(v, null, all[i], revs);
         }
+        run.started(GaugePast.started(), GaugePast.rested());
         run.heard(all, lev, Car.speedNow(), now);
         boolean w = ShiftLight.waits(all[TrackRun.OIL_TEMP], x[2]);
         if (w != waits) {
@@ -335,6 +336,7 @@ final class TrackPage extends GaugeContent {
         if (summary || trouble.what != null) return;
         for (int i = 0; i < five.length; i++) {
             float[] r = spot(i);
+            r = Spots.finger(r[0], r[1], r[2], r[3]);
             if (five[i] != null && px >= r[0] && px < r[0] + r[2] && py >= r[1] && py < r[1] + r[3]) {
                 g.big(p, five, i);
                 return;

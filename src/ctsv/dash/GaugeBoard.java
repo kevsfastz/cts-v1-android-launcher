@@ -162,6 +162,7 @@ final class GaugeBoard extends FrameLayout {
         private final Gauge g;
         private final float x, y;
         private long last;
+        private final Glide next = new Glide(this);
 
         Hand(Context c, Gauge g, RectF r) {
             super(c);
@@ -183,7 +184,7 @@ final class GaugeBoard extends FrameLayout {
             c.translate(-x, -y);
             if (g.move(c, held ? 0f : dt) && !held) {
                 last = t;
-                postInvalidateOnAnimation();
+                next.in(g.rest());
             } else last = 0L;
         }
     }

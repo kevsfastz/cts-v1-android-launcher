@@ -34,12 +34,38 @@ final class Trial {
     private static Asks.Sub speed;
     /** The reverse lamps: the wire of the backup camera hangs on them, so the radio says "reverse" because of this test. */
     static final String REVERSE = "42 AE01000010100000";
-    private static final long CAMERA_MS = 3000L;
+    /** GEAR_MS: two answers in a row may be missing */
+    private static final long CAMERA_MS = 3000L, GEAR_MS = 2000L;
     private static long reverseAt = -CAMERA_MS;
+    /** meanwhile only the switch in the transmission knows it: asked until the radio can be believed again, and when it was last heard */
+    private static Asks.Sub gear;
+    private static long gearAt;
+    private static boolean inReverse;
 
-    /** What the radio says about reverse now comes from our own test, or did a moment ago. */
+    /** What the radio says about reverse now comes from our own test, or did a moment ago, and the car has just said that it is not in reverse. */
     static boolean reverses() {
-        return (now != null && what.equals(REVERSE)) || SystemClock.elapsedRealtime() - reverseAt < CAMERA_MS;
+        long time = SystemClock.elapsedRealtime();
+        return gear != null && !inReverse && time - gearAt < GEAR_MS && time - reverseAt < CAMERA_MS;
+    }
+
+    private static void watchGear(long time) {
+        if (gear != null) gear.stop();
+        inReverse = false;
+        gearAt = reverseAt = time;
+        // bit 08 of the rear body's first packet
+        gear = Asks.job(new String[]{Again.TRUNK}, 400, new Asks.Heard() {
+            @Override
+            public void answer(String ask, int[] d, long at) {
+                if (d.length == 0) return;
+                gearAt = at;
+                inReverse = (d[0] & 0x08) != 0;
+                if (inReverse && now != null && what.equals(REVERSE)) letGo("the car is in reverse");
+            }
+
+            @Override
+            public void no(String ask, String why) {
+            }
+        });
     }
     private static String next;
     private static int nextSeconds;
@@ -72,8 +98,10 @@ final class Trial {
     /** what the car said about it before it began, and after it had it back */
     static int before = UNKNOWN, after = UNKNOWN;
     private static Reading shows;
+    /** the question of before, as long as its answer counts */
+    private static Asks.Sub first;
     private static boolean looked, comparing;
-    private static long lookAt, compareAt;
+    private static long lookAt, compareAt, overAt;
     private static int looks;
 
     /** The car has it back, and is just being asked whether it is as it was. */
@@ -97,6 +125,8 @@ final class Trial {
         before = after = UNKNOWN;
         looked = comparing = false;
         lookAt = 0;
+        if (first != null) first.stop();
+        first = null;
         since = SystemClock.elapsedRealtime();
         askedAt = 0;
         if (now != null) letGo("");
@@ -139,6 +169,8 @@ final class Trial {
         else Sender.letGo(op, why);
     }
 
+    static final String UNKNOWN_TEST = "The launcher does not know this test.";
+
     private static void not(String why) {
         next = null;
         said = why;
@@ -154,7 +186,7 @@ final class Trial {
         String no = engine ? Sender.engineNot() : Sender.sendNot();
         TestList.Test t = TestList.find(next, Engine.way());
         String low = LowBattery.not(time);
-        if (t == null && (!engine || Engine.not() == null)) no = "The launcher does not know this test.";
+        if (t == null && (!engine || Engine.not() == null)) no = UNKNOWN_TEST;
         else if (no == null && low != null) no = "Not now: " + low + ".";
         else if (no == null && t.starter) no = Rest.STARTER.not(time);
         CarState car = CarLink.state();
@@ -181,10 +213,12 @@ final class Trial {
         if (shows != null && !looked) {
             if (lookAt == 0) {
                 lookAt = time;
-                read(shows, false);
+                first = read(shows, false);
             }
             if (time - lookAt < READ_MS) return;
             looked = true;
+            // what comes from here on is about the test itself
+            first.stop();
         }
         // the engine computer does with its parts what it wants, the moment it has them back
         TestList.Test off = engine || shows == null || shows.off == null || before != OFF ? null : TestList.find(shows.off, Engine.way());
@@ -208,17 +242,7 @@ final class Trial {
         until = time + most;
         battery = new LowBattery(time);
         Journal.note("test: " + what);
-        // then only the switch in the transmission knows it: bit 08 of the rear body's first packet
-        if (what.equals(REVERSE)) speed = Asks.job(new String[]{Again.TRUNK}, 400, new Asks.Heard() {
-            @Override
-            public void answer(String ask, int[] d, long at) {
-                if (now != null && what.equals(REVERSE) && d.length > 0 && (d[0] & 0x08) != 0) letGo("the car is in reverse");
-            }
-
-            @Override
-            public void no(String ask, String why) {
-            }
-        });
+        if (what.equals(REVERSE)) watchGear(time);
         if (t.starter) speed = Asks.job(new String[]{Engine.ASK}, 100, new Asks.Heard() {
             @Override
             public void answer(String ask, int[] d, long at) {
@@ -238,12 +262,16 @@ final class Trial {
             if (now != null) look();
             if (now == null && next != null) begin();
             if (comparing) compare();
-            if (now != null || next != null || comparing) h.postDelayed(this, LOOK_MS);
+            if (gear != null && SystemClock.elapsedRealtime() - reverseAt >= CAMERA_MS) {
+                gear.stop();
+                gear = null;
+            }
+            if (now != null || next != null || comparing || gear != null) h.postDelayed(this, LOOK_MS);
         }
     };
 
-    private static void read(final Reading r, final boolean end) {
-        Asks.jobOnce(r.ask, new Asks.Heard() {
+    private static Asks.Sub read(final Reading r, final boolean end) {
+        return Asks.jobOnce(r.ask, new Asks.Heard() {
             @Override
             public void answer(String ask, int[] data, long at) {
                 if (r != shows) return;
@@ -254,7 +282,7 @@ final class Trial {
                 }
                 after = r.is(data);
                 // one that fades needs a moment more
-                if (after == before || looks >= 3) comparing = false;
+                if (after == (before == UNKNOWN ? OFF : before) || looks >= 3) comparing = false;
                 else compareAt = at;
             }
 
@@ -271,6 +299,8 @@ final class Trial {
     private static void compare() {
         long time = SystemClock.elapsedRealtime();
         if (Sender.given(op) == Held.GIVING) {
+            // no longer than the page waits for that
+            if (time - overAt >= Given.MOST_MS) comparing = false;
             compareAt = time;
             return;
         }
@@ -294,14 +324,15 @@ final class Trial {
         if (!Sender.on(op)) {
             String why = op.why();
             if (!why.isEmpty()) said = "Stopped: " + why + ".";
-            else if (!answered && said.isEmpty()) said = Same.NO_ANSWER;
+            else if (!answered && said.isEmpty()) said = Same.noAnswer();
             Journal.note("test: over" + (said.isEmpty() ? "" : ", " + said));
             now = null;
             if (speed != null) speed.stop();
             speed = null;
             state = OVER;
-            comparing = shows != null && answered && before != UNKNOWN;
-            compareAt = time;
+            // also when nobody knows how it was before: one that stays on must not go unsaid
+            comparing = shows != null && answered;
+            compareAt = overAt = time;
             lookAt = looks = 0;
             return;
         }
@@ -311,6 +342,7 @@ final class Trial {
         if (low != null) letGo(low);
         else if (rpm > 0 && !now.starter) letGo("the engine is being started");
         else if (rpm >= CATCHES_RPM) letGo("the engine runs");
+        else if (what.equals(REVERSE) && time - gearAt >= GEAR_MS) letGo("the car does not say whether it is in reverse");
         else if (sentAt > 0 && !answered && time - sentAt >= ANSWER_MS) letGo("the computer did not answer");
         else Sender.heldAlive(op);
     }

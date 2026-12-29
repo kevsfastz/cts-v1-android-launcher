@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 
 import java.util.ArrayList;
@@ -18,9 +19,13 @@ final class CodesPage extends MainActivity.Page {
     private Look.Line line;
     private Look.Text trouble, emptyTitle, emptyText;
     private LinearLayout list, empty;
-    private View tick, foot, scroll;
+    private View tick, foot;
+    private android.widget.ScrollView scroll;
     private CodeList shown;
     private boolean shownNow, asked, due;
+    /** what is open: "Old", "Non-critical", and lines of the last one by their names. Closed every time the page opens, as on the radio */
+    private final java.util.HashSet<String> open = new java.util.HashSet<String>();
+    private boolean turned;
     /** why the last request came to nothing */
     private String no = "";
 
@@ -87,6 +92,8 @@ final class CodesPage extends MainActivity.Page {
     @Override
     void shown() {
         due = true;
+        open.clear();
+        turned = true;
         fill();
     }
 
@@ -134,17 +141,28 @@ final class CodesPage extends MainActivity.Page {
             shown = null;
             return;
         }
-        if (l == shown && fresh == shownNow) return;
+        if (l == shown && fresh == shownNow && !turned) return;
         shown = l;
         shownNow = fresh;
+        turned = false;
         list.removeAllViews();
+        // the engine always stands first, whatever it has
+        if (!l.engine.isEmpty()) part(CodeList.ENGINE, fresh ? "Filled dot: right now. Ring: old." : "Filled dot: when last read. Ring: old.", l.engine);
+        else if (!l.engineSays().isEmpty()) {
+            LinearLayout head = k.row();
+            head.addView(k.text(CodeList.ENGINE, 15, 18, 500, k.text), k.rest(Look.WRAP));
+            head.addView(k.text(l.engineSays(), 13, 18, 400, k.dim));
+            list.addView(head, k.at(Look.FULL, Look.WRAP, 22));
+            list.addView(k.line(), k.at(Look.FULL, 1, 12));
+        }
         // the phone never says "now" about something it only heard earlier
-        part(fresh ? "Now" : "When last read", fresh ? "The car reports these right now." : "The car reported these at " + Words.clock(l.at) + ".", l.now, true);
-        part(fresh ? "From before" : "Before that", fresh ? "Stored in the car. Not happening now." : "Stored in the car. Were not happening then.", l.before, false);
+        part(fresh ? "Happening now" : "When last read", fresh ? "The car reports these right now." : "The car reported these at " + Words.clock(l.at) + ".", l.now);
+        if (folded("Old", fresh ? "Stored in the car. Not happening now." : "Stored in the car. Were not happening then.", l.before.size())) for (CodeList.Code c : l.before) code(c, 0);
+        if (folded("Non-critical", "Nothing you have to do anything about.", l.quiet.size())) for (ArrayList<CodeList.Code> x : l.lines()) line(x, fresh);
         if (!l.silent.isEmpty()) list.addView(k.text(l.noAnswer(), 13, 18, 400, k.dim), k.at(Look.FULL, Look.WRAP, 18));
     }
 
-    private void part(String title, String means, ArrayList<CodeList.Code> codes, boolean now) {
+    private void part(String title, String means, ArrayList<CodeList.Code> codes) {
         if (codes.isEmpty()) return;
         LinearLayout head = k.row();
         head.addView(k.text(title, 15, 18, 500, k.text), k.rest(Look.WRAP));
@@ -152,22 +170,85 @@ final class CodesPage extends MainActivity.Page {
         list.addView(head, k.at(Look.FULL, Look.WRAP, 22));
         list.addView(k.text(means, 13, 18, 400, k.dim));
         list.addView(k.line(), k.at(Look.FULL, 1, 6));
-        for (CodeList.Code c : codes) {
-            LinearLayout row = new LinearLayout(a);
-            row.setBaselineAligned(false);
-            row.setPadding(0, k.dp(13), 0, k.dp(13));
-            View dot = new View(a);
-            dot.setBackground(now ? k.shape(k.amber, 0, 0, 5) : k.shape(0, k.dim, 1.5f, 5));
-            row.addView(dot, k.at(9, 9, 8));
-            LinearLayout words = k.column();
-            words.addView(k.text(c.part.isEmpty() ? c.words : c.part, 17, 24, 400, now ? k.text : k.soft));
-            if (!c.means.isEmpty()) words.addView(k.text(c.means, 14, 20, 400, k.soft), k.at(Look.FULL, Look.WRAP, 3));
-            words.addView(k.spaced(k.text(c.number + "  " + c.computer + (c.part.isEmpty() ? "" : "\n" + c.words), 13, 18, 400, k.dim), 0.023f), k.at(Look.FULL, Look.WRAP, 4));
-            LinearLayout.LayoutParams p = k.rest(Look.WRAP);
-            p.leftMargin = k.dp(14);
-            row.addView(words, p);
-            list.addView(row);
-            list.addView(k.line(), k.at(Look.FULL, 1, 0));
+        for (CodeList.Code c : codes) code(c, 0);
+    }
+
+    /** The head of a group that opens with a tap, all of it: true when it is open. */
+    private boolean folded(String title, String means, int many) {
+        if (many == 0) return false;
+        LinearLayout words = k.column();
+        words.addView(k.text(title, 15, 18, 500, k.text));
+        words.addView(k.text(means, 13, 18, 400, k.dim));
+        turns(title, words, Integer.toString(many), 60, 10);
+        return open.contains(title);
+    }
+
+    /** Several non-critical codes that belong together. A tap shows each of them. */
+    private void line(ArrayList<CodeList.Code> l, boolean fresh) {
+        CodeList.Code c = l.get(0);
+        if (c.line.isEmpty()) {
+            code(c, 0);
+            return;
         }
+        boolean now = false;
+        for (CodeList.Code x : l) now |= x.now && fresh;
+        LinearLayout words = k.column();
+        words.addView(k.text(c.line, 17, 24, 400, k.soft));
+        words.addView(k.text(!now ? c.quiet : c.quiet.endsWith(".") ? "Now. " + c.quiet : c.quiet + ", now", 14, 20, 400, k.soft), k.at(Look.FULL, Look.WRAP, 3));
+        words.addView(k.spaced(k.text(CodeList.numbers(l), 13, 18, 400, k.dim), 0.023f), k.at(Look.FULL, Look.WRAP, 4));
+        String id = c.line + c.quiet;
+        turns(id, words, l.size() == 1 ? "" : Integer.toString(l.size()), 72, 0);
+        if (open.contains(id)) for (CodeList.Code x : l) code(x, 23);
+    }
+
+    /** A row that opens what is under it: its words, how many there are, and the sign for it. */
+    private void turns(String id, View words, String many, int high, int above) {
+        boolean is = open.contains(id);
+        LinearLayout row = k.row();
+        row.setMinimumHeight(k.dp(high));
+        row.setPadding(0, k.dp(11), 0, k.dp(11));
+        row.addView(words, k.rest(Look.WRAP));
+        row.addView(k.text(many, 13, 18, 400, k.dim));
+        ImageView sign = k.icon(R.drawable.i_down, 22, k.dim);
+        sign.setRotation(is ? 180f : 0f);
+        LinearLayout.LayoutParams p = k.at(22, 22, 0);
+        p.leftMargin = k.dp(8);
+        row.addView(sign, p);
+        row.setOnClickListener(x -> {
+            if (!open.remove(id)) open.add(id);
+            turned = true;
+            fill();
+            // what was opened has to be seen, not to begin under the buttons
+            if (open.contains(id)) list.post(() -> reach(id));
+        });
+        row.setTag(id);
+        list.addView(row, k.at(Look.FULL, Look.WRAP, above));
+        list.addView(k.line(), k.at(Look.FULL, 1, 0));
+    }
+
+    private void reach(String id) {
+        View v = list.findViewWithTag(id);
+        if (v != null) scroll.smoothScrollTo(0, list.getTop() + v.getTop());
+    }
+
+    /** One code. in: so far to the right, under the line it belongs to */
+    private void code(CodeList.Code c, int in) {
+        // what is non-critical lights nothing, also when it is there now
+        boolean now = c.now && c.quiet.isEmpty();
+        LinearLayout row = new LinearLayout(a);
+        row.setBaselineAligned(false);
+        row.setPadding(k.dp(in), k.dp(13), 0, k.dp(13));
+        View dot = new View(a);
+        dot.setBackground(now ? k.shape(k.amber, 0, 0, 5) : k.shape(0, k.dim, 1.5f, 5));
+        row.addView(dot, k.at(9, 9, 8));
+        LinearLayout words = k.column();
+        words.addView(k.text(c.part.isEmpty() ? c.words : c.part, 17, 24, 400, now ? k.text : k.soft));
+        if (!c.means.isEmpty()) words.addView(k.text(c.means, 14, 20, 400, k.soft), k.at(Look.FULL, Look.WRAP, 3));
+        words.addView(k.spaced(k.text(c.number + "  " + c.computer + (c.part.isEmpty() ? "" : "\n" + c.words), 13, 18, 400, k.dim), 0.023f), k.at(Look.FULL, Look.WRAP, 4));
+        LinearLayout.LayoutParams p = k.rest(Look.WRAP);
+        p.leftMargin = k.dp(14);
+        row.addView(words, p);
+        list.addView(row);
+        list.addView(k.line(), k.at(Look.FULL, 1, 0));
     }
 }

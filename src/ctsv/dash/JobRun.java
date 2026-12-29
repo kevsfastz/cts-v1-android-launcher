@@ -77,6 +77,8 @@ final class JobRun {
     /** what this page has said before the start is not asked a second time */
     private boolean skipped;
     private long readyAt;
+    /** it was begun on this page */
+    private boolean began;
     /** the reset of the oil life stands in the service log */
     private boolean logged;
 
@@ -223,15 +225,38 @@ final class JobRun {
         if (state() == WORK) return;
         skipped = logged = false;
         readyAt = 0;
+        began = true;
         if (Car.demoNow()) {
             job = null;
             play = new Play(kind);
             return;
         }
         play = null;
-        given.on();
         Job j = other != null ? other : made();
         if (j == null) return;
+        // right after the key the car can't be asked for a few seconds: that is no reason to give up
+        String no = Sender.sendNot();
+        if (Sender.NOT_READY.equals(no) || Sender.SLEEPS.equals(no)) {
+            job = null;
+            soon = j;
+            soonAt = SystemClock.elapsedRealtime();
+        } else begins(j);
+    }
+
+    /** what begins as soon as the car can be asked; so long it waits for that */
+    private Job soon;
+    private long soonAt;
+    static final long SOON_MS = 5000L;
+    private static final long LATE_MS = 1000L;
+
+    /** It was tapped, and only the car is not there yet. */
+    boolean soon() {
+        return soon != null;
+    }
+
+    private void begins(Job j) {
+        soon = null;
+        given.on();
         job = Job.begin(j);
         // its first page is what stood here before the start
         if (job.state == Job.WAITS && (kind == Kind.BLEED || kind == Kind.PEDAL || kind == Kind.TRACTION || kind == Kind.SELF_TEST)) job.choose(0);
@@ -239,6 +264,7 @@ final class JobRun {
 
     int state() {
         if (play != null) return play.over ? play.ended.isEmpty() ? DONE : STOPPED : WORK;
+        if (soon != null) return WORK;
         return job == null ? BEFORE : job.state == Job.DONE ? DONE : job.state == Job.STOPPED ? STOPPED : WORK;
     }
 
@@ -277,7 +303,8 @@ final class JobRun {
     private void end(String why) {
         if (play != null) {
             if (!play.over) play.end(why.isEmpty() ? "Stopped." : "Stopped: " + why + ".");
-        } else if (job != null) job.stop(why);
+        } else if (soon != null) soon = null;
+        else if (job != null) job.stop(why);
     }
 
     /** the end of it stood on the screen */
@@ -296,8 +323,46 @@ final class JobRun {
         end(why);
     }
 
+    /** It never began, because the car could not be asked: then it can be tried once more. */
+    boolean again() {
+        return play == null && job != null && state() == STOPPED && Said.why(job.said);
+    }
+
+    /** Back to what stands there before the start. */
+    void anew() {
+        if (state() == WORK) return;
+        if (job != null) closed = job;
+        job = null;
+        play = null;
+        look();
+    }
+
+    private final Said.Watch told = new Said.Watch(), late = new Said.Watch();
+
+    /** What came of it belongs to this start of the car. Not where he still has something to do about it: a screw to close, air to put back. */
+    private boolean old() {
+        boolean other = told.otherKey(play == null && soon == null && job != null && job.state >= Job.DONE ? job.said + " " : "");
+        return again() ? other || Said.over(job.said) : other && kind != Kind.BLEED && kind != Kind.TEACH && (state() == DONE ? kind == Kind.CRANK || kind == Kind.OIL : left().isEmpty());
+    }
+
+    /** The car has not said that it has everything back. "After 5 seconds" is no news any more a few minutes later. */
+    private String unsaid() {
+        String s = job != null && job.held() && given() == Held.UNSAID ? UNSAID : "";
+        return late.over(s) ? "" : s;
+    }
+
     /** As often as wanted. */
     void look() {
+        if (soon != null) {
+            long waited = SystemClock.elapsedRealtime() - soonAt;
+            boolean can = Sender.sendNot() == null;
+            // nobody has looked here meanwhile, the radio slept or another app was in front: what was tapped before that does not begin any more
+            if (Car.demoNow() || (can && waited > SOON_MS + LATE_MS)) soon = null;
+            else if (can || waited >= SOON_MS) begins(soon);
+        }
+        if (old()) anew();
+        // this one only reads until somebody taps: it begins by itself
+        if (kind == Kind.OIL && state() == BEFORE && began) begin();
         seen = job != null && job.state >= Job.DONE;
         if (play != null) {
             play.look();
@@ -381,6 +446,11 @@ final class JobRun {
     Words words() {
         Words w = new Words();
         if (state() == BEFORE) return w;
+        if (soon != null) {
+            w.big = "One moment";
+            w.line = "The car can't be asked yet. It begins as soon as it can.";
+            return w;
+        }
         if (state() == DONE) {
             done(w);
             // it went well, and still the car may not have said yet that it has everything back
@@ -388,7 +458,7 @@ final class JobRun {
             if (back == Held.GIVING) {
                 w.big = "One moment";
                 w.line = "Switching everything off...";
-            } else if (back == Held.UNSAID) w.line = UNSAID + " " + w.line;
+            } else if (back == Held.UNSAID) w.line = (unsaid() + " " + w.line).trim();
             return w;
         }
         if (state() == STOPPED) {
@@ -399,7 +469,7 @@ final class JobRun {
             else if (w.line.equals("Stopped.")) w.line = "";
             else w.big = "It did not work";
             if (w.line.length() > 0 && !w.line.endsWith(".")) w.line += ".";
-            if (job != null && job.held()) w.line = (w.line + " " + (given() == Held.GIVING ? "Switching everything off..." : given() == Held.UNSAID ? UNSAID : "Everything is off again.")).trim();
+            if (job != null && job.held()) w.line = (w.line + " " + (given() == Held.GIVING ? "Switching everything off..." : given() == Held.UNSAID ? unsaid() : "Everything is off again.")).trim();
             else if (w.line.isEmpty()) w.line = half() ? "" : play != null && play.i > 0 ? "Everything is off again." : "Nothing was changed.";
             w.line = (w.line + left()).trim();
             return w;
@@ -455,7 +525,7 @@ final class JobRun {
     private String left() {
         if (kind == Kind.BLEED) return " Close the bleed screw that is open.";
         if (half()) return kind == Kind.OIL ? " It may be written already. Open this page again to see." : " Only the first step was done. Do both again from the start.";
-        return kind == Kind.FOBS && at() >= FobJob.FOB ? " Only the fobs taught just now may work. Teach all of them again." : "";
+        return kind == Kind.FOBS && at() >= FobJob.FOB ? " Only the fobs taught just now may work. Try every fob, or teach all of them again." : "";
     }
 
     private void bleed(Words w, int at, int wheel) {
@@ -594,8 +664,9 @@ final class JobRun {
                 w.buttons = new String[]{"Next"};
                 break;
             case FobJob.AGAIN:
-                w.big = "Fob " + n + " was not learned";
-                w.line = "Hold both buttons together, close to the car.";
+                // the car says it once, and that word can get lost
+                w.big = "Nothing heard from fob " + n;
+                w.line = "It may be learned all the same. Hold both buttons together once more, close to the car.";
                 w.buttons = new String[]{"Try again"};
                 break;
             default:

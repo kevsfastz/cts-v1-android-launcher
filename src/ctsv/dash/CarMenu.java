@@ -59,11 +59,28 @@ final class CarMenu {
             Journal.note("car menu: given up, " + why);
         }
         item = -1;
+        askedAt = 0;
         H.removeCallbacks(quiet);
+        H.removeCallbacks(still);
         Arrays.fill(has, -1);
         status = why;
         tell();
     }
+
+    /** Once a second while the page is in front: as long as nothing is known it is asked again, so nobody has to open the page once more. */
+    static void look() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (told.over(saving() ? "" : status)) {
+            status = "";
+            tell();
+        }
+        if (!any() && !saving() && Sender.sendNot() == null && !Car.moving() && (askedAt == 0 || now - askedAt >= AGAIN_MS)) read();
+    }
+
+    private static final Said.Watch told = new Said.Watch();
+    private static final long AGAIN_MS = 5000L;
+    /** when it was asked last; 0 = not since the car went away */
+    private static long askedAt;
 
     static void read() {
         if (saving()) return;
@@ -74,6 +91,7 @@ final class CarMenu {
         // each one can be changed as soon as the car has said what it is now
         Arrays.fill(has, -1);
         boolean asked = true;
+        askedAt = android.os.SystemClock.elapsedRealtime();
         for (String q : ASK) asked &= Sender.menu(q);
         if (!asked) status = Sender.why();
         else {
@@ -88,7 +106,7 @@ final class CarMenu {
         @Override
         public void run() {
             if (!any()) {
-                status = "No answer. Turn the key on and open this page again.";
+                status = Sender.sendNot() == null ? "No answer. It is asked again." : "No answer. Turn the key on.";
                 tell();
             }
         }
@@ -129,6 +147,8 @@ final class CarMenu {
             else {
                 item = which;
                 want = v;
+                // from here on the line is about this one
+                H.removeCallbacks(still);
                 status = "Saving...";
                 Journal.note("car menu: " + sent + ", it had " + String.format(Locale.US, "%02X", has[which]));
                 H.removeCallbacks(noAnswer);
@@ -148,11 +168,27 @@ final class CarMenu {
         public void run() {
             Sender.forget(sent);
             // it may have taken it all the same, so it is asked again
-            has[item] = -1;
+            has[item] = LOST;
             Sender.menu(ASK[item]);
             item = -1;
             status = "No answer. Reading it again.";
+            H.removeCallbacks(still);
+            H.postDelayed(still, ANSWER_MS);
             Journal.note("car menu: no answer");
+            tell();
+        }
+    };
+
+    /** The car had this setting, and has not said what it is after a change that got no answer. */
+    static final int LOST = -2;
+
+    private static final Runnable still = new Runnable() {
+        @Override
+        public void run() {
+            boolean lost = false;
+            for (int v : has) lost |= v == LOST;
+            if (!lost) return;
+            status = "The car has not said what that setting is now. Open this page again to read it.";
             tell();
         }
     };

@@ -41,6 +41,8 @@ final class Asks {
         private final int every, rank;
         private final Heard h;
         private final boolean once;
+        /** see again() */
+        private boolean apart;
         private final long since;
         private volatile boolean over;
 
@@ -96,6 +98,12 @@ final class Asks {
             return false;
         }
 
+        /** nobody else wants it: somebody who looks at it does not wait for the others */
+        boolean apart() {
+            for (Sub s : subs) if (!s.apart) return false;
+            return true;
+        }
+
         int rank() {
             int r = WATCH;
             for (Sub s : subs) r = Math.min(r, s.rank);
@@ -145,6 +153,28 @@ final class Asks {
     /** Again and again while somebody looks; every = as often as wanted in ms, 0 = as fast as it goes. */
     static Sub watch(String[] asks, int every, Heard heard) {
         return add(new Sub(asks, Math.max(0, every), WATCH, false, heard));
+    }
+
+    /**
+     * With the cable alone nothing else is heard until a door has answered, for up to 164 ms. With all of them right after one another a car
+     * that begins to roll was taken for one that stands for 1032 ms; with so much between two of them it was 650 at most, over the 26
+     * recorded drives and 19 different moments for the first question. The brake computer says the speed about every 112 ms: three times.
+     */
+    static final long APART_MS = 350L;
+    private static long apartAt = -10000L;
+
+    /** For a second look at something that can wait a moment: the cable listens for a while before the next one of these. */
+    static Sub again(String ask, int every, Heard heard) {
+        Sub s = new Sub(new String[]{ask}, every, WATCH, false, heard);
+        s.apart = true;
+        return add(s);
+    }
+
+    /** The same for one answer. */
+    static void again(String ask, Heard heard) {
+        Sub s = new Sub(new String[]{ask}, 0, ONCE, true, heard);
+        s.apart = true;
+        add(s);
     }
 
     static void once(String ask, Heard heard) {
@@ -216,6 +246,19 @@ final class Asks {
         return any;
     }
 
+    /** The body network was left for the engine in the last moments. */
+    static boolean visits(long now) {
+        return now - visitAt < VISITS_MS;
+    }
+
+    /** Nobody waits for one answer, and nothing is being done in the car: only values that are looked at, if at all. */
+    static boolean free() {
+        synchronized (lock) {
+            for (One o : all.values()) if (o.rank() != WATCH) return false;
+        }
+        return true;
+    }
+
     /** Somebody waits for something of the engine, as fast as it goes. */
     static boolean fast() {
         return anyFast;
@@ -257,7 +300,7 @@ final class Asks {
                         // right after a start the check has not passed yet: that is no news for somebody who can wait a moment
                         boolean news = no != null && !no.equals(s.told[i]) && (!soon || late);
                         if (news || (s.once && late)) {
-                            s.told[i] = no != null ? no : NO_ANSWER;
+                            s.told[i] = no != null ? no : Same.noAnswer();
                             tell.add(new Object[]{s, o.ask, s.told[i]});
                         }
                     }
@@ -269,7 +312,7 @@ final class Asks {
                 if (s.once) end(s);
                 say(s, (String) t[1], (String) t[2]);
             }
-            Again.look(now, now - visitAt < VISITS_MS && !Sender.ownEngine());
+            Again.look(now, visits(now) && !Sender.ownEngine());
             looking = any;
             if (looking) h.postDelayed(this, LOOK_MS);
         }
@@ -365,7 +408,7 @@ final class Asks {
                 int every = Math.max((int) SAME_MS, o.every());
                 // over there already: what is due in a moment goes along
                 long due = o.askedAt < 0 ? 0 : o.askedAt + every - (away > 0 ? Math.min(every / 4, SOON_MS) : 0);
-                if (now < Math.max(due, o.notBefore)) continue;
+                if (now < Math.max(due, o.notBefore) || (now - apartAt < APART_MS && o.apart())) continue;
                 double late = (o.askedAt < 0 ? 1000 : (now - o.askedAt) / (double) Math.max(every, FLOOR_MS)) + (WATCH - rank) * 100000.0;
                 if (best != null && late <= most) continue;
                 best = o;
@@ -424,6 +467,7 @@ final class Asks {
                 visitAt = now;
                 return;
             }
+            if (o != null && o.apart()) apartAt = now;
             bodyAt[bodyN] = now;
             bodyN = (bodyN + 1) % BODY_MOST;
         }
@@ -446,7 +490,7 @@ final class Asks {
         if (o == PROBE) found(false, false, false, now);
         else {
             if (AskList.ofEngine(o.ask) && o.silent >= 3) Engine.doubt();
-            nothing(o, NO_ANSWER, now);
+            nothing(o, Same.noAnswer(), now);
         }
     }
 
@@ -540,7 +584,7 @@ final class Asks {
                 if (no >= 0) refused(o, no, at);
                 else {
                     if (o.silent >= 3) Engine.doubt();
-                    nothing(o, trouble != null ? Engine.SILENT : NO_ANSWER, at);
+                    nothing(o, trouble != null ? Engine.SILENT : Same.noAnswer(), at);
                 }
                 return null;
             }

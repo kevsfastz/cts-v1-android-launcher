@@ -38,7 +38,8 @@ final class Codes {
     static final LinkedHashMap<String, List<String>> found = new LinkedHashMap<String, List<String>>();
 
     static final LinkedHashMap<String, Integer> status = new LinkedHashMap<String, Integer>();
-    static boolean reading;
+    /** the reader looks at it as well */
+    static volatile boolean reading;
     static long readAt;
     /** when a computer has said last that it has cleared its codes */
     static long clearedAt;
@@ -63,9 +64,14 @@ final class Codes {
     private static final long FIND_MS = 700L;
 
     static boolean readAll() {
-        // fans that run go on: the engine computer hears that we are here right before, and then nothing goes over there for a while
-        Sender.hereFirst();
-        if (!Sender.tech(READ_ALL)) return false;
+        // all of them are being cleared, and are read right after that
+        if (ClearAll.clears()) return true;
+        // the one that goes on is as good as a new one, but not when something was cleared while it went on
+        if (reading) {
+            more |= clearedAt >= readAt;
+            return true;
+        }
+        if (!Sender.techNow()) return false;
         // the engine's list of the last time is not wanted any more
         Sender.withdraw(READ);
         found.clear();
@@ -76,27 +82,68 @@ final class Codes {
         again = 0;
         reading = true;
         readAt = SystemClock.elapsedRealtime();
-        looked = false;
-        asks = 1;
-        Asks.hush(readAt, READ_MS - 200);
+        looked = went = more = false;
+        asks = outs = once = 0;
+        long wait = overAt == 0 ? 0 : Math.max(0, overAt + REST_MS - readAt);
+        Asks.hush(readAt, wait + READ_MS - 200);
+        H.removeCallbacks(first);
         H.removeCallbacks(second);
         H.removeCallbacks(readDone);
         H.removeCallbacks(engineLate);
-        H.postDelayed(readDone, OUT_MS);
+        H.postDelayed(readDone, wait + OUT_MS);
+        if (wait > 0) H.postDelayed(first, wait);
+        else first.run();
         tell();
         return true;
     }
+
+    /**
+     * One that began a second after the last one had ended heard only 15 of 18 (12/26/2026), and right after a read the doors are asked what was
+     * missed meanwhile. So the last one is really over first, and nobody else asks anything until this one is out.
+     */
+    private static final long REST_MS = 2000L;
+    private static long overAt;
+    /** the computers that have answered such a request in this connection: they are there */
+    private static final java.util.HashSet<String> there = new java.util.HashSet<String>();
+    /** how many had answered when they were asked for the second time */
+    private static int once;
+
+    /** one of this read's own requests has left: only from then on an answer is one to it. The reader's thread sets it. */
+    static volatile boolean went;
+    /** how many of them are known to be on the wire */
+    private static int outs;
+    /** somebody wants another read after this one */
+    private static boolean more;
+
+    private static final Runnable first = new Runnable() {
+        @Override
+        public void run() {
+            if (!reading || asks > 0) return;
+            // fans that run go on: the engine computer hears that we are here right before, and then nothing goes over there for a while
+            Sender.hereFirst();
+            asks = 1;
+            if (Sender.tech(READ_ALL)) return;
+            // the key was turned off meanwhile
+            H.removeCallbacks(readDone);
+            readDone.run();
+        }
+    };
 
     /** how often all of them were asked for this list */
     private static int asks;
 
     /** Main thread: the request is on the wire, and their time begins. */
     static void out() {
-        if (!reading || engine != NOT || looked) return;
+        if (!reading) return;
+        outs++;
+        if (engine != NOT || looked) return;
         H.removeCallbacks(readDone);
         H.removeCallbacks(second);
         if (asks == 1) H.postDelayed(second, AGAIN_MS);
-        H.postDelayed(readDone, asks == 2 ? READ_MS - AGAIN_MS : READ_MS);
+        long rest = asks > 1 ? READ_MS - AGAIN_MS : READ_MS;
+        // nobody asks anything until it is clear whether they are asked once more
+        Asks.hush(SystemClock.elapsedRealtime(), rest + 100L);
+        H.postDelayed(readDone, rest);
     }
 
     /**
@@ -107,19 +154,29 @@ final class Codes {
         @Override
         public void run() {
             if (!reading || engine != NOT || looked || asks != 1) return;
+            once = found.size();
             Sender.hereFirst();
-            if (Sender.tech(READ_ALL)) asks++;
+            if (!Sender.tech(READ_ALL)) return;
+            asks++;
+            // it may have to wait for something more important: their time begins when it is out
+            H.removeCallbacks(readDone);
+            H.postDelayed(readDone, OUT_MS);
         }
     };
 
     private static final Runnable readDone = new Runnable() {
         @Override
         public void run() {
-            // not one of them, and the car is heard: that is no answer. It is asked once more before anybody says that nobody is there
-            if (engine == NOT && !looked && found.isEmpty() && asks < 3 && Sender.tech(READ_ALL)) {
+            // not one of them, and the car is heard, or one that is there has said nothing both times: that is no answer. They are asked
+            // once more before anybody says so
+            if (engine == NOT && !looked && asks < 3 && (found.isEmpty() || !found.keySet().containsAll(there)) && Sender.tech(READ_ALL)) {
                 H.removeCallbacks(second);
-                asks++;
-                Journal.note("codes: nobody answered, asked once more");
+                Sender.hereFirst();
+                Asks.hush(SystemClock.elapsedRealtime(), READ_MS - AGAIN_MS);
+                asks = 3;
+                java.util.TreeSet<String> not = new java.util.TreeSet<String>(there);
+                not.removeAll(found.keySet());
+                Journal.note("codes: asked a third time, " + (found.isEmpty() ? "nobody answered" : "no answer from " + not));
                 H.postDelayed(this, OUT_MS);
                 return;
             }
@@ -130,14 +187,37 @@ final class Codes {
                 return;
             }
             if (engine == NOT && engineToo()) return;
+            // one that is still in the line is not wanted any more: it would come in the middle of whatever is done next
+            if (outs < asks) Sender.forget(READ_ALL);
             reading = false;
-            Journal.note("codes: read, " + found.size() + " modules answered: " + summary());
+            overAt = SystemClock.elapsedRealtime();
+            Journal.note(outs == 0 ? "codes: not read, the request did not go out" : "codes: read, " + found.size() + " modules answered, " + once + " the first time: " + summary());
             java.util.LinkedHashSet<String> now = new java.util.LinkedHashSet<String>();
             for (String m : found.keySet()) for (String c : found.get(m)) now.add(m + " " + c);
             ServiceLog.codes(now, found.keySet());
+            if (airBag) airBagSaid(found.get(CodeSort.AIR_BAG));
             tell();
+            if (more) readAll();
         }
     };
+
+    // ---------- the air bag lamp, when nobody has heard whether it went out ----------
+
+    private static boolean airBag;
+
+    /** Its computer is only ever asked for its codes: whether one of them is there now says the same as the lamp. */
+    static void airBag() {
+        airBag = true;
+        if (!readAll()) airBagSaid(null);
+    }
+
+    private static void airBagSaid(List<String> codes) {
+        airBag = false;
+        boolean now = false;
+        if (codes != null) for (String c : codes) now |= current(CodeSort.AIR_BAG, c);
+        CarState car = CarLink.state();
+        if (car != null) car.airBagSaid(codes == null ? null : (Boolean) now);
+    }
 
     /** The engine's own network, after the others: over there nobody hears their answers. False: this car or adapter has none. */
     private static boolean engineToo() {
@@ -237,7 +317,11 @@ final class Codes {
 
     /** Another connection may be another car, or this one after somebody has repaired it. */
     static void forget() {
+        H.removeCallbacks(first);
         H.removeCallbacks(second);
+        overAt = 0;
+        more = false;
+        there.clear();
         H.removeCallbacks(readDone);
         H.removeCallbacks(engineLate);
         found.clear();
@@ -245,9 +329,14 @@ final class Codes {
         status.clear();
         type.clear();
         engine = NOT;
-        reading = false;
+        reading = airBag = false;
         readAt = clearedAt = 0;
         tell();
+    }
+
+    /** The car is in the middle of something a read would come into: a test, a job, or a clear that has not been answered yet. */
+    static boolean taken() {
+        return ClearAll.on() || cleared.containsValue("Clearing") || Job.busy() || Trial.on() || Trial.compares();
     }
 
     private static final LinkedHashMap<String, Object> clearing = new LinkedHashMap<String, Object>();
@@ -284,6 +373,9 @@ final class Codes {
         if (b[3].equals("59") && b.length >= 6) {
             // a job asks the brakes for their codes in between: that is not the list of all of them
             if (Job.busy() && !reading) return;
+            // a late one to the last read, or to somebody else: what it says may be over
+            if (reading && !went) return;
+            if (reading) there.add(module);
             int hi = Integer.parseInt(b[4], 16), lo = Integer.parseInt(b[5], 16);
             List<String> l = found.get(module);
             if (l == null) {

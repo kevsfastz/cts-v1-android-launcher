@@ -12,6 +12,7 @@ import java.util.Locale;
  */
 final class Tech2Live extends Deck.Screen {
     static final String MOST = "Four at most. Let one go first.";
+    /** lower than a finger needs (Spots.FINGER), on purpose: seven values at once matter more here (12/28/2026) */
     private static final float TOP = 96f, ROW = 56f, GROUP = 58f;
     private static final int EVERY_MS = 1000;
     private static final float MOST_WIDE = 330f;
@@ -53,7 +54,7 @@ final class Tech2Live extends Deck.Screen {
                 fill();
             }
         });
-        v.addView(search, Ui.at(520f, 21f, 300f, 46f));
+        v.addView(search, Ui.at(520f, 21f - SearchBox.ROUND, 300f, Spots.FINGER));
         watch = pill("Watch", 836f, 21f, 148f, 46f, 18f, new Runnable() {
             @Override
             public void run() {
@@ -176,13 +177,14 @@ final class Tech2Live extends Deck.Screen {
             for (int i = 0; i < groups.size() && i < many.size(); i++) {
                 float y = 8f + i * GROUP;
                 if (y > bottom || y + 52f < top) continue;
-                boolean on = i == group, down = spot(0f, y, 220f, 52f, i);
+                // what takes the finger goes on until the next one
+                boolean on = i == group, down = spot(0f, y - (GROUP - 52f) / 2f, 220f, GROUP, i);
                 Ink.tile(c, 0f, y, 220f, 52f, on ? Ink.ON : down ? Ink.DOWN : Ink.PLAIN);
                 String n = String.valueOf(many.get(i));
                 float w = Ink.wide(n, 18f, 300, 100);
                 // a long one stands in two lines: its letters stay as large as they can be read
-                String[] l = Ink.wide(groups.get(i), 17f, on ? 400 : 300, 100) <= 176f - w ? new String[]{groups.get(i)} : Ink.lines(groups.get(i), 18f, on ? 400 : 300, 100, 176f - w, 2);
-                if (l.length == 1) Ink.fit(c, l[0], 18f, y + 33f, 21f, 17f, on ? 400 : 300, 100, on ? Ui.WHITE : Ink.NAME, 176f - w);
+                String[] l = Ink.wide(groups.get(i), 18f, on ? 400 : 300, 100) <= 176f - w ? new String[]{groups.get(i)} : Ink.lines(groups.get(i), 18f, on ? 400 : 300, 100, 176f - w, 2);
+                if (l.length == 1) Ink.fit(c, l[0], 18f, y + 33f, 21f, 18f, on ? 400 : 300, 100, on ? Ui.WHITE : Ink.NAME, 176f - w);
                 else for (int k = 0; k < l.length; k++) Ink.left(c, l[k], 18f, y + 22.5f + k * 20f, 18f, on ? 400 : 300, 100, on ? Ui.WHITE : Ink.NAME);
                 Ink.left(c, n, 204f - w, y + 32.5f, 18f, 300, 100, on ? Ui.WHITE : Ink.QUIET);
             }
@@ -231,12 +233,12 @@ final class Tech2Live extends Deck.Screen {
                 // a long word gives way to its short one, then it gets smaller, and only then it is cut
                 if (Ink.wide(t, 26f, 300, 118) > MOST_WIDE) t = v.brief(t);
                 float size = Ink.fits(t, 26f, 18f, 300, 118, MOST_WIDE);
-                float at = Ink.reading(c, Ink.cut(t, size, 300, 118, MOST_WIDE), Reads.unit(v, t), 700f, y + 36f, size, t.equals(Book.NONE) ? 0xff7f8892 : Ui.WHITE);
+                float at = Ink.reading(c, Ink.cut(t, size, 300, 118, MOST_WIDE), Reads.unit(v, t), 700f, y + 36f, size, t.equals(Book.NONE) ? 0xff9da0a4 : Ui.WHITE);
                 if (v.forGm) {
                     Tech2Test.forGm(c, at - 18f, y + 34f);
-                    at -= 18f + Ink.capsWide("FOR GM", 13f);
+                    at -= 18f + Ink.capsWide("FOR GM", 18f);
                 }
-                Ink.fit(c, v.name, 52f, y + 35f, 22f, 15f, 300, 106, on ? Ui.WHITE : Ui.TEXT, at - 20f - 52f);
+                Ink.fit(c, v.name, 52f, y + 35f, 22f, 18f, 300, 106, on ? Ui.WHITE : Ui.TEXT, at - 20f - 52f);
                 Ink.rule(c, 0f, y + 55f, 700f);
             }
         }

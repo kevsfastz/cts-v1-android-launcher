@@ -87,7 +87,7 @@ final class TrackSheet extends GaugeSheet {
     /** from one color to the next */
     private static final float STEP = 78f;
 
-    private final class Colors extends View {
+    private final class Colors extends View implements Spots.Has {
         private final Paint name = Ui.paint(20f, 300, 100, GaugeParts.LINE, Paint.Align.CENTER);
 
         Colors() {
@@ -114,6 +114,11 @@ final class TrackSheet extends GaugeSheet {
                 name.setTextAlign(red ? Paint.Align.LEFT : Paint.Align.CENTER);
                 c.drawText(red ? "Red is also the color for trouble. Trouble stays on and says what is wrong." : ShiftLight.NAME[i], red ? 250f : x + 28f, 462f, name);
             }
+        }
+
+        @Override
+        public void spots(Spots to) {
+            for (int i = 0; i < ShiftLight.COLOR.length; i++) to.add(ShiftLight.NAME[i], 10f + STEP * i, 10f, 56f, 56f, STEP * i - 1f, 0f, STEP, 76f);
         }
 
         @Override

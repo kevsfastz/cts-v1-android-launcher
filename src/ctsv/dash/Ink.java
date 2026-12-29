@@ -53,14 +53,18 @@ final class Ink {
         left(c, s, x - wide(s, size, wght, wdth) / 2f, base, size, wght, wdth, color);
     }
 
-    /** The size at which it fits, never under least. */
+    /** no letters are smaller than that, then the end is cut off */
+    private static final float SMALLEST = 14f;
+
+    /** The size at which it fits: not under least, unless its end would be cut off then. */
     static float fits(String s, float size, float least, int wght, int wdth, float width) {
         float w = wide(s, size, wght, wdth);
         if (w <= width) return size;
         float z = Math.max(least, (float) Math.floor(size * width / w * 2f) / 2f);
         // letters do not shrink evenly: half a size less can still be a hair too wide
         while (z > least && wide(s, z, wght, wdth) > width) z = Math.max(least, z - 0.5f);
-        return z;
+        // a whole sentence in smaller letters says more than half of one in larger ones
+        return least > SMALLEST && wide(s, z, wght, wdth) > width ? fits(s, least, SMALLEST, wght, wdth, width) : z;
     }
 
     /** As much of it as fits, with three dots behind it when that is not all. */
@@ -74,6 +78,16 @@ final class Ink {
     static void fit(Canvas c, String s, float x, float base, float size, float least, int wght, int wdth, int color, float width) {
         float z = fits(s, size, least, wght, wdth, width);
         left(c, cut(s, z, wght, wdth, width), x, base, z, wght, wdth, color);
+    }
+
+    /** One line as long as its letters are large enough, otherwise two around the same middle. */
+    static void two(Canvas c, String s, float x, float base, float size, float least, int wght, int wdth, int color, float width) {
+        if (wide(s, least, wght, wdth) <= width) {
+            fit(c, s, x, base, size, least, wght, wdth, color, width);
+            return;
+        }
+        String[] l = lines(s, least, wght, wdth, width, 2);
+        for (int i = 0; i < l.length; i++) left(c, l[i], x, base - 1f + (i - 0.5f) * least * 1.2f, least, wght, wdth, color);
     }
 
     /** Words over several lines, none wider than that; what does not fit into the last one is cut. */

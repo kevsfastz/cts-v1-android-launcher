@@ -46,7 +46,9 @@ final class Keep {
 
     /** "Dec 23, 10:12 AM", or "" when there is none */
     static String when(Context c) {
-        return allowed(c) && file().exists() ? new SimpleDateFormat("MMM d, h:mm a", Locale.US).format(new Date(file().lastModified())) : "";
+        if (!allowed(c) || !file().exists()) return "";
+        long at = file().lastModified();
+        return Today.known(at) ? new SimpleDateFormat("MMM d, h:mm a", Locale.US).format(new Date(at)) : "Date not known";
     }
 
     /** Can be told without the right to read it: is there a copy at all, from before the app was taken off the radio? */
@@ -92,18 +94,51 @@ final class Keep {
         }
     }
 
+    private static File tables() {
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Tech 2");
+    }
+
+    /** nothing of what was on its way before comes over a recording that has ended */
+    private static final Tape.Order order = new Tape.Order();
+
     /** What the Tech 2 pages have recorded, as a table any program can open: in Download, folder "Tech 2". null = saved */
     static String table(String name, String text) {
-        try {
-            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Tech 2");
-            if (!dir.isDirectory() && !dir.mkdirs()) return "The storage can't be written.";
-            if (!write(new File(dir, name), text)) return "The storage can't be written.";
-            Journal.note("tech 2: a recording was saved, " + text.length() + " letters");
-            return null;
-        } catch (Exception e) {
-            Journal.warn("tech 2: recording not saved: " + e.getClass().getSimpleName());
-            return "The recording could not be saved.";
+        synchronized (order) {
+            order.end(name);
+            try {
+                if (!tables().isDirectory() && !tables().mkdirs()) return "The storage can't be written.";
+                if (!write(new File(tables(), name), text)) return "The storage can't be written.";
+                Journal.note("tech 2: a recording was saved, " + text.length() + " letters");
+                return null;
+            } catch (Exception e) {
+                Journal.warn("tech 2: recording not saved: " + e.getClass().getSimpleName());
+                return "The recording could not be saved.";
+            }
         }
+    }
+
+    /** A recording that goes on, as far as it is: it may run for two hours, and the radio can lose its power in the last minute of them. */
+    static void soFar(final String name, final java.util.List<String> rows) {
+        final int part = order.part();
+        new Thread("recording") {
+            @Override
+            public void run() {
+                synchronized (order) {
+                    if (order.late(name, part)) return;
+                    try {
+                        if (tables().isDirectory() || tables().mkdirs()) write(new File(tables(), name), Tape.text(rows));
+                    } catch (IOException e) {
+                        // at its end it is said when nothing can be saved
+                        Journal.debug("tech 2: recording not saved so far: " + e);
+                    }
+                }
+            }
+        }.start();
+    }
+
+    /** A name nobody has in that folder yet: with a clock that begins anew at every start the same time comes again. */
+    static String tableName(String wanted) {
+        return Today.free(tables(), wanted, ".csv");
     }
 
     /** null = restored; it shows after the launcher was started again */
@@ -123,7 +158,7 @@ final class Keep {
         Context early = c.getApplicationContext().createDeviceProtectedStorageContext();
         try {
             // what is there now is written out and put aside, for the case that the launcher can't live with the others
-            Prefs.of(c).edit().commit();
+            if (!Prefs.of(c).edit().commit()) throw new IOException("the storage took nothing");
             copy(prefs(early), aside(early));
             if (!mark(early).createNewFile() && mark(early).length() > 0) throw new IOException("the mark is still there");
         } catch (IOException x) {
@@ -173,7 +208,7 @@ final class Keep {
         return new File(early.getFilesDir(), "settings-before.xml");
     }
 
-    /** there since a restore: empty = not started with it yet, longer = one start has begun */
+    /** there since a restore: empty = not started with it yet, longer = the starts that have begun, see AfterCut.again() */
     private static File mark(Context early) {
         return new File(early.getFilesDir(), "settings-restored");
     }
@@ -196,10 +231,9 @@ final class Keep {
         File m = mark(early);
         if (!m.exists()) return;
         try {
-            if (m.length() == 0) {
-                try (FileOutputStream o = new FileOutputStream(m)) {
-                    o.write('1');
-                }
+            String now = AfterCut.again(old(m), LastRun.boot(early));
+            if (now != null) {
+                if (!write(m, now)) throw new IOException("not renamed");
                 return;
             }
             copy(aside(early), prefs(early));
@@ -266,8 +300,8 @@ final class Keep {
         try {
             if (sp.getAll().isEmpty() && secondFile(early).exists()) {
                 Map<String, Object> all = AllSettings.back(read(secondFile(early)), sp.getAll(), true);
-                if (all != null) AllSettings.into(sp.edit(), all).commit();
-                Journal.warn("settings: the file was gone or damaged, " + (all == null ? "and so is the second copy" : all.size() + " came back from the second copy"));
+                boolean on = all != null && AllSettings.into(sp.edit(), Counters.asLast(all, Prefs.counters(early).getAll())).commit();
+                Journal.warn("settings: the file was gone or damaged, " + (all == null ? "and so is the second copy" : all.size() + " came back from the second copy" + (on ? "" : ", and the storage did not take them")));
             }
             Map<String, Object> to = AllSettings.steps(sp.getAll());
             if (!to.isEmpty()) {

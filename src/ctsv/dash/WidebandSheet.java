@@ -39,6 +39,8 @@ final class WidebandSheet extends GaugeSheet {
 
     private void keep(boolean anew) {
         WidebandSet.write(Prefs.of(a), o);
+        // the lowest, the highest and the graph were made with the scale before
+        GaugePast.forget(Book.WIDEBAND);
         changed = true;
         if (anew) look();
         else g.lookAgain();
@@ -87,13 +89,13 @@ final class WidebandSheet extends GaugeSheet {
         if (own) {
             final double[] p = WidebandSet.points(o);
             for (int i = 0; i < 2; i++) {
-                float row = 198f + 64f * i + y;
+                float row = 196f + 72f * i + y;
                 GaugeParts.label(right, "At", LEFT, row + 38f, 40f);
                 GaugeParts.label(right, "it shows", 678f, row + 38f, 110f);
                 volts(p, 2 * i, 432f, row + 28f, 232f, 0.05, "V", 2, 0, 5);
                 volts(p, 2 * i + 1, 788f, row + 28f, 196f, 0.1, "", 1, 5, 30);
             }
-            GaugeParts.rule(right, LEFT, 330f + y, 592f);
+            GaugeParts.rule(right, LEFT, 342f + y, 592f);
         } else {
             Wideband.Gauge w = WidebandSet.gauge(o);
             GaugeParts.label(right, "Scale", LEFT, 232f + y, 200f);
@@ -106,7 +108,7 @@ final class WidebandSheet extends GaugeSheet {
             }
             GaugeParts.rule(right, LEFT, 278f + y, 592f);
         }
-        right.addView(now = new Now(), Ui.at(380f, (own ? 338f : 286f) + y, 610f, 122f));
+        right.addView(now = new Now(), Ui.at(380f, (own ? 346f : 286f) + y, 610f, 122f));
         now();
     }
 
@@ -167,7 +169,7 @@ final class WidebandSheet extends GaugeSheet {
             };
             PickSheet.fades(makers);
             makers.setDivider(null);
-            makers.setDividerHeight(Ui.px(6f));
+            makers.setDividerHeight(0);
             makers.setAdapter(new android.widget.BaseAdapter() {
                 @Override
                 public int getCount() {
@@ -198,11 +200,11 @@ final class WidebandSheet extends GaugeSheet {
                     pick(i);
                 }
             });
-            // five rows and half of the next one
-            LayoutParams l = new LayoutParams(Ui.px(336f), Ui.px(320f));
+            // four rows and half of the next one
+            LayoutParams l = new LayoutParams(Ui.px(336f), Ui.px(4.5f * PickSheet.ROW));
             addView(makers, l);
             l = new LayoutParams(Ui.px(320f), Ui.px(30f));
-            l.topMargin = Ui.px(322f);
+            l.topMargin = Ui.px(326f);
             addView(new View(getContext()) {
                 @Override
                 protected void onDraw(Canvas c) {
@@ -218,8 +220,8 @@ final class WidebandSheet extends GaugeSheet {
                     pick(own.at);
                 }
             });
-            l = new LayoutParams(Ui.px(320f), Ui.px(52f));
-            l.topMargin = Ui.px(356f);
+            l = new LayoutParams(Ui.px(320f), Ui.px(PickSheet.ROW));
+            l.topMargin = Ui.px(336f);
             addView(own, l);
             makers.setSelection(chosen() == own.at ? 0 : Math.max(0, chosen() - 2));
         }
@@ -249,19 +251,23 @@ final class WidebandSheet extends GaugeSheet {
 
         @Override
         protected void onMeasure(int w, int h) {
-            setMeasuredDimension(Ui.px(320f), Ui.px(52f));
+            setMeasuredDimension(Ui.px(320f), Ui.px(PickSheet.ROW));
         }
 
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
             boolean me = at == chosen();
-            GaugeParts.tile(c, 0f, 0f, 320f, 52f, me);
+            // the one under the list ends where the others on the right do
+            boolean alone = at == WidebandSet.ID.length - 1;
+            float high = alone ? 52f : PickSheet.TILE, more = (high - 52f) / 2f;
+            c.translate(0f, alone ? PickSheet.ROW - high : PickSheet.IN);
+            GaugeParts.tile(c, 0f, 0f, 320f, high, me);
             Paint p = me ? on : name;
             if (at != of || me != mine) fit(p, me);
             p.setTextSize(second.isEmpty() ? 21f : 18f);
-            c.drawText(first, 18f, second.isEmpty() ? 33f : 22.5f, p);
-            c.drawText(second, 18f, 42.5f, p);
+            c.drawText(first, 18f, more + (second.isEmpty() ? 33f : 22.5f), p);
+            c.drawText(second, 18f, more + 42.5f, p);
         }
 
         /** A long name goes on two lines. */

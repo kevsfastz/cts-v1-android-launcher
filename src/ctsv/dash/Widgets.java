@@ -55,7 +55,7 @@ final class Widgets {
         }
     }
 
-    static final class Dock extends View {
+    static final class Dock extends View implements Spots.Has {
         static final String[] ICONS = {"home", "apps", "music", "nav", "phone", "moon"};
         static final float TOP = 517f;
 
@@ -130,10 +130,21 @@ final class Widgets {
             }
             return true;
         }
+
+        /** 58 wide each: the panel has room for no more between the edge and the song. The first and the last have the panel's own edge beside them. */
+        @Override
+        public void spots(Spots to) {
+            for (int i = 0; i < ICONS.length; i++) {
+                float at = FIRST + SIZE / 2f + i * STEP;
+                to.add("bar " + ICONS[i], at - SIZE / 2f, ICON_TOP - TOP, SIZE, SIZE, at - STEP / 2f, P[1] - 6f - TOP, STEP, 600f - P[1] + 6f);
+            }
+        }
     }
 
-    static final class Status extends View {
+    static final class Status extends View implements Spots.Has {
         static final float K = 1.5f, W = 400f, MID = 37f;
+        /** so far left of the bell it takes the finger */
+        private static final float BELL = 27f;
         String time = "", temp = "--°", who = "";
 
         int dot = -1;
@@ -144,7 +155,7 @@ final class Widgets {
                 bp = new Paint(Paint.FILTER_BITMAP_FLAG), dp = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float bellX, tempX, timeX;
         private boolean hint;
-        private final Paint word = Ui.paint(13.5f, 400, 104, 0xffaab1b9, Paint.Align.CENTER);
+        private final Paint word = Ui.paint(18f, 400, 100, 0xffaab1b9, Paint.Align.CENTER);
 
         /** The temperature can be tapped: said until he knows. */
         void hint(boolean on) {
@@ -200,7 +211,7 @@ final class Widgets {
             x -= big.measureText(time) + 14f * K;
             c.drawText(temp, x, base, big);
             tempX = x - big.measureText(temp);
-            if (hint) c.drawText("Weather", (tempX + x) / 2f, 11f, word);
+            if (hint) c.drawText("Weather", (tempX + x) / 2f, 15f, word);
             x -= big.measureText(temp) + 16f * K + 22f * K;
             bellX = x;
             c.drawBitmap(bell, x, MID - 11f * K, bp);
@@ -229,21 +240,40 @@ final class Widgets {
         public boolean onTouchEvent(MotionEvent e) {
             float x = e.getX() / Ui.s;
 
-            if (e.getAction() == MotionEvent.ACTION_DOWN) return x > bellX - 70f;
+            // the driver's letter in front of it does nothing: there the song's "next" takes the finger
+            if (e.getAction() == MotionEvent.ACTION_DOWN) return x > bellX - BELL;
             if (e.getAction() != MotionEvent.ACTION_UP || tap == null) return true;
             // the temperature opens the weather
             if (x >= tempX - 12f && x < timeX) tap.on(1);
-            else if (x > bellX - 24f && x < tempX - 12f) tap.on(0);
+            else if (x > bellX - BELL && x < tempX - 12f) tap.on(0);
             return true;
+        }
+
+        @Override
+        public void spots(Spots to) {
+            to.add("bell", bellX, MID - 11f * K, 22f * K, 22f * K, bellX - BELL, 0f, tempX - 12f - bellX + BELL, 2f * MID);
+            to.add("weather", tempX, MID - 12f * K, timeX - 14f * K - tempX, 24f * K, tempX - 12f, 0f, timeX - tempX + 12f, 2f * MID);
         }
     }
 
-    static final class Pill extends View {
+    static final class Pill extends View implements Spots.Has {
         String text;
         boolean on;
         private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x33ffffff),
-                tp = Ui.paint(15f, 300, 100, Ui.TEXT, Paint.Align.CENTER);
+                tp = Ui.paint(18f, 300, 100, Ui.TEXT, Paint.Align.CENTER);
         private final RectF r = new RectF();
+
+        private static int made;
+        private final int own = 1 + made++ % 63;
+
+        /**
+         * Android 8 draws all texts of the same color in one go. When one of them is clipped, like a row at the edge of a list, all of them are, to
+         * the outline they have together, and that is a hair too narrow: "Troubleshooting" lost the last stem of its g. So every pill has a
+         * color of its own, one that nobody can tell from the others: at most 3 of 255 beside it.
+         */
+        private int beside(int color) {
+            return color ^ (own & 3 | (own >> 2 & 3) << 8 | (own >> 4 & 3) << 16);
+        }
 
         Pill(Context c, String text) {
             super(c);
@@ -261,7 +291,35 @@ final class Widgets {
             invalidate();
         }
 
-        private boolean pale;
+        /** so much on each side of it takes the finger too, and is not drawn */
+        private float left, up, right, below;
+        /** as wide as it is drawn */
+        float wide;
+
+        /** Here it stands, and so large it is drawn. What takes the finger is never smaller than a finger needs, see Spots. */
+        void at(float x, float y, float w, float h) {
+            float[] f = Spots.finger(x, y, w, h);
+            at(x, y, w, h, x - f[0], y - f[1], f[0] + f[2] - x - w, f[1] + f[3] - y - h);
+        }
+
+        /** The same where another button is near: so much of the room on each side of it is its own. */
+        void at(float x, float y, float w, float h, float left, float up, float right, float below) {
+            wide = w;
+            this.left = left;
+            this.up = up;
+            this.right = right;
+            this.below = below;
+            setLayoutParams(Ui.at(x - left, y - up, left + w + right, up + h + below));
+            invalidate();
+        }
+
+        @Override
+        public void spots(Spots to) {
+            float w = getWidth() / Ui.s, h = getHeight() / Ui.s;
+            if (isEnabled()) to.add(text, left, up, w - left - right, h - up - below, 0f, 0f, w, h);
+        }
+
+        boolean pale;
 
         /** It can't be tapped now, and looks like it. */
         void pale(boolean is) {
@@ -303,14 +361,15 @@ final class Widgets {
             c.scale(Ui.s, Ui.s);
             float w = getWidth() / Ui.s, h = getHeight() / Ui.s;
             if (pale) c.saveLayerAlpha(0f, 0f, w, h, 82);
-            r.set(0.5f, 0.5f, w - 0.5f, h - 0.5f);
+            r.set(left + 0.5f, up + 0.5f, w - right - 0.5f, h - below - 0.5f);
+            float round = (h - up - below) / 2f;
             bg.setColor(on ? Ui.alpha(Theme.cur.glow, 0.28f) : (isPressed() ? 0x24ffffff : 0x0dffffff));
             edge.setColor(on ? Theme.cur.acc : 0x33ffffff);
-            tp.setColor(on ? Ui.WHITE : Ui.TEXT);
+            tp.setColor(beside(on ? Ui.WHITE : Ui.TEXT));
             if (lit != null) tp.setTypeface(on ? lit : Ui.face(300, 100));
-            c.drawRoundRect(r, h / 2f, h / 2f, bg);
-            c.drawRoundRect(r, h / 2f, h / 2f, edge);
-            c.drawText(text, w / 2f, h / 2f + tp.getTextSize() * 0.347f, tp);
+            c.drawRoundRect(r, round, round, bg);
+            c.drawRoundRect(r, round, round, edge);
+            c.drawText(text, (left + w - right) / 2f, (up + h - below) / 2f + tp.getTextSize() * 0.347f, tp);
             if (pale) c.restore();
         }
     }
@@ -338,12 +397,15 @@ final class Widgets {
             invalidate();
         }
 
-        /** In the place of the title, or in the middle. True when it was in the other one. */
-        boolean place(boolean title) {
-            float to = title ? TITLE_W : W;
-            if (to == w) return false;
+        private float x = X;
+
+        /** In the place of the title, or behind it: from there on, under 0 = in the middle. True when it was somewhere else. */
+        boolean place(boolean title, float from) {
+            float to = title ? TITLE_W : W, at = title ? TITLE_X : from >= 0f ? from : X;
+            if (to == w && at == x) return false;
             w = to;
-            setTranslationX(title ? (TITLE_X - X) * Ui.s : 0f);
+            x = at;
+            setTranslationX((x - X) * Ui.s);
             invalidate();
             return true;
         }
@@ -368,57 +430,13 @@ final class Widgets {
         }
     }
 
-    static final class ThemeTile extends View {
-        final Theme th;
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x29ffffff),
-                bp = new Paint(Paint.FILTER_BITMAP_FLAG), arc = Ui.stroke(2.4f, Ui.WHITE),
-                num = Ui.paint(38f, 200, 118, Ui.WHITE, Paint.Align.CENTER), mph = Ui.paint(9f, 400, 100, Ui.WHITE, Paint.Align.CENTER),
-                name = Ui.paint(16f, 300, 100, Ui.SOFT, Paint.Align.CENTER), sel = Ui.paint(12f, 400, 100, Ui.WHITE, Paint.Align.RIGHT);
-        private final RectF r = new RectF(0.5f, 0.5f, 179.5f, 229.5f), oval = new RectF(90f - 52f, 92f - 52f, 90f + 52f, 92f + 52f);
-
-        ThemeTile(Context c, Theme th) {
-            super(c);
-            this.th = th;
-            fill.setColor(0x09ffffff);
-
-            mph.setLetterSpacing(0.16f);
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            c.scale(Ui.s, Ui.s);
-            boolean on = Theme.cur == th;
-            c.drawBitmap(Look.tile(th), 0f, 0f, bp);
-            c.drawRect(r, fill);
-            edge.setColor(on ? th.acc : 0x29ffffff);
-            edge.setStrokeWidth(on ? 1.6f : 1f);
-            c.drawRect(r, edge);
-            arc.setColor(Ui.WHITE);
-            c.drawArc(oval, 128f, 104f, false, arc);
-            arc.setColor(0x66ffffff);
-            c.drawArc(oval, -52f, 104f, false, arc);
-            arc.setColor(th.acc);
-            c.drawArc(oval, 220f, 12f, false, arc);
-            c.drawText("64", 90f, 105f, num);
-            mph.setColor(th.acc);
-            c.drawText("MPH", 90f, 121f, mph);
-            name.setColor(on ? Ui.WHITE : Ui.SOFT);
-            name.setTypeface(Ui.face(on ? 400 : 300, 100));
-            c.drawText(th.name, 90f, 212f, name);
-            if (on) {
-                sel.setColor(th.acc);
-                c.drawText("Selected", 170f, 20f, sel);
-            }
-        }
-    }
-
     static final class AppCell extends View {
         Drawable icon;
         String label = "";
 
         boolean hidden;
-        private final Paint tp = Ui.paint(14f, 300, 100, Ui.TEXT, Paint.Align.CENTER),
-                hp = Ui.paint(11.5f, 400, 100, Ui.FAINT, Paint.Align.CENTER);
+        private final Paint tp = Ui.paint(18f, 300, 100, Ui.TEXT, Paint.Align.CENTER),
+                hp = Ui.paint(18f, 300, 100, Ui.DIM, Paint.Align.CENTER);
 
         AppCell(Context c) {
             super(c);
@@ -451,13 +469,12 @@ final class Widgets {
                 icon.draw(c);
             }
             tp.setAlpha(hidden ? 96 : 255);
-            String t = label;
-            if (tp.measureText(t) > 142f) {
-                int n = tp.breakText(t, true, 132f, null);
-                t = t.substring(0, Math.max(1, n)).trim() + "…";
-            }
-            c.drawText(t, 75f, 88f, tp);
-            if (hidden) c.drawText("Hidden", 75f, 104f, hp);
+            // a long name a little smaller first, then cut
+            tp.setTextSize(18f);
+            float is = tp.measureText(label);
+            if (is > 146f) tp.setTextSize(Math.max(15f, 18f * 146f / is));
+            c.drawText(Parts.fit(label, tp, 146f), 75f, 85f, tp);
+            if (hidden) c.drawText("Hidden", 75f, 106f, hp);
         }
     }
 
@@ -525,7 +542,7 @@ final class Widgets {
             c.drawText(detail, 556f, 39f, until);
             float may = 556f - until.measureText(detail) - 14f - 78f, is = tp.measureText(title);
             if (is > may) tp.setTextSize(Math.max(15f, 22f * may / is));
-            c.drawText(Parts.fit(title, tp, may), 78f, 41f, tp);
+            c.drawText(PickSheet.fit(title, tp, may), 78f, 41f, tp);
             bg.setColor(Ui.alpha(main, 0.16f));
             c.drawRoundRect(okAt, 23f, 23f, bg);
             edge.setStrokeWidth(1f);
@@ -700,7 +717,7 @@ final class Widgets {
         private long holdFrom, saidAt;
         private final Paint bar = new Paint(), word = Ui.paint(12.5f, 500, 100, 0xffffffff, Paint.Align.RIGHT);
         private final Paint np = Ui.paint(14.5f, 320, 100, 0xff9aa6b4, Paint.Align.LEFT), vp = Ui.paint(26f, 300, 106, 0xfff2f3f4, Paint.Align.LEFT),
-                up = Ui.paint(15f, 320, 100, 0xff9aa6b4, Paint.Align.LEFT), tp = Ui.paint(12f, 320, 100, 0xff7f8a97, Paint.Align.LEFT),
+                up = Ui.paint(15f, 320, 100, 0xff9aa6b4, Paint.Align.LEFT), tp = Ui.paint(12f, 320, 100, 0xff9aa6b4, Paint.Align.LEFT),
                 rule = new Paint();
 
         Readings(Context c, String[] names, String[] units) {

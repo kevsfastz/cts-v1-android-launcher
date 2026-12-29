@@ -34,14 +34,22 @@ final class Wideband {
             this.over = over;
         }
 
-        /** NaN while it is not ready or says that something is wrong. */
-        double afr(double volts) {
-            return says(volts).isEmpty() ? k * volts + c : Double.NaN;
+        /**
+         * So far it is still a reading: the gauge stands at the top of its scale in plain air, and the engine computer's steps are 0.02 volts.
+         * Where the maker says that more is an error, only half a step.
+         */
+        double top() {
+            return hi + (over.equals(ERROR) ? 0.01 : 0.05);
         }
 
-        /** Why there is no number, or "". */
+        /** NaN while it is not ready or says that something is wrong. */
+        double afr(double volts) {
+            return says(volts).isEmpty() ? k * Math.min(volts, hi) + c : Double.NaN;
+        }
+
+        /** Why there is no number, or "". The same on every page. */
         String says(double volts) {
-            return Double.isNaN(volts) ? "No signal" : volts < lo ? under : volts > hi ? over : "";
+            return Double.isNaN(volts) ? "No signal" : volts < lo ? under : volts > top() ? over : "";
         }
     }
 

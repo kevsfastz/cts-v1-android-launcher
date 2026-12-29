@@ -162,6 +162,9 @@ final class Deck {
         return l;
     }
 
+    private static final float FINGER = 72f, STOPS = 92f;
+    private static final long WORK_MS = 50L;
+
     /** All of one page. While it fades away it can't be touched any more, and when it has just come not yet, see Taps. */
     private static final class Leaf extends TapBox {
         private final Screen s;
@@ -172,9 +175,45 @@ final class Deck {
             this.s = s;
         }
 
+        /** how far this touch is moved, so that the button gets it that it was meant for */
+        private float dx, dy;
+
         @Override
         public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-            return !old && super.dispatchTouchEvent(e);
+            if (old) return false;
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) aim(e.getX(), e.getY());
+            if (dx == 0f && dy == 0f) return super.dispatchTouchEvent(e);
+            android.view.MotionEvent m = android.view.MotionEvent.obtain(e);
+            m.offsetLocation(dx, dy);
+            boolean takes = super.dispatchTouchEvent(m);
+            m.recycle();
+            return takes;
+        }
+
+        /**
+         * In a car a finger needs 15 mm, and 20 for what stops something: more than a button looks good with. Right beside one it means that
+         * one too, as long as nothing else can be touched there.
+         */
+        private void aim(float x, float y) {
+            dx = dy = 0f;
+            View best = null;
+            float least = Float.MAX_VALUE;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                if (v.getVisibility() != VISIBLE) continue;
+                boolean in = x >= v.getLeft() && x < v.getRight() && y >= v.getTop() && y < v.getBottom();
+                if (in && (v instanceof Sheet.Roll || !(v instanceof Sheet) || ((Sheet) v).takes(x - v.getLeft(), y - v.getTop()))) return;
+                if (!v.isEnabled() || !(v instanceof Widgets.Pill || v instanceof SearchBox)) continue;
+                float need = Ui.s * (v instanceof Widgets.Pill && ((Widgets.Pill) v).text.startsWith("Stop") ? STOPS : FINGER);
+                float outX = Math.max(0f, Math.max(v.getLeft() - x, x - v.getRight() + 1)), outY = Math.max(0f, Math.max(v.getTop() - y, y - v.getBottom() + 1));
+                if (outX > Math.max(0f, (need - v.getWidth()) / 2f) || outY > Math.max(0f, (need - v.getHeight()) / 2f)) continue;
+                if (outX + outY >= least) continue;
+                least = outX + outY;
+                best = v;
+            }
+            if (best == null) return;
+            dx = Math.max(best.getLeft() + 1f, Math.min(best.getRight() - 2f, x)) - x;
+            dy = Math.max(best.getTop() + 1f, Math.min(best.getBottom() - 2f, y)) - y;
         }
 
         @Override
@@ -215,10 +254,11 @@ final class Deck {
                 if (a.stopOwed()) s.calm("the car has a warning");
                 else if (HeadUnit.reversing() && !Trial.reverses()) s.calm("the car is in reverse");
             }
-            long next = s.look();
+            boolean works = s.works();
+            long next = works ? Math.min(WORK_MS, s.look()) : s.look();
             // for the log, should it end here: the page alone could be any of forty
             if (a.cur == page && !s.title.equals(told)) LastRun.page(page.name + ((told = s.title).equals(page.name) ? "" : ", " + told));
-            s.body.show(Car.demoNow() + s.title + '\n' + s.sub + '\n' + s.note + '\n' + s.noteRight + '\n' + s.now());
+            s.body.show(Car.demoNow() + s.title + '\n' + s.sub + '\n' + s.note + '\n' + s.noteRight + '\n' + s.now() + (works ? "\n" + android.os.SystemClock.elapsedRealtime() / WORK_MS : ""));
             // built for the page that comes up in a moment, or behind another app: go() and onResume() begin it again
             if (a.cur != page || !a.resumed) return;
             ((Leaf) s.v).stands();
@@ -248,6 +288,8 @@ final class Deck {
         /** where the message line ends; and the page that has no chevron because it is the first one */
         float noteRight = 984f;
         boolean first;
+        /** what it shows begins right under the title: there is no line between them */
+        boolean tight;
         /** the line under the title is a warning */
         int subColor = Ink.LINE;
 
@@ -299,6 +341,11 @@ final class Deck {
         /** It goes on while the display is off. */
         boolean unseen() {
             return runs();
+        }
+
+        /** The car is asked for something that takes longer than two seconds: that has to be seen. */
+        boolean works() {
+            return false;
         }
 
         /** It is off the screen: nothing is asked for it any more. */
@@ -354,14 +401,25 @@ final class Deck {
             Ink.left(c, s.title, x, 48.3f, 24f, 250, 118, 0xfff2f3f4);
             // nobody takes what is made up for his own car; on the page with the search box there is no line under the title
             boolean demo = Car.demoNow();
-            if (demo && s.first) Ink.caps(c, DEMO.toUpperCase(java.util.Locale.US), x + w + 16f, 47f, 15f, Ink.LINE);
-            String sub = !demo || s.first ? s.sub : s.sub.isEmpty() ? DEMO : DEMO + ". " + s.sub;
-            if (!sub.isEmpty()) Ink.fit(c, sub, 40f, 86f, 21f, 16f, 300, 106, s.subColor, 944f);
+            // beside the title where there is no line under it, or no room in it
+            boolean side = s.first || s.tight || Ink.wide(DEMO + ". " + s.sub, 18f, 300, 106) > 944f;
+            if (demo && side) {
+                String made = DEMO.toUpperCase(java.util.Locale.US);
+                Ink.caps(c, made, x + w + 16f, 48f, 18f, Ink.LINE);
+                w += 16f + Ink.capsWide(made, 18f);
+            }
+            String sub = !demo || side ? s.sub : s.sub.isEmpty() ? DEMO : DEMO + ". " + s.sub;
+            if (!sub.isEmpty()) Ink.fit(c, sub, 40f, 86f, 21f, 18f, 300, 106, s.subColor, 944f);
             if (!s.note.isEmpty()) {
-                float size = Ink.fits(s.note, 21f, 15f, 300, 106, s.noteRight - x - w - 24f);
+                float size = Ink.fits(s.note, 21f, 18f, 300, 106, s.noteRight - x - w - 24f);
                 Ink.right(c, Ink.cut(s.note, size, 300, 106, s.noteRight - x - w - 24f), s.noteRight, 48.3f, size, 300, 106, Ink.LINE);
             }
             s.draw(c);
+            if (!s.works()) return;
+            // nobody knows how long it takes, so it only goes from side to side
+            float at = android.os.SystemClock.elapsedRealtime() % 1600L / 800f;
+            Ink.box(c, 40f, 80f, 944f, 3f, Ink.TRACK);
+            Ink.box(c, 40f + 744f * (at > 1f ? 2f - at : at), 80f, 200f, 3f, Theme.cur.acc);
         }
 
         @Override

@@ -20,6 +20,7 @@ final class Tech2ScreenTests {
         part("cleared", Tech2ScreenTests::cleared);
         part("search", Tech2ScreenTests::search);
         part("the keyboard goes", Tech2ScreenTests::keyboard);
+        part("still on after a test", Tech2ScreenTests::stays);
         part("another year", Tech2ScreenTests::year);
         part("recording", Tech2ScreenTests::record);
         part("fans", Tech2ScreenTests::fans);
@@ -67,7 +68,7 @@ final class Tech2ScreenTests {
         return s.says().contains(what);
     }
 
-    private static Object get(Object of, String name) {
+    static Object get(Object of, String name) {
         try {
             Field f = of.getClass().getDeclaredField(name);
             f.setAccessible(true);
@@ -77,7 +78,7 @@ final class Tech2ScreenTests {
         }
     }
 
-    private static void set(Object of, String name, Object to) {
+    static void set(Object of, String name, Object to) {
         try {
             Field f = of.getClass().getDeclaredField(name);
             f.setAccessible(true);
@@ -97,7 +98,9 @@ final class Tech2ScreenTests {
     private static void codes() {
         found("10", "P0128", "P0300");
         Screen s = screen(new Tech2Computer("10"), new Tech2Codes("10"));
-        check("the codes: " + s.says(), says(s, "P0128") && says(s, "P0300") && says(s, "Clear codes"));
+        check("the codes: " + s.says(), says(s, "2 codes in the engine computer") && says(s, "Clear engine codes") && !says(s, "P0128"));
+        s.tap(400, 120);
+        check("opened: " + s.says(), says(s, "P0128") && says(s, "P0300"));
         s.tap(906, 44);
         check("24: asked", says(s, "Tap again to clear all 2 codes."));
         // it is read again, and there are two others now
@@ -116,22 +119,24 @@ final class Tech2ScreenTests {
         s.run(300);
         // 30: to a code and back to all of them, again and again
         for (int i = 0; i < 6; i++) {
-            s.tap(400, 160);
-            check("30: a code", says(s, "All its codes") && says(s, "GM CALLS IT"));
-            s.tap(906, 44);
-            check("30: all of them", says(s, "Clear codes"));
+            s.tap(400, 190);
+            check("30: a code: " + s.says(), says(s, "GM calls it: ") && says(s, "In the engine computer.") && s.a.tech2.front() instanceof TroublePart);
+            s.a.onBack();
+            s.run(700);
+            check("30: all of them, still open: " + s.says(), says(s, "Old") && says(s, "P0455"));
         }
         s.a.onBack();
         s.run(700);
         check("30: one step back is one step back: " + s.says(), says(s, "Live data") && says(s, "Step by step"));
         // 31: far down in a long list, and then only one is left
-        found("10", "P0101", "P0102", "P0103", "P0128", "P0300", "P0455", "P0446", "P0442");
+        found("10", "P0101", "P0113", "P0118", "P0128", "P0300", "P0455", "P0446", "P0442", "P0327", "P0506");
         s.tap(400, 220);
+        s.tap(400, 120);
         for (int i = 0; i < 6; i++) drag(s, 500, 480, 120);
         check("31: at its end: " + s.says(), !says(s, "P0101"));
         found("10", "P0300");
         s.run(700);
-        check("31: the one that is left can be seen: " + s.says(), says(s, "P0300") && says(s, "Misfire"));
+        check("31: the one that is left can be seen: " + s.says(), says(s, "P0300") && says(s, "Misfire") && says(s, "1 code in the engine computer"));
         // 12: a code nobody has, and its computer does not say anything
         Codes.forget();
         found("28");
@@ -142,7 +147,7 @@ final class Tech2ScreenTests {
         check("12: it has answered: " + s.says(), says(s, "Not stored in the car"));
     }
 
-    private static void drag(Screen s, float x, float from, float to) {
+    static void drag(Screen s, float x, float from, float to) {
         s.a.root.touch(new MotionEvent(0, x, from));
         s.run(32);
         for (int i = 1; i <= 6; i++) {
@@ -158,7 +163,8 @@ final class Tech2ScreenTests {
         Tech2Codes page = new Tech2Codes("10");
         Screen s = screen(page);
         // the computer says yes to it, and what is left is read a moment later
-        set(page, "clearing", true);
+        set(get(page, "clear"), "clearing", true);
+        set(get(page, "clear"), "world", World.now());
         Codes.cleared.put("10", "Cleared");
         Codes.found.put("10", new ArrayList<String>());
         Codes.clearedAt = SystemClock.now + 1;
@@ -168,7 +174,7 @@ final class Tech2ScreenTests {
         Codes.cleared.clear();
         found("10", "P0300");
         s.run(500);
-        check("13: now it does: " + s.says(), says(s, "This is what is left.") && says(s, "P0300"));
+        check("13: now it does: " + s.says(), says(s, "This is what is left.") && says(s, "1 code in the engine computer"));
     }
 
     // ---------- the search ----------
@@ -216,6 +222,26 @@ final class Tech2ScreenTests {
         find(s);
         check("26: the demo has codes of its own: " + s.says(), !says(s, "Not stored"));
         Car.demo = false;
+    }
+
+    /** The car says that it is still on: then the page does not say that it stops by itself. */
+    private static void stays() {
+        for (String id : new String[]{"42.do.inside", "42.do.trunk"}) {
+            Tech2Test page = new Tech2Test(Tech2.book().test(id));
+            Screen s = screen(page);
+            check(id + ", before: " + s.says(), says(s, "It stops by itself after ") && says(s, "Start"));
+            TestRun run = (TestRun) get(page, "run");
+            try {
+                Field f = TestRun.class.getDeclaredField("stays");
+                f.setAccessible(true);
+                f.set(run, true);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            run.note = TestRun.STILL;
+            s.run(500);
+            check(id + ", still on: " + s.says(), !says(s, "stops by itself") && says(s, TestRun.SWITCH_OFF) && says(s, TestRun.STILL));
+        }
     }
 
     /** Back takes the keyboard away. With nothing typed the tiles are there again, and what was typed stays. */
@@ -282,9 +308,11 @@ final class Tech2ScreenTests {
     }
 
     /** The buttons on the page, and how far the words over and under them are. */
-    private static List<Widgets.Pill> apart(Screen s, String where) {
+    static List<Widgets.Pill> apart(Screen s, String where) {
         List<Widgets.Pill> l = new ArrayList<Widgets.Pill>();
-        android.widget.FrameLayout v = s.a.tech2.front().v;
+        Deck d = s.a.cur == s.a.trouble.page ? s.a.trouble.deck : s.a.tech2;
+        if (d.front() == null || s.a.cur != d.page) return l;
+        android.widget.FrameLayout v = d.front().v;
         for (int i = 0; i < v.getChildCount(); i++) if (v.getChildAt(i) instanceof Widgets.Pill && v.getChildAt(i).getVisibility() == android.view.View.VISIBLE) l.add((Widgets.Pill) v.getChildAt(i));
         for (Object[] t : s.texts()) for (Widgets.Pill p : l) {
             double left = (Double) t[1], base = (Double) t[2], over = p.topAt() - base, under = base - 0.72 * (Float) t[4] - p.getBottom();
@@ -512,7 +540,12 @@ final class Tech2ScreenTests {
                 s.run(500);
                 String says = s.says().replace(" | ", " ");
                 @SuppressWarnings("unchecked") List<String> groups = (List<String>) get(live, "groups");
-                for (int i = 0; i < Math.min(7, groups.size()); i++) check(year + " " + c.name + ": the whole name of the group " + groups.get(i), says.contains(groups.get(i)));
+                for (int row = 0; row < groups.size(); row += 4) {
+                    ((Sheet.Roll) get(live, "topics")).to(row * Spots.FINGER);
+                    s.run(100);
+                    says += " " + s.says().replace(" | ", " ");
+                }
+                for (int i = 0; i < groups.size(); i++) check(year + " " + c.name + ": the whole name of the group " + groups.get(i), says.contains(groups.get(i)));
             }
             for (String g : b.groups()) check(year + ": in one line or two: " + g, Ink.lines(g, 18f, 400, 100, 176f - Ink.wide("119", 18f, 300, 100), 9).length <= 2);
             Paint.whole = true;
@@ -528,7 +561,7 @@ final class Tech2ScreenTests {
                 String says = s.says();
                 check(year + " " + p.title + ": nothing is cut: " + says, !says.contains("…"));
                 apart(s, year + " " + p.title);
-                check(year + " " + p.title + ": it has a title and says that it is the demo", !p.title.isEmpty() && says.contains("Demo data"));
+                check(year + " " + p.title + ": it has a title and says that it is the demo", !p.title.isEmpty() && says.toLowerCase().contains("demo data"));
                 for (Object[] t : s.texts()) {
                     double left = (Double) t[1], right = left + (Double) t[3];
                     if ((Float) t[7] > 0.02f && (left < -1 || right > 1025)) check(year + " " + p.title + ": off the glass: " + t[0], false);

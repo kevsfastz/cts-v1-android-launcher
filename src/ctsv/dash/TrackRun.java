@@ -13,6 +13,10 @@ final class TrackRun {
     /** it was beyond its red limit during the run */
     final boolean[] red = new boolean[6];
     private long from = -1, standsSince = -1, runsSince = -1;
+    /** when the engine was last heard running or the car moving: the key may have gone off right after it, and the ten seconds are full the next day */
+    private long aliveAt = -1;
+    /** which start of the engine this run belongs to, -1 = none yet */
+    private long start = -1;
     private boolean moved;
     long ended = -1;
 
@@ -24,14 +28,24 @@ final class TrackRun {
     void again() {
         java.util.Arrays.fill(most, Double.NaN);
         java.util.Arrays.fill(red, false);
-        from = standsSince = ended = -1;
+        from = standsSince = ended = aliveAt = -1;
         moved = false;
+    }
+
+    /** The engine was started then, see GaugePast; rested: after it had been off for a while. A run of the last drive ends there, and the next one begins. */
+    void started(long at, boolean rested) {
+        if (at < 0 || at == start) return;
+        if (rested && start >= 0) again();
+        start = at;
+        // the page may not have seen the engine stand: its oil pressure needs its five seconds all the same
+        runsSince = -1;
     }
 
     /** x: the readings in the order above, level: 2 = beyond its red limit. mph: not a number = nobody knows. */
     void heard(double[] x, int[] level, double mph, long now) {
         if (from < 0) from = now;
         boolean runs = x[RPM] >= 400;
+        if (runs || mph >= 3) aliveAt = now;
         if (!runs) runsSince = -1;
         else if (runsSince < 0) runsSince = now;
         for (int i = 0; i < 6; i++) {
@@ -64,7 +78,7 @@ final class TrackRun {
 
     /** "Your last run, 18 minutes" */
     String title() {
-        long min = Math.max(1, Math.round(((ended < 0 ? from : ended - STOOD_MS) - from) / 60000.0));
+        long min = Math.max(1, Math.round(((ended < 0 ? from : aliveAt < 0 ? ended - STOOD_MS : Math.min(ended - STOOD_MS, aliveAt)) - from) / 60000.0));
         return "Your last run, " + min + (min == 1 ? " minute" : " minutes");
     }
 }

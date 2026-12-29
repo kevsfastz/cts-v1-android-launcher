@@ -62,9 +62,16 @@ final class Held {
         private boolean owes;
         /** only with the engine off: how fast it may turn once this is on, in rpm. -1 = whatever it does */
         private int turns = -1;
+        /** nobody has tapped for it, see byItself() */
+        private volatile boolean byItself;
 
         private Op(Held home) {
             this.home = home;
+        }
+
+        /** The launcher has begun it by itself, at the start of the car: its messages may wait for a moment, but never what gives it back. */
+        void byItself() {
+            byItself = true;
         }
 
         /** Why it ended by itself, or "". */
@@ -148,6 +155,11 @@ final class Held {
         boolean back() {
             return of == null;
         }
+
+        /** Nobody waits for it: while the car is about to say something that it says only once it can wait. What takes something back never does. */
+        boolean canWait() {
+            return of != null && of.byItself;
+        }
     }
 
     /** what is held; the last one, which back may still belong to */
@@ -190,6 +202,13 @@ final class Held {
         if (text.startsWith("7E0 ") != m.text.startsWith("7E0 ")) return false;
         o.owes |= m.tried;
         o.messages.set(0, new Message(text, o, m.off, this));
+        return true;
+    }
+
+    /** One of its messages goes out once more: the computer it is for has not said anything to it. False: it is over already. */
+    synchronized boolean again(Op o, int i) {
+        if (o == null || o != now) return false;
+        o.messages.get(i).out = false;
         return true;
     }
 

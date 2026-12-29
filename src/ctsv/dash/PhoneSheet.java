@@ -17,7 +17,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /** The large card: the message, quick replies, the microphone, the check before sending, and what to mute. */
-final class PhoneSheet extends View {
+final class PhoneSheet extends View implements Spots.Has {
     static final int MESSAGE = 0, REPLY = 1, LISTEN = 2, CONFIRM = 3, MUTE = 4, DONE = 5;
 
     interface Act {
@@ -39,10 +39,10 @@ final class PhoneSheet extends View {
 
     private final Paint dim = new Paint(), card = new Paint(Paint.ANTI_ALIAS_FLAG), edge = Ui.stroke(1f, 0x38ffffff), fill = new Paint(Paint.ANTI_ALIAS_FLAG),
             pillEdge = Ui.stroke(1.2f, 0x80ffffff), xp = Ui.stroke(2f, 0xffc8cbcf), rule = new Paint();
-    private final TextPaint title = NotifyCard.tp(24f, 500, 100, 0xfff2f3f4), sub = NotifyCard.tp(14f, 400, 100, 0xffa0a5ac),
-            body = NotifyCard.tp(18f, 300, 100, 0xfff2f3f4), who = NotifyCard.tp(13f, 500, 106, 0xff9aa0a8), time = NotifyCard.tp(13f, 400, 100, 0xff6e737a),
-            pl = NotifyCard.tp(15f, 400, 106, 0xffeceef0), big = NotifyCard.tp(26f, 400, 100, 0xfff2f3f4), item = NotifyCard.tp(18f, 400, 100, 0xfff2f3f4),
-            hint = NotifyCard.tp(15f, 400, 106, 0xffa0a5ac);
+    private final TextPaint title = NotifyCard.tp(24f, 500, 100, 0xfff2f3f4), sub = NotifyCard.tp(18f, 300, 100, 0xffa0a5ac),
+            body = NotifyCard.tp(20f, 300, 100, 0xfff2f3f4), who = NotifyCard.tp(18f, 500, 100, 0xff9aa0a8), time = NotifyCard.tp(18f, 300, 100, 0xffa0a5ac),
+            pl = NotifyCard.tp(18f, 400, 100, 0xffeceef0), big = NotifyCard.tp(26f, 400, 100, 0xfff2f3f4), item = NotifyCard.tp(20f, 400, 100, 0xfff2f3f4),
+            hint = NotifyCard.tp(18f, 400, 100, 0xffa0a5ac);
     private final RectF r = new RectF();
 
     private final ArrayList<RectF> hits = new ArrayList<RectF>();
@@ -59,9 +59,21 @@ final class PhoneSheet extends View {
         rule.setColor(0x1affffff);
     }
 
-    private void hit(float l, float t, float rgt, float b, String what) {
-        hits.add(new RectF(l, t, rgt, b));
+    /** drawn there, and so far around it for the finger */
+    private void hit(float l, float t, float rgt, float b, float x, float y, String what) {
+        hits.add(new RectF(l - x, t - y, rgt + x, b + y));
         hitWhat.add(what);
+        drawn.add(new RectF(l, t, rgt, b));
+    }
+
+    private final ArrayList<RectF> drawn = new ArrayList<RectF>();
+
+    @Override
+    public void spots(Spots to) {
+        for (int i = 0; i < hits.size(); i++) {
+            RectF d = drawn.get(i), f = hits.get(i);
+            to.add(hitWhat.get(i), d.left, d.top, d.width(), d.height(), f.left, f.top, f.width(), f.height());
+        }
     }
 
     private void pill(Canvas c, float x, float y, float w, float h, String t, String what, boolean accent) {
@@ -69,14 +81,14 @@ final class PhoneSheet extends View {
         fill.setColor(accent ? Theme.cur.acc : down == hits.size() ? 0xff3a3d42 : 0xff1a1c1f);
         c.drawRoundRect(r, h / 2f, h / 2f, fill);
         if (!accent) c.drawRoundRect(r, h / 2f, h / 2f, pillEdge);
-        c.drawText(NotifyCard.drawable(t, pl), x + w / 2f, y + h / 2f + 5.4f, pl);
-        hit(x - 4f, y - 4f, x + w + 4f, y + h + 4f, what);
+        c.drawText(NotifyCard.drawable(t, pl), x + w / 2f, y + h / 2f + 6.2f, pl);
+        hit(x, y, x + w, y + h, 4f, (Spots.FINGER - h) / 2f, what);
     }
 
     private void close(Canvas c, float x, float y) {
-        c.drawLine(x, y, x + 14f, y + 14f, xp);
-        c.drawLine(x + 14f, y, x, y + 14f, xp);
-        hit(x - 22f, y - 18f, x + 36f, y + 32f, "close");
+        c.drawLine(x, y, x + 16f, y + 16f, xp);
+        c.drawLine(x + 16f, y, x, y + 16f, xp);
+        hit(x, y, x + 16f, y + 16f, 28f, 28f, "close");
     }
 
     private void cardAt(Canvas c, float x, float y, float w, float h) {
@@ -116,6 +128,7 @@ final class PhoneSheet extends View {
     @Override
     protected void onDraw(Canvas c) {
         hits.clear();
+        drawn.clear();
         hitWhat.clear();
         c.translate(Ui.ox, Ui.oy);
         c.scale(Ui.s, Ui.s);
@@ -147,12 +160,12 @@ final class PhoneSheet extends View {
         NotifyCard.PhoneDraw.face(c, note, X + 28f, Y + 24f, 64f);
         float tw = W - 110f - 70f;
         String head = note.title.isEmpty() ? note.app : note.title;
-        c.drawText(TextUtils.ellipsize(NotifyCard.drawable(head, title), title, tw, TextUtils.TruncateAt.END).toString(), X + 110f, Y + 54f, title);
+        c.drawText(TextUtils.ellipsize(NotifyCard.drawable(head, title), title, tw, TextUtils.TruncateAt.END).toString(), X + 110f, Y + 52f, title);
         String s = note.app + "  \u00b7  " + HMA.format(new Date(note.when)) + (note.count > 1 ? "  \u00b7  " + note.count + " messages" : "");
         c.drawText(NotifyCard.drawable(s, sub), X + 110f, Y + 80f, sub);
-        close(c, X + W - 44f, Y + 30f);
+        close(c, X + W - 48f, Y + 30f);
 
-        float top = Y + 108f, bottom = Y + H - 76f - (note.pic != null ? 136f : 0f), lw = W - 56f - 70f;
+        float top = Y + 108f, bottom = Y + H - 84f - (note.pic != null ? 136f : 0f), lw = W - 56f - 70f;
         ArrayList<String[]> rows = new ArrayList<String[]>();
         if (hide) {
             rows.add(new String[]{"", "Hidden while the car is moving.", ""});
@@ -177,7 +190,7 @@ final class PhoneSheet extends View {
         float need = 0f;
         int from = rows.size();
         while (from > 0) {
-            float hgt = rows.get(from - 1)[1] == null ? 22f : 27f;
+            float hgt = rows.get(from - 1)[1] == null ? 26f : 28f;
             if (need + hgt > bottom - top) break;
             need += hgt;
             from--;
@@ -186,15 +199,15 @@ final class PhoneSheet extends View {
         for (int i = from; i < rows.size(); i++) {
             String[] row = rows.get(i);
             if (row[1] == null) {
-                c.drawText(NotifyCard.drawable(row[0], who), X + 28f, y + 15f, who);
-                y += 22f;
+                c.drawText(NotifyCard.drawable(row[0], who), X + 28f, y + 18f, who);
+                y += 26f;
             } else {
-                c.drawText(row[1], X + 28f, y + 19f, body);
-                if (!row[2].isEmpty()) c.drawText(row[2], X + W - 28f - time.measureText(row[2]), y + 18f, time);
-                y += 27f;
+                c.drawText(row[1], X + 28f, y + 20f, body);
+                if (!row[2].isEmpty()) c.drawText(row[2], X + W - 28f - time.measureText(row[2]), y + 20f, time);
+                y += 28f;
             }
         }
-        if (note.pic != null && !hide) NotifyCard.PhoneDraw.picture(c, note.pic, X + 28f, Y + H - 76f - 128f, 210f, 120f, 10f);
+        if (note.pic != null && !hide) NotifyCard.PhoneDraw.picture(c, note.pic, X + 28f, Y + H - 84f - 128f, 210f, 120f, 10f);
 
         ArrayList<String[]> b = new ArrayList<String[]>();
         if (note.canReply) b.add(new String[]{"Reply", "reply"});
@@ -204,27 +217,27 @@ final class PhoneSheet extends View {
         if (note.meetingLink() != null) b.add(new String[]{"Join", "link"});
         else if (note.firstLink() != null) b.add(new String[]{"Open link", "link"});
         if (note.canRead) b.add(new String[]{"Mark as read", "read"});
-        float bx = X + 28f, by = Y + H - 60f;
+        float bx = X + 28f, by = Y + H - 68f;
         for (String[] one : b) {
-            float bw = Math.max(118f, pl.measureText(one[0]) + 44f);
+            float bw = Math.max(104f, pl.measureText(one[0]) + 36f);
             if (bx + bw > X + W - 28f) break;
-            pill(c, bx, by, bw, 40f, one[0], one[1], false);
+            pill(c, bx, by, bw, 48f, one[0], one[1], false);
             bx += bw + 12f;
         }
     }
 
     private void drawReply(Canvas c) {
-        float X = 152f, Y = 80f, W = 720f, H = 420f;
+        float X = 152f, Y = 50f, W = 720f, H = 490f;
         cardAt(c, X, Y, W, H);
         String to = note.group() ? note.convName : note.who.isEmpty() ? note.title : note.who;
         c.drawText(TextUtils.ellipsize("Reply to " + NotifyCard.drawable(to, title), title, W - 120f, TextUtils.TruncateAt.END).toString(), X + 28f, Y + 48f, title);
-        c.drawText(NotifyCard.drawable(note.app, sub), X + 28f, Y + 72f, sub);
-        close(c, X + W - 44f, Y + 30f);
-        float cx = X + W / 2f, cy = Y + 318f;
+        c.drawText(NotifyCard.drawable(note.app, sub), X + 28f, Y + 74f, sub);
+        close(c, X + W - 48f, Y + 30f);
+        float cx = X + W / 2f, cy = Y + 374f;
         if (mode == REPLY) {
             for (int i = 0; i < PhoneNotes.QUICK.length; i++) {
                 int col = i % 2, row = i / 2;
-                pill(c, X + 28f + col * 336f, Y + 96f + row * 58f, 320f, 44f, PhoneNotes.QUICK[i], "quick:" + PhoneNotes.QUICK[i], false);
+                pill(c, X + 28f + col * 344f, Y + 100f + row * Spots.FINGER, 320f, 48f, PhoneNotes.QUICK[i], "quick:" + PhoneNotes.QUICK[i], false);
             }
         } else {
             c.drawText("Listening...", cx, Y + 118f, hint);
@@ -249,7 +262,7 @@ final class PhoneSheet extends View {
         r.set(cx - 16f, cy - 12f, cx + 16f, cy + 14f);
         c.drawArc(r, 0f, 180f, false, arc);
         c.drawLine(cx, cy + 14f, cx, cy + 22f, arc);
-        hit(cx - 52f, cy - 52f, cx + 52f, cy + 52f, "mic");
+        hit(cx - 40f, cy - 40f, cx + 40f, cy + 40f, 12f, 12f, "mic");
         c.drawText(mode == LISTEN ? "Tap to stop" : "Tap the mic and speak", cx, cy + 66f, hint);
     }
 
@@ -258,8 +271,8 @@ final class PhoneSheet extends View {
         cardAt(c, X, Y, W, H);
         String to = note.group() ? note.convName : note.who.isEmpty() ? note.title : note.who;
         c.drawText(TextUtils.ellipsize("Reply to " + NotifyCard.drawable(to, title), title, W - 120f, TextUtils.TruncateAt.END).toString(), X + 28f, Y + 48f, title);
-        c.drawText(NotifyCard.drawable(note.app, sub), X + 28f, Y + 72f, sub);
-        close(c, X + W - 44f, Y + 30f);
+        c.drawText(NotifyCard.drawable(note.app, sub), X + 28f, Y + 74f, sub);
+        close(c, X + W - 48f, Y + 30f);
         c.drawText("You said:", X + 28f, Y + 120f, sub);
         float ty = Y + 160f;
         for (String l : wrap("\u201c" + words + "\u201d", big, W - 56f, 5)) {
@@ -277,17 +290,19 @@ final class PhoneSheet extends View {
         items.add(new String[]{"Until key off", "mute:key"});
         if (note.message()) items.add(new String[]{note.group() ? note.convName : note.who.isEmpty() ? note.title : note.who, "mute:chat"});
         items.add(new String[]{"All " + note.app, "mute:app"});
-        float W = 300f, H = items.size() * 52f + 16f;
+        float W = 300f, H = items.size() * Spots.FINGER + 16f;
+        // it opens under the button that was tapped: a long one moves up, so that all of it can be seen
+        float muteY = Math.min(this.muteY, 600f - 8f - H);
         cardAt(c, muteX, muteY, W, H);
         for (int i = 0; i < items.size(); i++) {
-            float y = muteY + 8f + i * 52f;
+            float y = muteY + 8f + i * Spots.FINGER;
             if (down == hits.size()) {
                 fill.setColor(0x24ffffff);
-                c.drawRect(muteX + 1f, y, muteX + W - 1f, y + 52f, fill);
+                c.drawRect(muteX + 1f, y, muteX + W - 1f, y + Spots.FINGER, fill);
             }
-            c.drawText(TextUtils.ellipsize(NotifyCard.drawable(items.get(i)[0], item), item, W - 48f, TextUtils.TruncateAt.END).toString(), muteX + 24f, y + 33f, item);
-            if (i < items.size() - 1) c.drawRect(muteX + 16f, y + 51f, muteX + W - 16f, y + 52f, rule);
-            hit(muteX, y, muteX + W, y + 52f, items.get(i)[1]);
+            c.drawText(TextUtils.ellipsize(NotifyCard.drawable(items.get(i)[0], item), item, W - 48f, TextUtils.TruncateAt.END).toString(), muteX + 24f, y + 43f, item);
+            if (i < items.size() - 1) c.drawRect(muteX + 16f, y + Spots.FINGER - 1f, muteX + W - 16f, y + Spots.FINGER, rule);
+            hit(muteX, y, muteX + W, y + Spots.FINGER, 0f, 0f, items.get(i)[1]);
         }
     }
 

@@ -133,6 +133,20 @@ final class Tech2 {
 
     // ---------- trouble codes ----------
 
+    /** The engine has a list of its own, and that one did not come: nobody can say that it has no codes. */
+    static boolean half(String computer) {
+        return computer.equals(CodeBook.ENGINE) && !Car.demoNow() && Codes.engine == Codes.FAILED;
+    }
+
+    static final String HALF = "The engine's own list could not be read.";
+
+    /** When they were read, for a page that stands there for longer than a minute, or "": what is old must not look like now. */
+    static String readAt() {
+        long ago = android.os.SystemClock.elapsedRealtime() - Codes.readAt;
+        if (Car.demoNow() || Codes.readAt == 0 || Codes.reading || ago < FRESH_MS) return "";
+        return new java.text.SimpleDateFormat("h:mm a", Locale.US).format(new java.util.Date(Today.now() - ago));
+    }
+
     /** Somebody has read them, and none are on their way. */
     static boolean known() {
         return Car.demoNow() || (Codes.readAt != 0 && !Codes.reading);
@@ -174,7 +188,7 @@ final class Tech2 {
 
     static Scan scan() {
         Scan s = new Scan(stored(), known());
-        for (String[] t : TILES) for (int i = 1; i < t.length; i++) if (codes(t[i]) != null) s.answered.add(t[i]);
+        for (String[] t : TILES) for (int i = 1; i < t.length; i++) if (codes(t[i]) != null && !half(t[i])) s.answered.add(t[i]);
         return s;
     }
 
@@ -196,11 +210,14 @@ final class Tech2 {
         return "";
     }
 
-    static final int UNREAD = 0, READING = 1, SILENT = 2, NONE = 3, BEFORE = 4, NOW = 5;
+    /** QUIET: it only has codes that are non-critical, see CodeSort */
+    static final int UNREAD = 0, READING = 1, SILENT = 2, NONE = 3, QUIET = 4, BEFORE = 5, NOW = 6;
+
+    static final String OUT = "Taken out", RADIO = "80";
 
     /** The codes of one tile. */
     static final class State {
-        int kind, codes, now, computers, silent;
+        int kind, codes, now, before, silent;
         String line = "";
     }
 
@@ -214,7 +231,8 @@ final class Tech2 {
         }
     }
 
-    private static final String[][] DEMO = {{"10", "P0128+", "P0300+", "P0455-"}, {"28", "C0196-"}};
+    /** those of one made-up car: "+" is there now */
+    static String[][] demo = {{"10", "P0128+", "P0300+", "P0455-"}, {"28", "C0196-"}};
     private static final List<String> DEMO_SILENT = Arrays.asList("80", "87");
 
     /** The codes of a computer, those of this moment first; null = it has not answered. */
@@ -222,7 +240,7 @@ final class Tech2 {
         List<Trouble> l = new ArrayList<Trouble>(), late = new ArrayList<Trouble>();
         if (Car.demoNow()) {
             if (DEMO_SILENT.contains(computer)) return null;
-            for (String[] d : DEMO) if (d[0].equals(computer)) for (int i = 1; i < d.length; i++) {
+            for (String[] d : demo) if (d[0].equals(computer)) for (int i = 1; i < d.length; i++) {
                 boolean now = d[i].endsWith("+");
                 (now ? l : late).add(new Trouble(d[i].substring(0, 5), now));
             }
@@ -243,67 +261,77 @@ final class Tech2 {
         for (String c : computers) {
             List<Trouble> l = codes(c);
             if (l == null) s.silent++;
-            else if (!l.isEmpty()) {
-                s.computers++;
-                s.codes += l.size();
-                for (Trouble t : l) if (t.now) s.now++;
+            else for (Trouble t : l) {
+                int g = CodeSort.group(c, t.code, t.now, CodeSort.read().keySet());
+                s.codes++;
+                if (g == CodeSort.NOW) s.now++;
+                else if (g == CodeSort.BEFORE) s.before++;
             }
         }
         boolean demo = Car.demoNow(), all = s.silent == computers.length;
         if (s.codes > 0) {
-            s.kind = s.now > 0 ? NOW : BEFORE;
-            s.line = count(s.codes) + (s.now > 0 ? "" : " from before");
+            s.kind = s.now > 0 ? NOW : s.before > 0 ? BEFORE : QUIET;
+            s.line = s.now > 0 ? s.before == 0 ? count(s.now) + " now" : s.now + " now, " + s.before + " old" : s.before > 0 ? old(s.before) : s.codes + " non-critical";
         } else if (!demo && s.silent > 0 && (Codes.reading || Codes.readAt == 0)) {
             s.kind = Codes.reading ? READING : UNREAD;
             s.line = Codes.reading ? "Reading..." : "Not read yet";
         } else if (all) {
             s.kind = SILENT;
-            s.line = gone(computers[0]) ? "Taken out" : "No answer";
+            s.line = gone(computers[0]) ? OUT : "No answer";
         } else {
             s.kind = NONE;
-            s.line = computers.length == 1 ? "No codes" : s.silent == 0 ? "No codes in all " + computers.length : s.silent + " of " + computers.length + " did not answer";
+            s.line = half(computers[0]) ? "Not all read" : computers.length == 1 ? "No codes" : s.silent == 0 ? "No codes in all " + computers.length : s.silent + " of " + computers.length + " did not answer";
         }
         return s;
     }
 
     /** The factory radio is where this one is now: when others answer and it does not, that is why. */
     private static boolean gone(String computer) {
-        return computer.equals("80") && (Car.demoNow() || !Codes.found.isEmpty());
+        return computer.equals(RADIO) && (Car.demoNow() || !Codes.found.isEmpty());
     }
 
     static String count(int codes) {
         return codes == 1 ? "1 code" : codes + " codes";
     }
 
-    /** How many computers have codes, in one sentence. */
+    /** The ones that are stored and not there now, the way every scan tool says it. */
+    static String old(int codes) {
+        return codes == 1 ? "1 old code" : codes + " old codes";
+    }
+
+    /** What there is to look at, in one line: the engine first, and then how many others there are. */
     static String all() {
         if (!Car.demoNow() && (Codes.readAt == 0 || Codes.reading)) return Codes.reading ? "Reading the codes of every computer" : "";
-        int with = 0, answered = 0, all = 0;
+        int now = 0, before = 0, quiet = 0, answered = 0, all = 0;
         for (String[] t : TILES) for (int i = 1; i < t.length; i++) {
             List<Trouble> l = codes(t[i]);
             // the one that was taken out is not missing
             if (l != null || !gone(t[i])) all++;
             if (l != null) answered++;
-            if (l != null && !l.isEmpty()) with++;
+            int kind = state(t[i]).kind;
+            if (kind == QUIET) quiet++;
+            else if (t[i].equals(CodeSort.ENGINE)) continue;
+            else if (kind == NOW) now++;
+            else if (kind == BEFORE) before++;
         }
-        return answered == 0 ? "No computer has answered. Is the key on?" : with == 0 ? "No trouble codes" + (answered < all ? ", " + (all - answered) + " did not answer" : "") : with == 1 ? "1 computer has trouble codes" : with + " computers have trouble codes";
+        State e = state(CodeSort.ENGINE);
+        if (now + before > 0 || e.kind >= BEFORE) {
+            int n = now > 0 ? now : before;
+            return "Engine: " + (e.kind == NONE || e.kind == SILENT ? low(e.line) : e.line) + (n == 0 ? "" : (n == 1 ? ". 1 other computer has " : ". " + n + " others have ") + (now > 0 ? "codes now" : "old codes"));
+        }
+        if (half(CodeSort.ENGINE)) return HALF;
+        return answered == 0 ? Sender.sendNot() == null ? "No computer has answered" : "No computer has answered. Is the key on?" : (quiet > 0 ? "Only non-critical codes" : "No trouble codes") + (answered < all ? ", " + (all - answered) + " did not answer" : "");
+    }
+
+    private static String low(String s) {
+        return s.substring(0, 1).toLowerCase(Locale.US) + s.substring(1);
     }
 
     /** What stands under the title of one computer. */
     static String about(String computer) {
         State s = state(computer);
         return called(computer) + (s.kind == READING ? " Its codes are being read." : s.kind == UNREAD ? " Its codes were not read yet." : s.kind == SILENT ? gone(computer) ? " It was taken out." : " It does not answer."
-                : s.codes == 0 ? " It has no trouble codes." : " It has " + (s.codes == 1 ? "1 trouble code." : s.codes + " trouble codes."));
-    }
-
-    /** What stands under the title of the page with its codes. */
-    static String stored(String computer) {
-        State s = state(computer);
-        if (s.kind == READING || s.kind == UNREAD) return s.line;
-        if (s.kind == SILENT) return gone(computer) ? "The factory radio was taken out." : "This computer does not answer.";
-        if (s.codes == 0) return "No codes stored.";
-        return count(s.codes) + " stored. " + (s.now == 0 ? s.codes == 1 ? "It is from before." : "All are from before." : s.codes == 1 ? "It is there now."
-                : s.now == s.codes ? "All are there now." : s.now + (s.now == 1 ? " is" : " are") + " there now.");
+                : s.codes == 0 ? half(computer) ? " " + HALF : " It has no trouble codes." : s.kind == QUIET ? s.codes == 1 ? " Its code is non-critical." : " Its " + s.codes + " codes are non-critical." : " It has " + (s.codes == 1 ? "1 trouble code." : s.codes + " trouble codes."));
     }
 
     // ---------- the search ----------

@@ -62,6 +62,54 @@ public final class Handset implements Radio.Phone {
         server.broadcast("app", json, null);
     }
 
+    /** As Listener does it with a notification. */
+    public void posted(String key, String title) {
+        String j = "{\"t\":\"n\",\"key\":\"" + key + "\",\"title\":\"" + title + "\"}";
+        if (server.anyClient()) server.broadcast("app", j, null);
+        else if (server.soon()) server.keep("app", j, null);
+    }
+
+    /** The radio comes back between the two questions of posted(). */
+    public void between(String key, String title) {
+        if (server.soon()) server.keep("app", "{\"t\":\"n\",\"key\":\"" + key + "\",\"title\":\"" + title + "\"}", null);
+    }
+
+    /** A message hangs in the line to the radio: all that is sent waits behind it, until this is counted down. */
+    public java.util.concurrent.CountDownLatch hangs() {
+        final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
+        try {
+            java.lang.reflect.Field f = Server.class.getDeclaredField("sender");
+            f.setAccessible(true);
+            ((java.util.concurrent.ExecutorService) f.get(server)).execute(() -> {
+                try {
+                    l.await();
+                } catch (InterruptedException ignored) {
+                }
+            });
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+        return l;
+    }
+
+    /** What stands beside the engine on the page with the codes. */
+    public static String engineSays(String sent) {
+        try {
+            CodeList l = CodeList.of(new JSONObject(sent), 5);
+            return l.engineSays() + "/" + CodeList.load(l.save()).engineSays();
+        } catch (JSONException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void cleared(String key) {
+        server.drop(key);
+    }
+
+    public boolean radio() {
+        return server.anyClient();
+    }
+
     public static boolean wrong() {
         return Server.wrong;
     }
@@ -323,6 +371,14 @@ public final class Handset implements Radio.Phone {
         return Radio.codes() == null ? null : Radio.codes().text();
     }
 
+    /** The non-critical ones as its page shows them: name, sentence, numbers, how many. */
+    public String lines() {
+        StringBuilder s = new StringBuilder();
+        for (java.util.ArrayList<CodeList.Code> l : CodeList.load(Radio.codes().save()).lines())
+            s.append(s.length() == 0 ? "" : " | ").append(l.get(0).line).append(": ").append(l.get(0).quiet).append(' ').append(CodeList.numbers(l)).append(" x").append(l.size());
+        return s.toString();
+    }
+
     public boolean codesNow() {
         return Radio.codesNow();
     }
@@ -342,7 +398,7 @@ public final class Handset implements Radio.Phone {
 
     /** the first code that is there now: part / what it means */
     public String first() {
-        CodeList.Code c = Radio.codes().now.get(0);
+        CodeList.Code c = Radio.codes().engine.get(0);
         return c.part + "/" + c.means;
     }
 

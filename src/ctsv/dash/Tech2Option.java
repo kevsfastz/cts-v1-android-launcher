@@ -73,7 +73,7 @@ final class Tech2Option extends Deck.Screen {
         boolean yellow = then.file || then.careful || (!care.isEmpty() && line.equals(care));
         // what goes back with it stands there with every name, however many there are
         int weight = yellow ? 400 : 300;
-        float size = Ink.fits(line, 21f, 16f, weight, 106, 944f);
+        float size = Ink.fits(line, 21f, 18f, weight, 106, 944f);
         String[] l = Ink.wide(line, size, weight, 106) <= 944f ? new String[]{line} : Ink.lines(line, size = 17f, weight, 106, 944f, 3);
         for (int i = 0; i < l.length; i++) Ink.left(c, l[i], 40f, (l.length == 1 ? 356f : 340f) + i * 22f, size, weight, 106, yellow ? Car.HOT_AMBER : Ink.LINE);
     }
@@ -138,10 +138,10 @@ final class Tech2Option extends Deck.Screen {
         OptionSet.Way b = set.before();
         String care = Care.of(option);
         // before the first tap on one of the choices; the second tap is the one on the next page
-        if (!care.isEmpty()) Ink.fit(c, care, 40f, 508f, 20f, 14f, 400, 106, Car.HOT_AMBER, 944f);
-        if (b != null && !set.busy()) Ink.fit(c, "Before: " + b.name, 40f, 480f, 21f, 16f, 300, 106, Ink.SOFT, 740f);
-        else if (OptionSet.now(option) == null || OptionSet.onlyLook(option)) Ink.fit(c, OptionSet.why(option), 40f, 480f, 20f, 16f, 300, 100, Ink.QUIET, 944f);
-        else Ink.fit(c, option.does + (option.sure ? "" : " What each choice does was worked out, not read in GM's pages."), 40f, 480f, 20f, 15f, 300, 100, Ink.QUIET, 944f);
+        if (!care.isEmpty()) Ink.fit(c, care, 40f, 508f, 20f, 18f, 400, 106, Car.HOT_AMBER, 944f);
+        if (b != null && !set.busy()) Ink.fit(c, "Before: " + b.name, 40f, 480f, 21f, 18f, 300, 106, Ink.SOFT, 740f);
+        else if (OptionSet.now(option) == null || OptionSet.onlyLook(option)) Ink.fit(c, OptionSet.why(option), 40f, 480f, 20f, 18f, 300, 100, Ink.QUIET, 944f);
+        else Ink.two(c, option.does + (option.sure ? "" : " What each choice does was worked out, not read in GM's pages."), 40f, 480f, 20f, 18f, 300, 100, Ink.QUIET, 944f);
     }
 
     /** The choices; fifteen countries are longer than the page. */

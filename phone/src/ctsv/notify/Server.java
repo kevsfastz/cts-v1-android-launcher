@@ -1,5 +1,6 @@
 package ctsv.notify;
 
+import android.os.SystemClock;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -16,6 +17,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -49,6 +51,23 @@ final class Server {
     }
 
     private final ArrayList<Client> clients = new ArrayList<Client>();
+
+    /** A message that came while the radio was gone for a moment. */
+    private static final class Late {
+        String pkg, json, icon;
+        long at;
+    }
+
+    /** so long it is kept for it, and so many of them. By the key of the notification */
+    static final long LATE_MS = 120000L;
+    private static final int LATE_MOST = 20;
+    private final LinkedHashMap<String, Late> late = new LinkedHashMap<String, Late>();
+    /** everything that happens to a notification has a number: one that failed on its way must not come back after what came later */
+    private long numbers;
+    private final LinkedHashMap<String, Long> last = new LinkedHashMap<String, Long>();
+    private static final int LAST_MOST = 100;
+    /** when the radio went, 0 = none was here */
+    private long goneAt;
 
     private final ExecutorService sender = Executors.newSingleThreadExecutor();
     private volatile boolean running;
@@ -169,6 +188,9 @@ final class Server {
                 clients.clear();
                 clients.add(c);
                 c.link = Radio.joined(c.car);
+                long now = SystemClock.elapsedRealtime();
+                for (Late l : late.values()) if (now - l.at < LATE_MS) broadcast(l.pkg, l.json, l.icon);
+                late.clear();
             }
             wrong = false;
             status = "Connected to the radio";
@@ -176,6 +198,11 @@ final class Server {
 
             while (running) {
                 JSONObject cmd = new JSONObject(wire.read());
+                // it has not heard from us for a while: this phone was asleep
+                if ("ping".equals(cmd.optString("t"))) {
+                    sendTo(c, PING);
+                    continue;
+                }
                 if (Radio.heard(cmd, c.link)) continue;
                 Ear l = listener;
                 if (l == null) continue;
@@ -198,7 +225,7 @@ final class Server {
             if (stranger) strangers.decrementAndGet();
             if (c != null) {
                 synchronized (clients) {
-                    clients.remove(c);
+                    if (clients.remove(c)) goneAt = SystemClock.elapsedRealtime();
                     if (clients.isEmpty() && running) status = "Waiting for the radio";
                 }
                 Radio.left(c.link);
@@ -234,26 +261,52 @@ final class Server {
         }
     }
 
+    private static final String PING = "{\"t\":\"ping\"}";
+
     private void pingLoop() {
         while (running) {
             sleep(20000);
-            broadcast(null, "{\"t\":\"ping\"}", null);
+            broadcast(null, PING, null);
         }
     }
 
     void broadcast(final String pkg, final String json, final String iconPng) {
+        broadcast(pkg, json, iconPng, pkg == null ? 0 : number(key(json)));
+    }
+
+    private void broadcast(final String pkg, final String json, final String iconPng, final long number) {
         sender.execute(new Runnable() {
             public void run() {
-                send(pkg, json, iconPng);
+                send(pkg, json, iconPng, number);
             }
         });
     }
 
-    private void send(String pkg, String json, String iconPng) {
+    private static String key(String json) {
+        try {
+            return new JSONObject(json).optString("key");
+        } catch (org.json.JSONException e) {
+            return "";
+        }
+    }
+
+    /** The number of what happens to it now: it was posted, changed or taken away. */
+    private long number(String key) {
+        synchronized (clients) {
+            last.remove(key);
+            last.put(key, ++numbers);
+            if (last.size() > LAST_MOST) last.remove(last.keySet().iterator().next());
+            return numbers;
+        }
+    }
+
+    private void send(String pkg, String json, String iconPng, long number) {
         ArrayList<Client> copy;
         synchronized (clients) {
             copy = new ArrayList<Client>(clients);
         }
+        // it waited for its turn, and the radio went meanwhile
+        if (copy.isEmpty() && pkg != null && soon()) keep(pkg, json, iconPng, number);
         for (Client c : copy) {
             try {
                 String j = json;
@@ -267,9 +320,52 @@ final class Server {
                 Log.w(TAG, "send to " + c.who + ": " + e);
                 close(c);
                 synchronized (clients) {
-                    clients.remove(c);
+                    if (clients.remove(c)) goneAt = SystemClock.elapsedRealtime();
                 }
+                if (pkg != null) keep(pkg, json, iconPng, number);
             }
+        }
+    }
+
+    /** The radio was here a moment ago and will be back in some seconds, or it is back just now: then keep() sends it. */
+    boolean soon() {
+        synchronized (clients) {
+            return !clients.isEmpty() || goneAt != 0 && SystemClock.elapsedRealtime() - goneAt < LATE_MS;
+        }
+    }
+
+    /** For the radio when it is back. A newer one of the same notification takes the place of the older one. */
+    void keep(String pkg, String json, String iconPng) {
+        keep(pkg, json, iconPng, number(key(json)));
+    }
+
+    private void keep(String pkg, String json, String iconPng, long number) {
+        Late l = new Late();
+        l.pkg = pkg;
+        l.json = json;
+        l.icon = iconPng;
+        l.at = SystemClock.elapsedRealtime();
+        String key = key(json);
+        synchronized (clients) {
+            // read, cleared or changed on the phone while this one was on its way
+            Long since = last.get(key);
+            if (since != null && since > number) return;
+            // it came back in this very moment
+            if (!clients.isEmpty()) {
+                broadcast(pkg, json, iconPng, number);
+                return;
+            }
+            late.remove(key);
+            late.put(key, l);
+            if (late.size() > LATE_MOST) late.remove(late.keySet().iterator().next());
+        }
+    }
+
+    /** It was read or cleared on the phone. */
+    void drop(String key) {
+        synchronized (clients) {
+            late.remove(key);
+            number(key);
         }
     }
 

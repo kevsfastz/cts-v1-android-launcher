@@ -129,7 +129,7 @@ final class OptionSet {
     static int[] block(String ask, Book.Option o) {
         if (!Car.demoNow()) return blocks.get(ask);
         int[] b = pretend.get(o.id);
-        if (b == null) pretend.put(o.id, b = o.with(new int[o.mask.length], o.choices.get(0)));
+        if (b == null) pretend.put(o.id, b = o.with(new int[o.mask.length], Pretend.set(o)));
         return b;
     }
 
@@ -142,7 +142,7 @@ final class OptionSet {
     static String word(Book.Option o) {
         Book.Choice c = now(o);
         int[] b = block(o.ask, o);
-        return c != null ? c.name : b != null ? o.in(b) ? "Something else" : "Not in this car" : no.containsKey(o.ask) ? "No answer" : Book.NONE;
+        return c != null ? c.name : b != null ? o.in(b) ? "Something else" : "Not in this car" : !no.containsKey(o.ask) ? Book.NONE : Same.isNoAnswer(no.get(o.ask)) ? "No answer" : "Not read";
     }
 
     /** Its block came with fewer bytes than the launcher knows: it can be read, but nothing is written into it. */
@@ -154,7 +154,8 @@ final class OptionSet {
     /** Why none of the choices has "Now" on it, or why none can be picked; "" = all is as usual. */
     static String why(Book.Option o) {
         String w = no.get(o.ask);
-        if (w != null) return w;
+        // the reason is over: it is asked again in a moment
+        if (w != null) return Said.over(w) ? "" : w;
         int[] b = block(o.ask, o);
         if (b == null) return "";
         if (!o.in(b)) return "The computer of this car has no such setting.";
@@ -262,8 +263,13 @@ final class OptionSet {
         look();
     }
 
+    private final Said.Watch told = new Said.Watch(), key = new Said.Watch();
+
     /** As often as wanted while the page is there. */
     void look() {
+        // "turn the key off, then on" counts until he has done it, and how it went for a while
+        if (key.otherKey(changed ? KEY : "")) changed = false;
+        if (told.over(busy() ? "" : said)) said = "";
         // what was only changed in the demo says nothing about the car that is there now
         if (played && !Car.demoNow()) {
             played = changed = false;

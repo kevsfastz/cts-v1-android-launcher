@@ -28,7 +28,6 @@ final class BaseTests {
         whoItIs();
         logWords();
         why();
-        codesFirst();
         for (int kind = 0; kind < 3; kind++) saidOnce(kind);
     }
 
@@ -333,13 +332,17 @@ final class BaseTests {
     private static String drive(int seconds) {
         Fluids.lost();
         Says.asked.clear();
-        Warn.log.clear();
+        log.l.clear();
+        Warn.newKey();
         Fluids.engine(true);
         wait(seconds);
-        return Warn.log.toString();
+        return log.toString();
     }
 
+    private static WarnTests.Log log;
+
     private static void fluids() {
+        log = new WarnTests.Log();
         Fluids.asks = Says.ASKER;
         Today.pretend = noon("2027-03-01");
         FakePrefs p = new FakePrefs();
@@ -361,9 +364,9 @@ final class BaseTests {
         all(0x70, 0xD8);
         same("not at once", "[]", drive(54));
         wait(4);
-        same("then once each", "[loud COOLANT LOW, loud WASHER FLUID LOW]", Warn.log.toString());
+        same("then once each", "[loud COOLANT LOW, loud WASHER FLUID LOW]", log.toString());
         wait(3600);
-        same("and not again in this drive", 2, Warn.log.size());
+        same("and not again in this drive", 2, log.l.size());
         same("in the next one only in the list", "[list COOLANT LOW, list WASHER FLUID LOW]", drive(3600));
         Today.pretend = noon("2027-03-05");
         check("he has seen it", Fluids.dismiss("COOLANT LOW") && !Warn.on("COOLANT LOW") && !Fluids.dismiss("SERVICE ABS"));
@@ -376,11 +379,11 @@ final class BaseTests {
         // filled up while the engine runs
         all(0x50, 0xD8);
         wait(1900);
-        check("over: " + Warn.log, Warn.log.contains("over COOLANT LOW") && !Warn.on("COOLANT LOW"));
+        check("over: " + log, log.l.contains("over COOLANT LOW") && !Warn.on("COOLANT LOW"));
         all(0x70, 0xD8);
         check("low again after it was all right is news", drive(100).contains("loud COOLANT LOW"));
         Fluids.lost();
-        check("the car sleeps: taken down", Warn.on.isEmpty() && Fluids.is(Fluids.Fluid.COOLANT) == -1);
+        check("the car sleeps: taken down", Warn.active.isEmpty() && Fluids.is(Fluids.Fluid.COOLANT) == -1);
 
         // a curve: low for one look, or in turns
         p = new FakePrefs();
@@ -389,7 +392,7 @@ final class BaseTests {
         same("low", "[]", drive(47));
         all(0x50, 0xD0);
         wait(60);
-        same("in a curve is not low", "[]", Warn.log.toString());
+        same("in a curve is not low", "[]", log.toString());
 
         // no answer, half an answer, the engine off in between
         Says.says.clear();
@@ -401,7 +404,7 @@ final class BaseTests {
         drive(48);
         Fluids.engine(false);
         wait(60);
-        same("an engine that stops ends it", "[]", Warn.log.toString());
+        same("an engine that stops ends it", "[]", log.toString());
 
         // a radio that has lost the time
         Today.pretend = noon("2018-07-31");
@@ -752,13 +755,9 @@ final class BaseTests {
 
     /** "Why?": about every warning the launcher can show there is something to say, or the way to the codes. */
     private static void why() throws Exception {
-        String src = new String(java.nio.file.Files.readAllBytes(new File(System.getProperty("assets"), "../src/ctsv/dash/Warn.java").toPath()), "UTF-8");
-        String table = src.substring(src.indexOf("TABLE = {"), src.indexOf("static int kind("));
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"([A-Z][A-Z /-]{4,})\"").matcher(table);
         int n = 0, none = 0;
-        while (m.find()) {
-            String w = m.group(1);
-            if (w.equals("SERVICE ABS") || w.contains("STABILITY SYS") && w.startsWith("SERVICE") || w.contains("MODULE")) continue;   // those open their codes right away
+        for (String[] kind : Warn.TABLE) for (String w : kind) {
+            if (Warn.brakes(w) || w.equals(Warn.HEADLAMPS)) continue;   // those open their codes right away, and this one stands in no list
             n++;
             if (!WhyWords.known(w)) none++;
             String s = WhyWords.of(w).words, t = WhyWords.title(w);
@@ -770,21 +769,6 @@ final class BaseTests {
         check("then the codes are the way on", WhyWords.of("CHECK OIL LEVEL").codes && WhyWords.of("REAR MODULE WARNING 12").codes && WhyWords.of("CHECK OIL LEVEL").words.contains("no word"));
         same("titles", "Service A/C system / Oil pressure low, stop engine / Service vehicle soon / Service electrical system", WhyWords.title("SERVICE AC SYSTEM") + " / " + WhyWords.title("OIL PRESSURE LOW - STOP ENGINE") + " / "
                 + WhyWords.title("SERVICE VEHICLE SOON") + " / " + WhyWords.title("SERVICE ELECTRICAL SYS"));
-    }
-
-    /** The check engine light is on, and the brakes are fine: what the engine says stands at the top. */
-    private static void codesFirst() {
-        java.util.LinkedHashMap<String, List<Brakes.Code>> f = new java.util.LinkedHashMap<String, List<Brakes.Code>>();
-        List<Brakes.Code> none = new java.util.ArrayList<Brakes.Code>(), engine = Brakes.read("P0300+"), abs = Brakes.read("C0045+");
-        f.put("28", none);
-        f.put("10", engine);
-        f.put("40", none);
-        same("the engine", "10", TroubleWords.first(none, f));
-        same("also when the brakes did not answer", "10", TroubleWords.first(null, f));
-        same("the brakes, when they have one", "28", TroubleWords.first(abs, f));
-        same("then the brakes are one of those without a code", "[Brakes, Dash] [Dash]", TroubleWords.names(f, true, "10") + " " + TroubleWords.names(f, true, "28"));
-        f.put("10", none);
-        same("nobody has one", "28 No brake codes", TroubleWords.first(none, f) + " " + TroubleWords.brakes(none, false, true, "")[0]);
     }
 
     /** The recorded drives: what the odometer counts is what the engine computer counts. The reading itself is nobody's business. */

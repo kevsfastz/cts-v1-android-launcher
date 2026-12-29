@@ -236,7 +236,10 @@ final class Tech2Tests {
         Codes.readAt = 1000;
         same("silent", Tech2.SILENT + " No answer", Tech2.state("10").kind + " " + Tech2.state("10").line);
         same("the radio too, as long as nobody answers", "No answer", Tech2.state("80").line);
+        boolean parked = CarLink.parked;
+        CarLink.parked = true;
         same("nobody has answered", "No computer has answered. Is the key on?", Tech2.all());
+        CarLink.parked = parked;
         Codes.found.put("10", new ArrayList<String>());
         same("no codes", Tech2.NONE + " No codes", Tech2.state("10").kind + " " + Tech2.state("10").line);
         same("none in the only one that has answered", "No trouble codes, 18 did not answer", Tech2.all());
@@ -244,16 +247,14 @@ final class Tech2Tests {
         same("the amplifier may just be silent", "No answer", Tech2.state("81").line);
         Codes.found.put("28", new ArrayList<String>(Arrays.asList("C0196")));
         Codes.status.put("28C0196", 0x10);
-        same("from before", Tech2.BEFORE + " 1 code from before", Tech2.state("28").kind + " " + Tech2.state("28").line);
-        same("one computer", "1 computer has trouble codes", Tech2.all());
+        same("from before", Tech2.BEFORE + " 1 old code", Tech2.state("28").kind + " " + Tech2.state("28").line);
+        same("one computer", "Engine: no codes. 1 other computer has old codes", Tech2.all());
         Codes.found.put("10", new ArrayList<String>(Arrays.asList("P0455", "P0128", "P0300")));
         Codes.status.put("10P0128", 0x12);
         Codes.status.put("10P0300", 0x02);
-        same("now", Tech2.NOW + " 3 codes", Tech2.state("10").kind + " " + Tech2.state("10").line);
-        same("two computers", "2 computers have trouble codes", Tech2.all());
+        same("now", Tech2.NOW + " 2 now, 1 old", Tech2.state("10").kind + " " + Tech2.state("10").line);
+        same("two computers, the engine first", "Engine: 2 now, 1 old. 1 other computer has old codes", Tech2.all());
         same("those of now first", "P0128 P0300 P0455", Tech2.codes("10").get(0).code + " " + Tech2.codes("10").get(1).code + " " + Tech2.codes("10").get(2).code);
-        same("in a sentence", "3 codes stored. 2 are there now.", Tech2.stored("10"));
-        same("one from before", "1 code stored. It is from before.", Tech2.stored("28"));
         same("about it", "The engine computer. It has 3 trouble codes.", Tech2.about("10"));
         same("about one that is silent", "The airbag computer. It does not answer.", Tech2.about("58"));
         String[] doors = {"A0", "A1", "A2", "A3", "A4"};
@@ -263,7 +264,7 @@ final class Tech2Tests {
         same("one door is silent", "1 of 5 did not answer", Tech2.state(doors).line);
         Codes.found.get("A0").add("B3832");
         Codes.found.get("A1").add("B3833");
-        same("codes in two doors", "2 codes from before", Tech2.state(doors).line);
+        same("codes in two doors", "2 non-critical", Tech2.state(doors).line);
         Codes.found.clear();
         Codes.status.clear();
         Codes.readAt = 0;
@@ -790,7 +791,7 @@ final class Tech2Tests {
         check(w + "the first one", until(j, x.r, "Fob 1 is learned", 3000) && until(j, x.r, "Take fob 2", 6000));
         j.choose(0);
         check(w + "the second one", until(j, x.r, "Hold LOCK", 1000));
-        check(w + "not learned in time", until(j, x.r, "was not learned", 32000) && j.words().buttons[0].equals("Try again"));
+        check(w + "not learned in time", until(j, x.r, "Nothing heard from fob 2", 32000) && j.words().buttons[0].equals("Try again"));
         j.choose(0);
         x.m.fob();
         check(w + "both", until(j, x.r, "All 2 fobs are learned", 8000) && x.m.taken == 2);
@@ -812,7 +813,7 @@ final class Tech2Tests {
         until(j, x.r, "Take fob 2", 9000);
         j.stop();
         x.r.run(700, true);
-        same(w + "22: fobs stopped after the first one", "Everything is off again. Only the fobs taught just now may work. Teach all of them again.", j.words().line);
+        same(w + "22: fobs stopped after the first one", "Everything is off again. Only the fobs taught just now may work. Try every fob, or teach all of them again.", j.words().line);
 
         ServiceLog.load(new FakePrefs());
         j = new JobRun(JobRun.Kind.OIL);
@@ -1004,7 +1005,7 @@ final class Tech2Tests {
         OptionSet.ask(drl);
         x.r.run(4500, true);
         OptionSet.look(drl);
-        same(w + "the car is silent", "No answer " + Same.NO_ANSWER, OptionSet.word(drl) + " " + OptionSet.why(drl));
+        same(w + "the car is silent", "No answer " + Same.NO_ANSWER_ON, OptionSet.word(drl) + " " + OptionSet.why(drl));
         x.m.silent = false;
         for (int i = 0; i < 40; i++) {
             x.r.run(100, true);
@@ -1342,6 +1343,8 @@ final class Tech2Tests {
         check(w + "a good one", t.good() && !now.equals(FOUR));
         x.m.silent = true;
         t = new TireSwap(Tires.FROM[1], null, false);
+        // which connection this is has been looked at before the numbers count
+        t.ids.look();
         t.ids.id = Kept.tires(p);
         t.write();
         swap(t, x.r);
@@ -2038,24 +2041,43 @@ final class Tech2Tests {
     }
 
     /** All readings of the demo are of one car at one moment: it stands, is warm and idles, and it has the codes the demo shows. */
-    /** Troubleshooting shows the same car as Tech 2: the same codes, now or from before, and as many computers that have some. */
+    /** The demo is a CTS-V with a manual for the United States: steering wheel on the left, and it does not have what this car never had. */
+    private static void demoSetup(Book b) {
+        int not = 0;
+        for (Book.Option o : b.options()) {
+            // as it is before somebody changes something there
+            Book.Choice c = Pretend.set(o);
+            same("demo, " + b.year + ": it says what it is set to, " + o.id, c.name, o.now(o.with(new int[o.mask.length], c)).name);
+            String want = o.id.equals("40.set.rhd") ? "Left" : o.id.endsWith(".set.car") ? "CTS" : o.id.equals("40.set.country") ? "United States" : o.id.equals("80.set.export") ? "No" : null;
+            boolean has = o.choices.get(0).name.equals("Has it");
+            if (has) want = o.fitted ? "Has it" : "Does not have it";
+            if (has && !o.fitted) not++;
+            if (want != null) same("demo, " + b.year + ": " + o.name, want, c.name);
+        }
+        check("demo, " + b.year + ": tap shift, siren, tilt and motion sensor: " + not, not == (b.year >= 2006 ? 7 : 6));
+        Book.Option wheel = b.option("40.set.rhd");
+        OptionSet.forget();
+        same("demo, " + b.year + ": and the page says it", "Left", OptionSet.word(wheel));
+    }
+
+    /** Troubleshooting shows the same car as Tech 2: the same codes, now or from before. */
     private static void demoCodes() {
-        java.util.LinkedHashMap<String, List<Brakes.Code>> there = TroubleWords.demo();
+        Map<String, List<Tech2.Trouble>> there = CodeSort.read();
         int with = 0;
         for (Book.Computer c : book(2006).computers()) {
             List<Tech2.Trouble> l = Tech2.codes(c.id);
             if (l != null && !l.isEmpty()) with++;
             java.util.TreeSet<String> here = new java.util.TreeSet<String>(), other = new java.util.TreeSet<String>();
-            if (l != null) for (Tech2.Trouble t : l) here.add(t.code + (t.now ? " now" : " from before"));
-            if (there.containsKey(c.id)) for (Brakes.Code x : there.get(c.id)) other.add(x.code + (x.now ? " now" : " from before"));
+            if (l != null) for (Tech2.Trouble t : l) here.add(t.code + (t.now ? " now" : " old"));
+            if (there.containsKey(c.id)) for (Tech2.Trouble x : there.get(c.id)) other.add(x.code + (x.now ? " now" : " old"));
             same("demo, codes of " + c.name + " on both pages", here, other);
         }
-        String says = TroubleWords.sub("", false, true, false, true, there, "");
-        check("demo: " + with + " computers have codes, and Troubleshooting says: " + says, with > 1 && says.endsWith(", " + with + " have codes."));
+        check("demo: " + with + " computers have codes", with > 1);
     }
 
     private static void demoCar() {
         demoCodes();
+        for (int year = 2004; year <= 2007; year++) demoSetup(book(year));
         for (int year = 2004; year <= 2007; year++) {
             Book b = book(year);
             HashMap<String, Double> n = new HashMap<String, Double>();
@@ -2115,7 +2137,7 @@ final class Tech2Tests {
         r.run(1000, true);
         Car.demo = true;
         int bus = r.device.onBus.size(), engine = e.told.size();
-        same("demo: the codes", "2 computers have trouble codes", Tech2.all());
+        same("demo: the codes", "Engine: 2 now, 1 old. 1 other computer has old codes", Tech2.all());
         for (Book.Test t : b.tests()) {
             TestRun x = new TestRun(t);
             x.start();
@@ -2149,8 +2171,10 @@ final class Tech2Tests {
         for (Book.Option o : b.options()) {
             OptionSet x = new OptionSet(o, p);
             String was = OptionSet.word(o);
-            x.change(o.choices.get(1));
-            same("demo: changed, " + o.id, o.choices.get(1).name + ", before " + was, OptionSet.word(o) + ", before " + x.before().name);
+            // another one than it has
+            Book.Choice other = o.choices.get(o.choices.get(1).name.equals(was) ? 0 : 1);
+            x.change(other);
+            same("demo: changed, " + o.id, other.name + ", before " + was, OptionSet.word(o) + ", before " + (x.before() == null ? "nothing" : x.before().name));
             x.change(x.before());
             check("demo: and back: " + o.id + ", " + was + ", " + OptionSet.word(o) + ", " + (x.before() == null ? "" : x.before().name), x.before() == null && OptionSet.word(o).equals(was));
         }

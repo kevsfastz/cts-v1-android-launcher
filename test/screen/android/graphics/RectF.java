@@ -17,8 +17,16 @@ public class RectF {
         bottom = b;
     }
 
+    public boolean contains(float x, float y) {
+        return left < right && top < bottom && x >= left && x < right && y >= top && y < bottom;
+    }
+
     public float width() {
         return right - left;
+    }
+
+    public float centerX() {
+        return (left + right) / 2f;
     }
 
     public float height() {

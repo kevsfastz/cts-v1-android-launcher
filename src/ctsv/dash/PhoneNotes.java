@@ -120,11 +120,23 @@ final class PhoneNotes {
     }
 
     static void muteFor(long ms) {
-        p().edit().putLong("notifyMuteUntil", System.currentTimeMillis() + ms).apply();
+        muteEnd = android.os.SystemClock.elapsedRealtime() + ms;
+        p().edit().putLong("notifyMuteUntil", Today.now() + ms).apply();
     }
 
     static boolean muteAllNow() {
-        return muteKeyOff || System.currentTimeMillis() < muteUntil();
+        return muteKeyOff || muteLeft() > 0;
+    }
+
+    /** "1 hour" is the longest there is to pick */
+    private static final long MUTE_MOST = 60 * 60000L;
+    /** picked in this run, by the clock nobody sets; 0 = from before the start */
+    private static long muteEnd;
+
+    /** For how much longer nothing rings. After a start only the radio's date can say it: one that has gone back by years must not mute the phone for years. */
+    private static long muteLeft() {
+        if (muteEnd != 0) return Math.max(0L, muteEnd - android.os.SystemClock.elapsedRealtime());
+        return Today.ahead(muteUntil(), MUTE_MOST) ? muteUntil() - Today.now() : 0L;
     }
 
     static JSONObject muted(String which) {
@@ -147,14 +159,15 @@ final class PhoneNotes {
 
     static void unmuteAll() {
         muteKeyOff = false;
+        muteEnd = 0;
         p().edit().putLong("notifyMuteUntil", 0L).putString("muteApps", "{}").putString("muteConvs", "{}").apply();
     }
 
     static String muteText() {
         ArrayList<String> parts = new ArrayList<String>();
         if (muteKeyOff) parts.add("all until key off");
-        else if (System.currentTimeMillis() < muteUntil())
-            parts.add("all until " + new java.text.SimpleDateFormat("h:mm a", Locale.US).format(new java.util.Date(muteUntil())));
+        else if (muteLeft() > 0)
+            parts.add("all until " + new java.text.SimpleDateFormat("h:mm a", Locale.US).format(new java.util.Date(Today.now() + muteLeft())));
         int a = muted("muteApps").length(), cv = muted("muteConvs").length();
         if (a > 0) parts.add(a + (a == 1 ? " app" : " apps"));
         if (cv > 0) parts.add(cv + (cv == 1 ? " chat" : " chats"));
@@ -262,7 +275,14 @@ final class PhoneNotes {
         changed();
     }
 
+    /** The radio has slept, maybe into another day: "today" are only those of today. */
+    static void woke() {
+        dropOld();
+    }
+
     private static void dropOld() {
+        // the radio has lost the date: nobody knows what is from yesterday
+        if (!Today.known()) return;
         Calendar c = Calendar.getInstance();
         c.set(Calendar.HOUR_OF_DAY, 0);
         c.set(Calendar.MINUTE, 0);
@@ -270,7 +290,10 @@ final class PhoneNotes {
         long midnight = c.getTimeInMillis();
         boolean any = false;
         for (Iterator<PhoneNote> it = list.iterator(); it.hasNext(); ) {
-            if (it.next().at < midnight) {
+            PhoneNote n = it.next();
+            // it came while the radio did not know the date
+            if (!Today.known(n.at)) n.at = Today.now();
+            if (n.at < midnight) {
                 it.remove();
                 any = true;
             }
@@ -305,6 +328,7 @@ final class PhoneNotes {
                             File f = file(), tmp = new File(f.getPath() + ".new");
                             FileOutputStream o = new FileOutputStream(tmp);
                             o.write(a.toString().getBytes(StandardCharsets.UTF_8));
+                            o.getFD().sync();
                             o.close();
                             if (!tmp.renameTo(f)) Journal.warn("phone notes: could not save");
                         } catch (Exception e) {

@@ -77,7 +77,7 @@ final class LookSheet extends GaugeSheet {
     }
 
     /** Tiles with a small ready-made picture and a name in each; one of them is chosen. */
-    static final class Pictures extends View {
+    static final class Pictures extends View implements Spots.Has {
         private final float w, h, step, pw, ph, line;
         private final String[] name;
         private final Bitmap[] pic;
@@ -136,6 +136,11 @@ final class LookSheet extends GaugeSheet {
                 c.drawRect(px + 0.5f, 8.5f, px + pw - 0.5f, 7.5f + ph, l);
                 c.drawText(name[i], x + w / 2f, line, i == on ? bold : off);
             }
+        }
+
+        @Override
+        public void spots(Spots to) {
+            for (int i = 0; i < name.length; i++) to.add(name[i], step * i, 0f, w, h);
         }
 
         @Override

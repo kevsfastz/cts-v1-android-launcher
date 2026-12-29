@@ -10,9 +10,11 @@ import android.view.View;
 import java.util.List;
 
 /** The names of the gauge pages in a row. The one that is open is white with a line under it in the color of its look. */
-final class GaugeStrip extends View {
-    static final float X = 206f, W = 642f, H = 76f;
+final class GaugeStrip extends View implements Spots.Has {
+    static final float X = 160f, W = 708f, H = 76f;
     private static final float FROM = 216f, TO = 838f, EDGE = 22f, GAP = 34f;
+    /** where the names end when there are more: the arrow behind them takes a finger over 72 */
+    private static final float LAST = X + W - Spots.FINGER - 4f;
 
     private String[] names = {};
     private boolean[] red = {};
@@ -44,14 +46,15 @@ final class GaugeStrip extends View {
         float all = 0f;
         for (int i = 0; i < n; i++) {
             names[i] = pages.get(i).name();
-            wide[i] = (i == cur ? on : off).measureText(names[i]);
+            // also a name of one letter is wide enough for a finger, with what is free beside it
+            wide[i] = Math.max(Spots.FINGER - GAP, (i == cur ? on : off).measureText(names[i]));
             at[i] = all;
             all += wide[i] + GAP;
         }
         all -= GAP;
         crowded = all > TO - FROM;
         float start = (FROM + TO) / 2f - all / 2f;
-        if (crowded && n > 0) start = Math.max(TO - EDGE - all, Math.min(FROM + EDGE, (FROM + TO) / 2f - at[cur] - wide[cur] / 2f));
+        if (crowded && n > 0) start = Math.max(LAST - all, Math.min(FROM + EDGE, (FROM + TO) / 2f - at[cur] - wide[cur] / 2f));
         moreLeft = moreRight = false;
         for (int i = 0; i < n; i++) {
             at[i] += start;
@@ -90,7 +93,7 @@ final class GaugeStrip extends View {
             slide = null;
         }
         // a name that is not seen: toward the end of the row where it is
-        float x = hiddenLeft(to) ? FROM : hiddenRight(to) ? TO - 30f : at[to], w = hiddenLeft(to) || hiddenRight(to) ? 30f : wide[to];
+        float x = hiddenLeft(to) ? FROM : hiddenRight(to) ? LAST - 30f : at[to], w = hiddenLeft(to) || hiddenRight(to) ? 30f : wide[to];
         lineX = at[now] + (x - at[now]) * k;
         lineW = wide[now] + (w - wide[now]) * k;
         invalidate();
@@ -101,7 +104,7 @@ final class GaugeStrip extends View {
     }
 
     private boolean hiddenRight(int i) {
-        return crowded && at[i] + wide[i] > TO - EDGE + 0.5f;
+        return crowded && at[i] + wide[i] > LAST + 0.5f;
     }
 
     /** A value on that page is over its limit. */
@@ -126,6 +129,13 @@ final class GaugeStrip extends View {
     }
 
     @Override
+    public void spots(Spots to) {
+        if (moreLeft) to.add("arrow left", FROM - X, 34f, 12f, 14f, 0f, 0f, FROM + EDGE - 4f - X, H);
+        if (moreRight) to.add("arrow right", TO - 12f - X, 34f, 12f, 14f, LAST + 4f - X, 0f, Spots.FINGER, H);
+        for (int i = 0; i < names.length; i++) if (!hiddenLeft(i) && !hiddenRight(i)) to.add(names[i], at[i] - X, 33f, wide[i], 20f, at[i] - GAP / 2f - X, 0f, wide[i] + GAP, H);
+    }
+
+    @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (e.getAction() != MotionEvent.ACTION_UP) return true;
         float x = e.getX() / Ui.s + X;
@@ -136,7 +146,7 @@ final class GaugeStrip extends View {
                 return true;
             }
         }
-        if (moreRight && x > TO - EDGE + 4f) {
+        if (moreRight && x > LAST + 4f) {
             for (int i = 0; i < names.length; i++) if (hiddenRight(i)) {
                 tap.on(i);
                 return true;

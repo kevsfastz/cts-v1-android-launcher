@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
@@ -318,6 +319,7 @@ final class PhoneCar {
     /** What the car's computers have answered, taken at one moment; the words to it are looked up by the thread that writes. */
     private static final class Read {
         final ArrayList<String[]> codes = new ArrayList<String[]>();
+        final java.util.Set<String> there;
         final JSONArray silent = new JSONArray();
         final long ago;
         final int from;
@@ -325,15 +327,30 @@ final class PhoneCar {
         Read(long now) {
             ago = now - Codes.readAt;
             from = Codes.found.size();
-            for (java.util.Map.Entry<String, List<String>> m : Codes.found.entrySet())
-                for (String c : m.getValue()) codes.add(new String[]{c, m.getKey(), Codes.current(m.getKey(), c) ? "now" : ""});
-            for (String[] m : Codes.MODULES) if (!Codes.found.containsKey(m[0])) silent.put(m[1]);
+            // in the order of the radio's own page: the engine first
+            there = new java.util.HashSet<String>(Codes.found.keySet());
+            for (String m : CodeSort.order(there)) for (String c : Codes.found.get(m)) codes.add(new String[]{c, m, Codes.current(m, c) ? "now" : ""});
+            for (String[] m : Codes.MODULES) if (!Codes.found.containsKey(m[0]) || Tech2.half(m[0])) silent.put(m[1]);
         }
 
         JSONObject json() throws JSONException {
-            JSONArray l = new JSONArray();
+            // what is non-critical comes last, and in the lines of the radio's own page
+            Map<String, List<Tech2.Trouble>> all = new LinkedHashMap<String, List<Tech2.Trouble>>();
             for (String[] c : codes) {
+                if (!all.containsKey(c[1])) all.put(c[1], new ArrayList<Tech2.Trouble>());
+                all.get(c[1]).add(new Tech2.Trouble(c[0], !c[2].isEmpty()));
+            }
+            Map<String, CodeSort.Line> quiet = new LinkedHashMap<String, CodeSort.Line>();
+            for (CodeSort.Line x : CodeSort.groups(all, true, there).quiet) for (String[] c : x.all) quiet.put(c[0] + c[1], x);
+            List<String[]> list = new ArrayList<String[]>();
+            for (String[] c : codes) if (!quiet.containsKey(c[1] + c[0])) list.add(c);
+            for (String k : quiet.keySet()) for (String[] c : codes) if (k.equals(c[1] + c[0])) list.add(c);
+            JSONArray l = new JSONArray();
+            for (String[] c : list) {
                 JSONObject o = new JSONObject().put("c", c[0]).put("m", Codes.name(c[1])).put("now", !c[2].isEmpty());
+                // the line it stands in, and why nobody has to do anything about it
+                CodeSort.Line x = quiet.get(c[1] + c[0]);
+                if (x != null) o.put("g", TroubleWords.title(x)).put("q", TroubleWords.plain(x, !there.contains(Tech2.RADIO)));
                 // the same words as on the radio's own page, or none: GM's name, the part, and what it means
                 CodeBook.Entry e = CodeBook.of(c[0], c[1]);
                 if (e != null) {
@@ -368,7 +385,6 @@ final class PhoneCar {
             JSONArray amber = new JSONArray();
             if (Warn.on("FUEL LEVEL LOW")) amber.put("fuel");
             if (Warn.on("BATTERY NOT CHARGING") || Warn.on("BATTERY VOLTAGE LOW") || Warn.on("BATTERY LOW") || Warn.on("BATTERY VOLTAGE HIGH") || Car.level(Car.BATTERY, Car.batteryV) > 0) amber.put("volts");
-            if (Warn.on("CHANGE ENGINE OIL")) amber.put("oil");
             if (amber.length() > 0) j.put("amber", amber);
             if (Car.moving()) j.put("how", "driving");
             else if (CarLink.engineRuns()) j.put("how", "engine");

@@ -28,6 +28,19 @@ final class OilWatch {
         return rpm >= 400f ? least(rpm) : Float.NaN;
     }
 
+    /**
+     * What the car has said last. With the key off the engine computer says nothing any more, not even that the engine stands: 800 rpm of
+     * before the key and the first 0 psi after it were taken for a fault (12/28/2026, 16:12:24).
+     */
+    static void look(CarState car) {
+        boolean was = lowSince != 0;
+        look(car.oilShown() / 6.89476, car.rpmShown());
+        // an engine that stalls says 0 rpm once, and when that was missed it seems to run without oil pressure. The answer is there before it rings
+        if (!was && lowSince != 0 && car.rpmAge(SystemClock.elapsedRealtime()) >= OLD_MS) Sender.question(Sender.RPM);
+    }
+
+    private static final long OLD_MS = 700L;
+
     static void look(double psi, double rpm) {
         long now = SystemClock.elapsedRealtime();
         if (Double.isNaN(psi) || Double.isNaN(rpm) || rpm < 400) {
@@ -44,6 +57,11 @@ final class OilWatch {
         if (!Sender.chime()) return;
         rangAt = now;
         Journal.warn(String.format(Locale.US, "oil: %.0f psi at %.0f rpm, the minimum is %.0f", psi, rpm, least((float) rpm)));
+    }
+
+    /** It has been under the minimum for as long as the chime waits: that is no dip, and no pressure that only follows the engine speed a moment later. */
+    static boolean low(long now) {
+        return lowSince != 0 && now - lowSince >= LOW_MS;
     }
 
     /** The car went to sleep or the box is gone: what was measured before does not count any more. */

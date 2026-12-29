@@ -22,6 +22,7 @@ final class JoinTests {
         fluids();
         fansRun();
         lights();
+        vehicle();
         limits();
         units();
         demo();
@@ -118,6 +119,94 @@ final class JoinTests {
             r.run(1500, true);
             LinkTests.clean("fans and a test, ", r);
         }
+    }
+
+    /** Since the last look the log was told of a reset. */
+    private static boolean logged() {
+        try {
+            java.lang.reflect.Field f = ServiceLog.class.getDeclaredField("oilAsked");
+            f.setAccessible(true);
+            boolean is = f.getBoolean(null);
+            f.setBoolean(null, false);
+            return is;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /** Settings, Vehicle while it is open: the car goes and comes back, and what stands there goes with it. Hunt 14 and 42. */
+    private static void vehicle() {
+        Rig r = LinkTests.car(LinkTests.CABLE);
+        r.device.answers.put(Drl.READ, "6C F1 40 7C 80 FF FF 01 0E 13 00");
+        Drl.read();
+        r.run(1000, true);
+        same("the car has", Drl.DOMESTIC, Drl.current());
+        // the car says its oil life; one tap resets nothing
+        r.car.oilLifePct = 94;
+        Car.tick(0f);
+        same("the oil life", "94%", OilReset.life());
+        check("the first tap only asks", OilReset.tap() && OilReset.line().isEmpty());
+        check("the second one", !OilReset.tap());
+        same("it is on its way, and that is all", "Reset requested. false", OilReset.line() + " " + logged());
+        r.run(1000, true);
+        same("it went out", "Reset sent. true 1", OilReset.line() + " " + logged() + " " + Tests.count(r.device.onBus, Sender.OIL_RESET));
+        r.run(9000, true);
+        same("and that does not stay for ever", "", OilReset.line());
+        // something else is held: it waits, and then he drives off, or the cable is gone
+        for (int k = 0; k < 2; k++) {
+            check("it can be held", Sender.hold(Traction.PRESS, Traction.LET_GO, 0, 1500, false) != null);
+            OilReset.tap();
+            OilReset.tap();
+            r.run(1000, true);
+            same("it waits", "Reset requested. false", OilReset.line() + " " + logged());
+            if (k == 0) Car.moves = true;
+            else Sender.disconnected();
+            r.run(3000, true);
+            if (k == 0) same("not while the car moves", Same.PARKED + " false", OilReset.line() + " " + logged());
+            Car.moves = false;
+            if (k == 0) continue;
+            r.run(18000, true);
+            same("no car any more: nothing was sent, and nothing is written down", "Did not work. Try again. false", OilReset.line() + " " + logged());
+        }
+        same("only the one", 1, Tests.count(r.device.onBus, Sender.OIL_RESET));
+        r = LinkTests.car(LinkTests.CABLE);
+        r.device.answers.put(Drl.READ, "6C F1 40 7C 80 FF FF 01 0E 13 00");
+        Drl.read();
+        r.run(1000, true);
+        // sending is off: the cable is there, so nobody may say that the car isn't connected
+        Sender.allow(false);
+        OilReset.tap();
+        OilReset.tap();
+        same("the reason, not another one", "Sending to the car is off. It is in Settings, System.", OilReset.line());
+        Sender.allow(true);
+        r.run(30000, true);
+        // the cable is pulled
+        Sender.disconnected();
+        Drl.forget(Same.NO_CAR);
+        same("nobody knows what the car has now", "-1 " + Same.NO_CAR, Drl.current() + " " + Drl.status);
+        for (int s : Drl.ORDER) {
+            Drl.choose(s);
+            same("and a tap does not say what it has", Same.NO_CAR, Drl.status);
+        }
+        OilReset.tap();
+        OilReset.tap();
+        same("no car, no reset", Same.NO_CAR, OilReset.line());
+        Drl.look();
+        same("still nothing to read", Same.NO_CAR, Drl.status);
+        // and it is back
+        r = LinkTests.car(LinkTests.CABLE);
+        r.device.answers.put(Drl.READ, "6C F1 40 7C 80 FF FF 01 0E 23 00");
+        Drl.look();
+        r.run(1000, true);
+        same("read again by itself", Drl.CANADIAN + " The car has \"On, Canada\".", Drl.current() + " " + Drl.status);
+        int asked = java.util.Collections.frequency(r.device.onBus, Drl.READ);
+        for (int i = 0; i < 20; i++) {
+            Drl.look();
+            r.run(1000, true);
+        }
+        same("once is enough", asked, java.util.Collections.frequency(r.device.onBus, Drl.READ));
+        r.device.answers.remove(Drl.READ);
+        Drl.forget("");
     }
 
     /** The running lights can be changed in the settings and on the Tech 2 page: whichever it was, both know it. */

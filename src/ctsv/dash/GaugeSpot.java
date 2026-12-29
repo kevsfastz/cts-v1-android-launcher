@@ -87,7 +87,19 @@ final class GaugeSpot {
     }
 
     boolean hit(float x, float y) {
-        return x >= x0 && x < x1 && y >= y0 && y < y1;
+        float more = more();
+        return x >= x0 && x < x1 && y >= y0 - more && y < y1 + more + (more > 0f ? 2f : 0f);
+    }
+
+    /** the low line is not high enough for a finger: a little over and under it is its own too */
+    private float more() {
+        return y1 - y0 < Spots.FINGER ? 6f : 0f;
+    }
+
+    /** Where the finger finds it. left, top: where the page begins. */
+    void in(Spots to, String what, float left, float top) {
+        float more = more();
+        to.add(what, left + x0, top + y0, x1 - x0, y1 - y0, left + x0, top + y0 - more, x1 - x0, y1 - y0 + 2f * more + (more > 0f ? 2f : 0f));
     }
 
     // ---------- the pages the owner makes ----------

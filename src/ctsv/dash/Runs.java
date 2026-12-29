@@ -162,7 +162,7 @@ final class Runs {
         e.deep = kind == CRASH;
     }
 
-    /** Once is enough. What nobody has seen and was no crash either is no end anybody has to hear of. */
+    /** Once is enough. What nobody has seen and had no fault is no end anybody has to hear of. */
     void looked() {
         for (int i = ends.size() - 1; i >= 0; i--) {
             End e = ends.get(i);
@@ -171,8 +171,9 @@ final class Runs {
         }
     }
 
+    /** One that stood still is told: it may be the home screen that never came. */
     static boolean nothing(End e) {
-        return e.unseen && (e.kind == RADIO || e.kind == HUNG);
+        return e.unseen && e.kind == RADIO;
     }
 
     /** It could be the third in a row, when the open ones were crashes too: then the start waits for that. */
