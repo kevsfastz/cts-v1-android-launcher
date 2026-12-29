@@ -9,7 +9,10 @@ import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
 
-/** The car's speed when the Class 2 box does not give it. The position itself is never kept, logged or sent anywhere. */
+/**
+ * The car's speed when the Class 2 box does not give it. The position itself is never kept or logged, and it goes to nobody but Weather:
+ * that one rounds it, and only looks at it while the driver has the weather on.
+ */
 final class Gps {
     private Gps() {
     }
@@ -38,6 +41,9 @@ final class Gps {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, new LocationListener() {
                 @Override
                 public void onLocationChanged(Location l) {
+                    Weather.at(l.getLatitude(), l.getLongitude());
+                    // the satellites know the date the radio has lost with its power
+                    if (!Today.known()) Clock.gps(l.getTime(), l.getElapsedRealtimeNanos() / 1000000L);
                     if (!l.hasSpeed()) return;
                     speed = l.getSpeed() * 2.23694f;
                     speedAt = SystemClock.elapsedRealtime();
@@ -50,10 +56,13 @@ final class Gps {
 
                 @Override
                 public void onProviderEnabled(String provider) {
+                    Weather.gpsOff = false;
                 }
 
+                // also right at the start, when it is off by then
                 @Override
                 public void onProviderDisabled(String provider) {
+                    Weather.gpsOff = true;
                 }
             }, Looper.getMainLooper());
             on = true;

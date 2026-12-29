@@ -9,7 +9,7 @@ final class Warnings {
     private Warnings() {
     }
 
-    static final int CHANGE_OIL = 0x82, TRACTION_OFF = 0x9B, STABILITY_ENGAGED = 0xC2, COMPETITIVE = 0xE8, STABILITY_OFF = 0xED;
+    static final int CHANGE_OIL = 0x82, TRACTION_OFF = 0x9B, STABILITY_ENGAGED = 0xC2, HEADLAMPS = 0xCE, COMPETITIVE = 0xE8, STABILITY_OFF = 0xED;
 
     private static final String[] TEXT = new String[256];
 
@@ -52,5 +52,10 @@ final class Warnings {
         return false;
     }
 
-    static final int AIR_BAG_LAMP = 0x94;
+    static final int AIR_BAG_LAMP = 0x94, ABS_LAMP = 0x95;
+
+    /** what is over in a moment, or is asked for: the traction mode, the headlamps, "engaged", "ready" and the battery saver */
+    static boolean passes(int id) {
+        return id == TRACTION_OFF || id == COMPETITIVE || id == STABILITY_OFF || id == HEADLAMPS || id == STABILITY_ENGAGED || id == 0xD4 || id == 0xB3;
+    }
 }

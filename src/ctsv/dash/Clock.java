@@ -9,7 +9,7 @@ import java.net.InetAddress;
 
 /**
  * Sets the radio's clock. Two time servers have to agree before it is touched; without internet the GPS time that the OnStar
- * module puts on the car's bus is used.
+ * module puts on the car's bus is used, and when the radio has lost the date, its own GPS.
  */
 final class Clock {
     private Clock() {
@@ -17,7 +17,7 @@ final class Clock {
 
     private static final String[] HOSTS = {"time.google.com", "time.cloudflare.com"};
     private static final int TRIES = 60;
-    private static final long EVERY_MS = 5000L, OFF_MS = 5000L, AGREE_MS = 2000L;
+    private static final long EVERY_MS = 5000L, LATER_MS = 30000L, OFF_MS = 5000L, AGREE_MS = 2000L;
 
     private static final long SANE_MS = 1767225600000L;
     private static boolean running;
@@ -56,7 +56,9 @@ final class Clock {
     }
 
     private static void look(Context app, String why) throws InterruptedException {
-        for (int i = 0; i < TRIES; i++) {
+        if (!Today.known()) Journal.note("clock: the radio has lost the date (" + why + ")");
+        // as long as the date is wrong nothing comes from the internet but this: the phone's hotspot may only be on after half an hour
+        for (int i = 0; i < TRIES || !Today.known(); i++) {
             long a = base(HOSTS[0]);
             if (a > 0) {
                 long b = base(HOSTS[1]);
@@ -76,7 +78,7 @@ final class Clock {
                     return;
                 }
             }
-            Thread.sleep(EVERY_MS);
+            Thread.sleep(i < TRIES ? EVERY_MS : LATER_MS);
         }
         Journal.debug("clock: no time server in " + TRIES * EVERY_MS / 1000 + " s (" + why + ")");
     }
@@ -120,7 +122,7 @@ final class Clock {
         long off = System.currentTimeMillis() - (base + now);
         if (Math.abs(off) <= OFF_MS) return;
         gpsSetAt = now;
-        Journal.note("clock: " + (off > 0 ? "ahead" : "behind") + " by " + Math.abs(off) / 1000 + " s by OnStar GPS time, set right");
+        Journal.note("clock: " + (off > 0 ? "ahead" : "behind") + " by " + Math.abs(off) / 1000 + " s by GPS time, set right");
         set(a, base);
     }
 

@@ -220,6 +220,11 @@ final class Look {
         }
     }
 
+    /** The small ones for Settings are made again when it is opened. */
+    static void trim() {
+        tiles = null;
+    }
+
     static Bitmap tile(Theme th) {
         if (step == DEFAULT) return Ui.bmp("bgt_" + th.key + ".png");
         if (tiles == null || tilesStep != step) {

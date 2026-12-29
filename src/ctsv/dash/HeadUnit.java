@@ -35,10 +35,15 @@ final class HeadUnit {
         return false;
     }
 
+    /** looking for it takes longer than asking it, and the page that watches for reverse gear asks up to twenty times a second */
+    private static volatile java.lang.reflect.Method get;
+
     /** One of Android's system properties, "" when it is not set. */
     static String prop(String name) {
         try {
-            return (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, name, "");
+            java.lang.reflect.Method m = get;
+            if (m == null) get = m = Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class);
+            return (String) m.invoke(null, name, "");
         } catch (Throwable t) {
             return "";
         }
@@ -54,9 +59,15 @@ final class HeadUnit {
         return Settings.System.getInt(c.getContentResolver(), REVERSE_SOUND, 0) == 1;
     }
 
-    static void soundInReverse(Context c, boolean on) {
+    /** Why the radio's helper did not do something: this very radio can, another one may have no helper at all. */
+    static String helpNot(Context c) {
+        return RadioKind.same(c) ? "Did not work. Try again." : Same.NOT_ALLOWED;
+    }
+
+    /** done hears null when the radio did not take it. Not on the main thread. */
+    static void soundInReverse(Context c, boolean on, RootJob.Done done) {
         RootJob.run(c, "reverse", "settings put system " + REVERSE_SOUND + " " + (on ? 1 : 0) + "\necho \"reverse $(settings get system "
-                + REVERSE_SOUND + ")\" > $STATE", "reverse " + (on ? 1 : 0), "Settings");
+                + REVERSE_SOUND + ")\" > $STATE", "reverse " + (on ? 1 : 0), "Settings", 4000L, done);
     }
 
     private static final String BACKGROUND_GPS = "location_background_throttle_package_whitelist";
@@ -76,8 +87,18 @@ final class HeadUnit {
     }
 
     static boolean allAllowed(Context c) {
-        return allowed(c, Manifest.permission.ACCESS_FINE_LOCATION) && allowed(c, Manifest.permission.RECORD_AUDIO) && Settings.canDrawOverlays(c)
-                && Settings.System.canWrite(c) && readsMedia(c);
+        return missingRights(c).isEmpty();
+    }
+
+    /** The rights that are not there, in words, "" when all are. */
+    static String missingRights(Context c) {
+        StringBuilder b = new StringBuilder();
+        if (!allowed(c, Manifest.permission.ACCESS_FINE_LOCATION)) b.append(", location");
+        if (!allowed(c, Manifest.permission.RECORD_AUDIO)) b.append(", microphone");
+        if (!Settings.canDrawOverlays(c)) b.append(", display over other apps");
+        if (!Settings.System.canWrite(c)) b.append(", modify system settings");
+        if (!readsMedia(c)) b.append(", notification access");
+        return b.length() == 0 ? "" : b.substring(2);
     }
 
     /**
@@ -85,15 +106,15 @@ final class HeadUnit {
      * microphone for voice replies, the screen's brightness, and what is playing. Without the radio's root helper they
      * have to be switched on by hand once: docs/DEVELOPERS.md, "Permissions".
      */
-    static void allow(Context c) {
+    static void allow(Context c, RootJob.Done done) {
         String body = rights(c);
         if (body.length() == 0) {
-            Prefs.of(c).edit().putBoolean("rightsGiven", true).apply();
+            Prefs.of(c).edit().putBoolean(SetupWhen.GIVEN, true).apply();
             return;
         }
         // handed out once: what was taken away again afterwards stays away
-        if (Prefs.of(c).getBoolean("rightsGiven", false)) return;
-        RootJob.run(c, "allow", body + "echo allowed > $STATE", "allowed", "rights missing");
+        if (Prefs.of(c).getBoolean(SetupWhen.GIVEN, false)) return;
+        RootJob.run(c, "allow", body + "echo allowed > $STATE", "allowed", "rights missing", 4000L, done);
     }
 
     /** The commands for the rights that are missing, "" when none is. */

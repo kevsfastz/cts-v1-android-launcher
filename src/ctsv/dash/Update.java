@@ -94,7 +94,7 @@ final class Update {
                             news = f;
                             sp.edit().putLong("updateLooked", System.currentTimeMillis()).apply();
                         }
-                        said = f == null ? "No internet" : f.isEmpty() ? "Up to date" : f.get(0).version + " is out";
+                        said = f == null ? Today.known() ? "No internet" : "The clock is wrong" : f.isEmpty() ? "Up to date" : f.get(0).version + " is out";
                         Journal.note("update: " + (f == null ? "not looked, " + w : said));
                         then.run();
                     }
@@ -140,6 +140,8 @@ final class Update {
         void failed(String words);
     }
 
+    private static final String ITSELF = "Installing. The launcher starts again by itself.";
+
     /** v: the version the driver was shown, not whatever has been found since. */
     static void install(final Context c, final String v, final Host host) {
         if (installing) return;
@@ -161,15 +163,19 @@ final class Update {
                         fail(host, no, null);
                         return;
                     }
+                } catch (Download.NoRoom e) {
+                    fail(host, "Not enough room on the radio. Delete something and try again.", e);
+                    return;
                 } catch (Exception e) {
-                    fail(host, "The download didn't work. Check the radio's internet and try again.", e);
+                    fail(host, "The download didn't work. " + Same.noNet(), e);
                     return;
                 }
                 if (Car.moving()) {
-                    fail(host, "Only while the car is parked.", null);
+                    fail(host, Same.PARKED, null);
                     return;
                 }
-                tell(host, "Installing. The launcher starts again by itself.", -1);
+                // Android's question covers all of this: what he has to know stands here before it comes
+                tell(host, RootJob.answers() ? ITSELF : "This can take half a minute. If Android asks, allow it." + (AfterUpdate.comes(c) ? "" : " Then press Home."), -1);
                 keepThis(c);
                 byRoot(c, apk, v, host);
             }
@@ -182,7 +188,7 @@ final class Update {
         PackageInfo i = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNATURES);
         PackageInfo me = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNATURES);
         if (i == null || !me.packageName.equals(i.packageName) || !version.equals(i.versionName)) return "That was not the right file. Try again later.";
-        if (i.signatures == null || !Arrays.equals(i.signatures, me.signatures)) return "This is your own build. It can't be updated from GitHub.";
+        if (i.signatures == null || !Arrays.equals(i.signatures, me.signatures)) return "You built this version yourself, so it can't update by itself.";
         if (newer ? i.versionCode <= me.versionCode : i.versionCode >= me.versionCode) return "That was not the right file. Try again later.";
         return null;
     }
@@ -196,9 +202,12 @@ final class Update {
         return new File(CarLook.home, "leaving.apk");
     }
 
+    /** the version that was here when he tapped Update, until the launcher has started again */
+    private static final String LEFT = "leavingVersion";
+
     /** This version stays on the radio, so there is a way back. It only takes the older one's place when the update has worked: settle(). */
     private static void keepThis(Context c) {
-        Prefs.of(c).edit().remove("leavingVersion").commit();
+        Prefs.of(c).edit().remove(LEFT).commit();
         try (FileInputStream in = new FileInputStream(c.getApplicationInfo().sourceDir); FileOutputStream o = new FileOutputStream(leaving())) {
             byte[] b = new byte[65536];
             for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
@@ -208,7 +217,7 @@ final class Update {
             leaving().delete();
             return;
         }
-        Prefs.of(c).edit().putString("leavingVersion", have(c)).commit();
+        Prefs.of(c).edit().putString(LEFT, have(c)).commit();
     }
 
     /** At the start: what an update has left behind. */
@@ -216,16 +225,16 @@ final class Update {
         new File(CarLook.home, "update.apk").delete();
         new File(CarLook.home, "update.apk.part").delete();
         new File(CarLook.home, "previous.apk.part").delete();
-        String left = Prefs.of(c).getString("leavingVersion", "");
+        String left = Prefs.of(c).getString(LEFT, "");
         if (left.isEmpty()) {
             leaving().delete();
             return;
         }
-        if (News.later(have(c), left) && leaving().renameTo(before())) Prefs.of(c).edit().putString("previousVersion", left).remove("leavingVersion").commit();
+        if (News.later(have(c), left) && leaving().renameTo(before())) Prefs.of(c).edit().putString("previousVersion", left).remove(LEFT).commit();
         else {
             // the update did not come: the one from before stays what it was
             leaving().delete();
-            Prefs.of(c).edit().remove("leavingVersion").commit();
+            Prefs.of(c).edit().remove(LEFT).commit();
         }
     }
 
@@ -243,7 +252,7 @@ final class Update {
         final String v = previous(c);
         if (installing || v.isEmpty()) return;
         if (Car.moving()) {
-            host.failed("Only while the car is parked.");
+            host.failed(Same.PARKED);
             return;
         }
         installing = true;
@@ -262,7 +271,7 @@ final class Update {
                     @Override
                     public void on(String state) {
                         if (state == null) fail(host, "This radio can't do that. You still have " + have(c) + ".", null);
-                        else if (state.equals(RootJob.MOVING)) fail(host, "Only while the car is parked.", null);
+                        else if (state.equals(RootJob.MOVING)) fail(host, Same.PARKED, null);
                         else {
                             waitFor(c, "goback");
                             fail(host, "This radio doesn't allow going back. You still have " + have(c) + ".", new Exception(RootJob.said(c, "goback")));
@@ -299,11 +308,12 @@ final class Update {
             @Override
             public void on(String state) {
                 if (state == null) byAndroid(c, apk, host);
-                else if (state.equals(RootJob.MOVING)) fail(host, "Only while the car is parked.", null);
+                else if (state.equals(RootJob.MOVING)) fail(host, Same.PARKED, null);
                 else {
+                    tell(host, ITSELF, -1);
                     waitFor(c, "update");
                     String said = RootJob.said(c, "update");
-                    fail(host, said.startsWith("done") ? "Android didn't take it: " + said.substring(4).trim() : "It took too long. Try again.", null);
+                    fail(host, said.startsWith("done") ? "The radio didn't install it. Try again, or tap Report." : "It took too long. Try again.", null);
                 }
             }
         });
@@ -346,7 +356,7 @@ final class Update {
                 }
                 if (Car.moving()) {
                     drop(pi, id[0]);
-                    fail(host, "Only while the car is parked.", null);
+                    fail(host, Same.PARKED, null);
                     return;
                 }
                 ear[0] = new BroadcastReceiver() {
@@ -361,19 +371,19 @@ final class Update {
                         H.removeCallbacks(late);
                         deaf.run();
                         if (st != PackageInstaller.STATUS_SUCCESS) fail(host, st == PackageInstaller.STATUS_FAILURE_ABORTED ? "Not installed."
-                                : "Android didn't take it: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), null);
+                                : "The radio didn't install it. Try again, or tap Report.", null);
                     }
                 };
                 app.registerReceiver(ear[0], new IntentFilter(action));
                 H.postDelayed(late, ANDROID_MS);
-                tell(host, "Android asks you now. If the launcher doesn't come back afterwards, press Home.", -1);
+                tell(host, "Android asks you now. " + (AfterUpdate.comes(c) ? "The launcher starts again by itself." : "Allow it, then press Home."), -1);
                 s.commit(PendingIntent.getBroadcast(c, id[0], new Intent(action).setPackage(c.getPackageName()), PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
             }
         } catch (Exception e) {
             H.removeCallbacks(late);
             H.post(deaf);
             drop(pi, id[0]);
-            fail(host, "Android didn't take it.", e);
+            fail(host, "The radio didn't install it. Try again, or tap Report.", e);
         }
     }
 

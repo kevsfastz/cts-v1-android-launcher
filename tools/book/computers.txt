@@ -1,0 +1,66 @@
+# The computers of the car, the groups of the values and the yellow and red limits. Read by ../book.py.
+#
+#   address | name | GM's name | what it looks after | nofit
+
+10 2006 2007 | Engine | Engine Control Module (ECM) | Fuel, spark, throttle, engine fans and everything the engine measures
+10 2004 2005 | Engine | Powertrain Control Module (PCM) | Fuel, spark, throttle, engine fans and everything the engine measures
+28 | Brakes | Electronic Brake Control Module (EBCM) | ABS, traction control, stability control and the power steering valve
+58 | Airbag | Sensing and Diagnostic Module (SDM) | Airbags, crash sensors and seat belts
+60 | Gauge cluster | Instrument Panel Cluster (IPC) | The needles, the lights in the cluster and the message center buttons
+40 | Dash | Dash Integration Module (DIM) | Outside lights, horn, key position and most of the settings
+42 | Rear body | Rear Integration Module (RIM) | Trunk, interior lights, rear defogger, heated seats and the alarm
+A0 | Driver door | Driver Door Module (DDM) | Window, lock and mirror of this door
+A1 | Passenger door | Passenger Door Module (PDM) | Window, lock and mirror of this door
+A2 | Left rear door | Left Rear Door Module (LRDM) | Window and lock of this door
+A3 | Right rear door | Right Rear Door Module (RRDM) | Window and lock of this door
+A4 | Door switches | Driver Door Switch Assembly (DDSA) | The buttons in the driver door
+A6 | Seats | Memory Seat Module (MSM) | The driver seat and its memory
+99 | Climate | HVAC Control Module | Heat, A/C, the fan in the dash and the outside temperature
+86 | Key fobs, tires | Remote Function Actuation (RFA) and Tire Pressure Monitor (TPM) | Key fobs and tire pressure sensors
+C0 | Anti-theft | Theft Deterrent Module (TDM) | The keys and whether the engine may run
+97 | OnStar | Vehicle Communication Interface Module (VCIM) | OnStar
+81 | Amplifier | Audio Amplifier | Speakers, volume and tone
+89 | Satellite radio | Digital Radio Receiver (DRR) | XM
+80 | Radio | Radio | The factory radio | nofit
+87 | Antenna | TV Antenna Module | The antennas for TV | nofit
+
+# groups, in the order a page shows them
+@ temp | Temperatures
+@ press | Pressures
+@ fuel | Fuel
+@ spark | Spark and knock
+@ misfire | Misfires
+@ air | Air and throttle
+@ engine | Engine
+@ o2 | Oxygen sensors
+@ elec | Electrical
+@ climate | Cooling and climate
+@ trans | Transmission and clutch
+@ speed | Speed and wheels
+@ brake | Brakes
+@ stab | Traction and steering
+@ cruise | Cruise control
+@ tire | Tires
+@ emis | Emissions
+@ light | Lights
+@ door | Doors, hood, trunk
+@ window | Windows and mirrors
+@ seat | Seats
+@ key | Keys and alarm
+@ airbag | Airbags and belts
+@ sound | Sound
+@ radio | Radio
+@ switch | Switches
+@ wire | Wiring checks
+@ hist | Past brake faults
+@ id | Part numbers
+
+# limits: values | yellow under | yellow over | red under | red over | where it comes from
+# only numbers of GM. A row with rpm=psi pairs is a line between these points.
+! 10.oil_press | 20 | 80 | 1000=6 2000=18 4000=24 | | GM owner's manual 2006, page 3-51: 20 to 80 psi. GM service manuals 2004 to 2006: at least 6, 18 and 24 psi at 1,000, 2,000 and 4,000 rpm, engine hot
+! 10.coolant 99.coolant | | 243 | | 253 | GM service manual 2006, coolant messages: A/C off over 243 °F, stop the engine over 253 °F
+! 10.trans_temp | | 265 | | 290 | GM owner's manual 2006, page 3-50
+! 10.battery 40.battery | 11.5 | | 11 | 16 | GM service manual 2006: 11.5 to 14.5 volts, battery messages under 11 and over 16 volts
+! 10.fuel | 14.29 | | | | GM service manual 2006, low fuel message: under 2.5 gallons. Owner's manual, page 5-114: the tank holds 17.5
+! 10.fuel_left | 2.5 | | | | GM service manual 2006, low fuel message: under 2.5 gallons
+! 86.tire_lf 86.tire_rf 86.tire_lr 86.tire_rr | 25 | 42 | 5 | | GM owner's manual 2006, page 3-52

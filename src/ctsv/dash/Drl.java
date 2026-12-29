@@ -18,9 +18,13 @@ final class Drl {
     static final int NONE = 0, DOMESTIC = 1, CANADIAN = 2, NORWAY = 3;
 
     static final int[] ORDER = {DOMESTIC, CANADIAN, NONE};
-    static final String[] LABELS = {"Off with headlights, or fogs at night (Domestic)", "On with fogs, off with headlights (Canadian)",
-            "Off (No DRL)"};
-    static final String[] NAMES = {"No DRL/China", "Domestic", "Canadian", "Norway/Sweden"};
+    static final String[] LABELS = {"On, United States", "On, Canada", "Off"};
+
+    /** the same option on the Tech 2 page: its name in the book, and what its choices are called there: none, as in the United States, in Canada, in Norway */
+    static final String OPTION = "40.set.drl", TITLE = "Daytime running lights";
+    static final String[] NAMES = {"Off", "On, United States", "On, Canada", "On, Norway and Sweden"};
+    /** where it is kept how the car was before the first change; set with the launcher's start */
+    static android.content.SharedPreferences sp;
 
     static int[] block;
 
@@ -33,18 +37,65 @@ final class Drl {
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static final long ANSWER_MS = 3000L, ARM_MS = 4000L;
 
+    /** In a sentence. */
+    private static String said(int i) {
+        return "\"" + NAMES[i] + "\"";
+    }
+
     static int current() {
-        return block == null ? -1 : (block[4] >> 4) & 3;
+        // three bits belong to it, the third is Norway's
+        return block == null ? -1 : (block[4] & 0x40) != 0 ? NORWAY : (block[4] >> 4) & 3;
+    }
+
+    private static final Said.Watch told = new Said.Watch(), key = new Said.Watch();
+    private static final String THEN = " Now turn the key off for 10 s, then on.";
+
+    /** What was read belongs to a connection that is gone, or was never read: the car is still to be asked once it can be. */
+    private static boolean owed;
+
+    /** The cable is gone, or the car sleeps: what it has now nobody knows. What is on its way to it ends as it always does. */
+    static void forget(String why) {
+        block = null;
+        owed = true;
+        if (writing) return;
+        H.removeCallbacks(noAnswer);
+        H.removeCallbacks(disarm);
+        reading = false;
+        want = armed = -1;
+        status = why;
+        tell();
+    }
+
+    /**
+     * Once a second while its row can be seen. As long as the car was not asked: as soon as it can be, and until then why not. After that what was
+     * told before the last start goes, and so does a reason that is over.
+     */
+    static void look() {
+        if (reading || writing || armed >= 0) return;
+        if (owed) {
+            String no = Sender.sendNot();
+            if (no == null) read();
+            else if (!no.equals(status)) {
+                status = no;
+                tell();
+            }
+            return;
+        }
+        if (status.endsWith(THEN) ? !key.otherKey(status) : !told.over(status) || status.startsWith("The car has ")) return;
+        int now = current();
+        status = now < 0 ? "" : "The car has " + said(now) + ".";
+        tell();
     }
 
     static boolean read() {
-        if (!Sender.tech(READ)) {
-            if (!writing) status = "Car not connected, or Sending to the car is off.";
+        owed = !Sender.tech(READ);
+        if (owed) {
+            if (!writing) status = Sender.why();
             tell();
             return false;
         }
         reading = true;
-        if (!writing) status = "Reading from the car ...";
+        if (!writing) status = "Reading from the car...";
         H.removeCallbacks(noAnswer);
         H.postDelayed(noAnswer, ANSWER_MS);
         tell();
@@ -54,18 +105,26 @@ final class Drl {
     static void choose(int setting) {
         if (setting != DOMESTIC && setting != CANADIAN && setting != NONE) return;
         if (writing) {
-            status = "Saving " + NAMES[want] + ", one moment ...";
+            status = "Saving " + said(want) + ", one moment...";
             tell();
             return;
         }
         if (Car.moving()) {
-            status = "Only while the car is parked.";
+            status = Same.PARKED;
+            tell();
+            return;
+        }
+        String no = Sender.sendNot();
+        if (no != null) {
+            armed = -1;
+            owed = true;
+            status = no;
             tell();
             return;
         }
         if (setting == current()) {
             armed = -1;
-            status = "The car already has " + NAMES[setting] + ".";
+            status = "The car already has " + said(setting) + ".";
             tell();
             return;
         }
@@ -73,7 +132,7 @@ final class Drl {
         if (armed != setting || now - armedAt > ARM_MS) {
             armed = setting;
             armedAt = now;
-            status = "Tap " + NAMES[setting] + " again to save it to the car.";
+            status = "Tap " + said(setting) + " again to save it to the car.";
             H.removeCallbacks(disarm);
             H.postDelayed(disarm, ARM_MS);
             tell();
@@ -92,37 +151,46 @@ final class Drl {
             if (armed >= 0 && !writing) {
                 armed = -1;
                 int now = current();
-                status = now < 0 ? "" : "The car has " + NAMES[now] + ".";
+                status = now < 0 ? "" : "The car has " + said(now) + ".";
                 tell();
             }
         }
     };
 
     private static int[] wrote;
+    private static int was;
     private static String sentAs;
 
     private static void write() {
         if (Car.moving()) {
             want = -1;
-            status = "Only while the car is parked.";
+            status = Same.PARKED;
             tell();
             return;
         }
+        // the first time: "Put it back" on the Tech 2 page goes back to this one, also when it was changed here
+        if (sp != null && !Setups.keep(sp, OPTION, String.format(Locale.US, "00000000%02X00", block[4] & 0x70), Kept.day())) {
+            want = -1;
+            status = "The old setting can't be saved on the radio, so nothing was changed.";
+            tell();
+            return;
+        }
+        was = current();
         int[] b = block.clone();
-        b[4] = (b[4] & ~0x30) | (want << 4);
+        b[4] = (b[4] & ~0x70) | (want << 4);
         wrote = b;
         StringBuilder f = new StringBuilder("6C 40 F1 3B 80");
         for (int x : b) f.append(String.format(Locale.US, " %02X", x));
         sentAs = f.toString();
         if (!Sender.tech(sentAs)) {
             want = -1;
-            status = "Not sent: the car is not connected, or Sending to the car is off.";
+            status = Sender.why();
             tell();
             return;
         }
         writing = true;
         taken = false;
-        status = "Saving " + NAMES[want] + " ...";
+        status = "Saving " + said(want) + "...";
         Journal.note("drl: saving " + NAMES[want] + ": " + f);
         H.removeCallbacks(noAnswer);
         H.postDelayed(noAnswer, ANSWER_MS);
@@ -157,6 +225,8 @@ final class Drl {
                 return;
             }
             block = b;
+            // what may be written back is measured against this, see Sender
+            CarOptions.said("40 80", b, SystemClock.elapsedRealtime());
             reading = false;
             int now = current();
             if (writing && !taken) {
@@ -168,20 +238,21 @@ final class Drl {
                 writing = false;
                 taken = false;
                 boolean ok = java.util.Arrays.equals(b, wrote);
-                status = ok ? "Saved: " + NAMES[now] + ". Now turn the key off for 10 s, then on."
-                        : "Not saved: the car still has " + NAMES[now] + ".";
+                if (ok) ServiceLog.option(TITLE, NAMES[was], NAMES[now]);
+                status = ok ? "Saved: " + said(now) + "." + THEN
+                        : "Not saved: the car still has " + said(now) + ".";
                 Journal.note("drl: read back after the save: " + NAMES[now] + (ok ? " (saved)" : " (NOT what was asked)"));
                 want = -1;
             } else if (want >= 0) {
                 if (want == now) {
-                    status = "The car already has " + NAMES[now] + ".";
+                    status = "The car already has " + said(now) + ".";
                     want = -1;
                 } else {
                     write();
                     return;
                 }
             } else {
-                status = "The car has " + NAMES[now] + (now == NORWAY ? " (set with a Tech2; not offered here)." : ".");
+                status = "The car has " + said(now) + (now == NORWAY ? ". It can only be changed in Tech 2, Dash." : ".");
             }
             tell();
         } else if (p.length >= 5 && p[3].equals("7B") && p[4].equals("80") && writing && !taken) {

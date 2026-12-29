@@ -1,0 +1,243 @@
+# The words a value can say. Read by ../book.py.
+#
+#   : name | 0=Off; 1=On*        a set. The number is the one in the bits that belong to the value, * = lights up on a switch
+#   GM's word = our word         for every value without a set of its own
+#   long word ~ short word       the short one is for lists, everything over 20 letters has one
+
+: offon | 0=Off; 1=On*
+: noyes | 0=No; 1=Yes*
+: onoffon | 0=Off; 1=On*; 3=On*
+: alt | 0=Off; 1=On*
+: okfault | 0=OK; 1=Fault*
+: closedopen | 0=Closed; 1=Open*
+: normalfault | 0=OK; 1=Fault*
+: loop | 0=Open loop; 1=Closed loop*
+: revlock | 0=Locked*; 1=Unlocked
+: learned | 0=Not learned; 1=Yes*; 2=Not valid
+: power | 3=Off; 6=Accessory; 7=Run; 8=Start; 9=Off, accessories still on ~ Accessories on
+: volatility | 0=Low; 1=Medium; 2=High
+: daynight | 0=Day; 1=Night; 2=Sensor fault
+: acwant | 0=On*; 1=Off; 2=Off at once
+: field | 1=Off; 2=Rear seat; 4=Talk; 8=Driver seat; 16=Spacious
+: place | 0=Passenger or right rear ~ Passenger / RR; 1=Driver or left rear ~ Driver / LR
+: window | 0=Still; 1=Going down*; 2=Going up*
+: winswitch | 0=Not pressed; 1=All the way down*; 2=Down*; 3=All the way down*; 4=Up*; 5=All the way up*; 6=All the way up*
+: lock | 0=Still; 1=Unlocking*; 2=Locking*; 3=Not valid
+: lockswitch | 0=Not pressed; 1=Unlock*; 2=Lock*; 3=Not valid
+: keylock | 0=Not turned; 1=Lock*; 128=Unlock*; 129=Not valid
+: mirror | 0=Still; 1=Folding out*; 2=Folding in*; 4=Left*; 8=Right*; 16=Down*; 20=Left and down*; 24=Right and down*; 32=Up*; 36=Left and up*; 40=Right and up*
+: memory | 0=Not pressed; 1=No exit position*; 2=Memory 2*; 4=Memory 1*; 8=Exit*; 14=Exit*; 16=Set*
+: alarm | 0=Standby; 1=Key on; 2=Key on, door open; 3=Key on, locked; 4=Unlocked; 5=Locked; 6=About to arm; 7=Armed; 8=Warning; 9=Alarm; 16=Silent alarm
+: theft | 0=Key off; 1=Normal; 2=Learning the first key ~ Learning a key; 3=Tampered with; 4=Watching the key; 5=Engine may run without it ~ Fault, runs anyway; 6=Fault, still checking ~ Checking a fault; 7=Learning more keys; 8=About to learn the password ~ Password soon; 9=Learning the password ~ Learning password; 10=About to learn by itself ~ Learning soon; 11=Learning by itself; 12=Waking up; 13=Learning more keys; 14=Key without a code; 15=Checking the second key ~ Checking 2nd key; 16=Learned by itself; 17=Checking the car; 18=Waiting to check the car ~ Waiting for the car
+: epm | 0=None; 1=Scan tool; 2=Fuel; 3=Self-test; 4=Airflow sensor; 5=Shutoff; 6=Transmission
+: remote | 0=None; 1=RPM too high; 2=Coolant hot; 3=Start given up; 4=Oil pressure low; 5=Cranked too long; 6=Check engine light; 7=Time was up; 8=Gas pedal pressed; 9=Not in park; 10=Car moved; 11=Theft system
+
+Off = Off
+On = On*
+Inactive = Off
+Active = On*
+Yes = Yes*
+No = No
+OK = OK
+Low = Low*
+High = High*
+Full = OK
+Fault = Fault*
+Problem = Fault*
+Failed = Fault*
+Fail = Fault*
+Pass = OK
+Normal = OK
+Overtemp = Too hot*
+Low Volts = Low*
+Incomplete = Not checked yet
+Indeterminate = Not checked yet
+Short Gnd / Open = Shorted to ground or open* ~ Ground or open
+Short to B+ = Shorted to power*
+Not Present = Not installed
+Present = Installed*
+Released = Released
+Applied = Pressed*
+Invalid = Not valid
+Valid = OK
+Agree = Agree
+Disagree = Disagree*
+Enabled = On*
+Disabled = Off
+Idle = Not pressed
+Pressed = Pressed*
+Closed = Closed
+Open = Open*
+Unbuckled = Not buckled
+Buckled = Buckled*
+Hard Wire = Its own wires
+Serial Data = The network
+Automatic = Automatic
+Manual = Manual
+Truck = Truck
+Passenger Car = Passenger car
+Not Transmitted = Not sent
+Transmitted = Sent*
+Not Active = Off
+Disarm = Off
+Armed = Armed*
+Alarm = Alarm*
+No VIN = No
+Learned VIN = Yes*
+None = None
+Driver 1 = Driver 1
+Driver 2 = Driver 2
+Driver = Driver side
+Passenger = Passenger side
+Unknown = Not known
+Unlearned = Not learned
+Not Valid = Not valid
+No Skip = Off
+Skip = On*
+Inhibit = Locked*
+Venting = Open
+Not Venting = Closed*
+Relay Off = Off
+Relay On = On*
+Voltage = On*
+No Voltage = Off
+Park/Neutral = Park or neutral
+In Gear = In gear*
+Moderate = Medium
+Light = Day
+Dark = Night
+Recirc = Recirculating
+Fresh Air = Outside air
+Engage = On*
+Disengage = Off
+Disengage Now = Off at once
+Out = Out*
+In = In*
+Right & Down = Right and down*
+Left & Down = Left and down*
+Right = Right*
+Right & Up = Right and up*
+Down = Down*
+Left & Up = Left and up*
+Up = Up*
+Left = Left*
+Learn = Learning
+Stationary = Parked
+Re-measure = Measuring again
+Wake = Waking up
+Low Batt. = Battery low
+Drive = Driving
+Drvr Door Unlock = Unlock driver door
+Door Lock = Lock
+Trunk = Trunk
+Fuel Door/Alarm = Panic
+All Door Unlock = Unlock all doors
+Less than 10 = Less than 10
+More than 10 = More than 10*
+No Fault = No fault
+Excess Vacuum = Too much vacuum
+Purge Valve Leak = Purge valve leaks
+Small Leak = Small leak
+Weak Vacuum = Too little vacuum
+No Test Result = Not tested yet
+Standby = Standby
+Operating = On*
+Antenna = Antenna
+Auxiliary = Other input
+Reserved = Not known
+Off Battery Save = Off, saving the battery ~ Off, battery saver
+Off Asleep = Off, asleep
+Off Awake = Off, awake
+Unlock = Off, unlocked
+RAP Unlock = Off, accessories on, unlocked ~ Unlocked, acc. on
+Accessory = Accessory
+Run = Run
+Crank = Start
+RAP = Off, accessories still on ~ Accessories on
+CD Audio = Music CD
+CD ROM = Data CD
+DVD Video = Video DVD
+DVD ROM = Data DVD
+DVD Audio = Music DVD
+CD Video = Video CD
+A/C Pressure = A/C pressure
+Engine Speed = RPM
+Battery Voltage = Battery voltage
+Stall Prevention = Engine about to stall ~ About to stall
+RPM Unstable = RPM not steady
+WOT = Full throttle
+Launch Perf. = Hard launch
+Coolant Hot = Coolant hot
+DMCM Temp = Hybrid drive hot
+Trans Fluid Temp = Transmission hot
+APP too High = Gas pedal far down
+Air Bag Deploy = Airbag fired
+Hybrid Bat SOC = Hybrid battery
+Brake = Brake
+Pedal Initialize = Gas pedal checking itself ~ Gas pedal check
+Cancel = Cancel button
+Clutch = Clutch
+Coast Disengage = Coast button
+Coast Speed Low = Coasted too slow
+TAC Inhibit = Throttle system
+Accel Rate = Sped up too fast
+Decel Rate = Slowed down too fast
+High Speed = Car too fast
+Illegal Mode = Switch position not valid ~ Switch position
+Low Speed = Car too slow
+Cruise Sw. Off = Switched off
+Over Set Speed = Over the set speed
+S/C On-Speed HI = Set / coast held, car too fast ~ Too fast to set
+ECM Inhibit = Engine computer
+Simul SC/RA Sw = Two buttons at once
+TCS = Traction control
+Under Set Speed = Under the set speed
+DLC Override = Scan tool
+Memory DTC = Memory code
+Eng Run Time = Engine just started
+DTC Set = A code was set
+RPM Limit = RPM limit
+First Gear = First gear
+APP Override = Gas pedal
+Low Voltage = Low voltage
+Lost Fwd Gear = Out of gear
+mph Limit = Speed limit
+Sw Invalid = Switch signal not valid ~ Switch signal
+High Voltage = High voltage
+D Whl Spd Low = Rear wheels too slow
+D Whl Spd HI = Rear wheels too fast
+Cruise S/W = Cruise switch
+Cruise Sw Data = Cruise switch signal
+ETC Overtemp = Throttle system too hot ~ Throttle too hot
+VSES = Stability control
+Axle Range = Axle range
+Trans. DTC = Transmission code
+BPP Data = Brake pedal signal
+BPP DTC = Brake pedal code
+Park Brake = Parking brake
+ACC Inhibit = Adaptive cruise
+ACC Brake DTC = Adaptive cruise, brake code ~ Adaptive, brake code
+ACC Option = Adaptive cruise, not set up ~ Adaptive, not set up
+ACC Data = Adaptive cruise signal ~ Adaptive signal
+PTO Active = Power take-off
+ECM Reset = Engine computer restarted ~ Computer restarted
+RAM DTC = Memory code
+BPP Not Learned = Brake pedal not learned ~ Pedal not learned
+Accel. Time = Sped up too long
+4WD Low = Four wheel drive, low range ~ Low range
+M/T Gear Changed = Shifted gears
+Brake Ped Press = Brake pedal
+SL/W Sys ON = Speed limiter
+Calc Eng Torq = Engine torque
+Stop Lamp Switch = Brake
+Clutch Switch = Clutch
+S/C On, CC Off = Set / coast pressed, cruise off ~ Cruise is off
+CC Sw. Position = Switch position
+No History = None
+Cruise Off = Switched off
+PCM Inhibit = Engine computer
+Two CC Commands = Two buttons at once
+PCM Error = Engine computer fault ~ Computer fault
+Traction Loss = Wheels spinning
+50Hz = 50 Hz
+60Hz = 60 Hz

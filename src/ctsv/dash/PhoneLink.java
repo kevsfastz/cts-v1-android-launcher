@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 
 import org.json.JSONObject;
@@ -57,13 +58,17 @@ final class PhoneLink {
             }
         });
     }
-    private static volatile boolean running;
+    // the tests play both ends of the line, so they get at these
 
-    private static volatile int gen;
+    static volatile boolean running;
+
+    static volatile int gen;
 
     /** a phone answered but could not read us: it has no code yet, or an old one */
-    private static volatile boolean wrong;
-    private static volatile byte[] pairing;
+    static volatile boolean wrong;
+    /** short until we know who it is, so a stranger that says nothing does not hold us up */
+    static int strangerMs = 8000;
+    static volatile byte[] pairing;
 
     /** The code to type into the phone app. Made here, once, on the radio. */
     static String code(Context c) {
@@ -143,25 +148,78 @@ final class PhoneLink {
         }
     }
 
+    /**
+     * A phone in a pocket sleeps, and its "I am here" with it: after so long without a word it is asked, which wakes it for a moment. Before,
+     * the line was given up after 60 s and made anew, again and again, and what came in between was lost.
+     */
+    static final long ASK_MS = 45000L;
+    private static volatile long heardAt;
+
+    private static final Runnable ask = new Runnable() {
+        @Override
+        public void run() {
+            Line o = out;
+            if (o == null) return;
+            long left = heardAt + ASK_MS - SystemClock.elapsedRealtime();
+            if (left <= 0) {
+                try {
+                    write(o, new JSONObject().put("t", "ping"));
+                } catch (org.json.JSONException ignored) {
+                }
+                left = ASK_MS;
+            }
+            main.postDelayed(this, left);
+        }
+    };
+
     private static volatile Socket sock;
-    private static volatile Wire out;
+
+    /** A connection to a phone app that has said who it is. Each has its own number: what belongs to an old one ends with it. */
+    private static final class Line {
+        final Wire wire;
+        final int number;
+
+        Line(Wire wire, int number) {
+            this.wire = wire;
+            this.number = number;
+        }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger lines = new java.util.concurrent.atomic.AtomicInteger();
+    private static volatile Line out;
 
     private static final java.util.concurrent.ExecutorService writer = java.util.concurrent.Executors.newSingleThreadExecutor();
 
+    /** To whoever is there now. */
     static boolean send(final JSONObject j) {
-        final Wire o = out;
+        return write(out, j);
+    }
+
+    /** Only to the connection with this number: an answer to a phone that is gone is for nobody else. */
+    static boolean send(JSONObject j, int number) {
+        Line o = out;
+        return o != null && o.number == number && write(o, j);
+    }
+
+    private static boolean write(final Line o, final JSONObject j) {
         if (o == null || j == null) return false;
         writer.execute(new Runnable() {
             @Override
             public void run() {
                 try {
-                    o.write(j.toString());
+                    o.wire.write(j.toString());
                 } catch (Exception e) {
                     Journal.debug("phone link send: " + e);
                 }
             }
         });
         return true;
+    }
+
+    /** The connection of right now, for whoever needs the same one all the way; 0 = none. */
+    static int number() {
+        Line o = out;
+        return o == null ? 0 : o.number;
     }
 
     static boolean connected() {
@@ -186,7 +244,7 @@ final class PhoneLink {
     static File sound(String id) {
         if (appCtx == null || id == null || !plain(id)) return null;
         File f = new File(new File(appCtx.getFilesDir(), "snd"), id + ".bin");
-        return f.exists() ? f : null;
+        return f.length() > 0 ? f : null;
     }
 
     /** names come from the phone: only plain file names, nothing that leads out of the folder */
@@ -202,6 +260,8 @@ final class PhoneLink {
             File f = new File(d, name), tmp = new File(d, name + ".new");
             java.io.FileOutputStream o = new java.io.FileOutputStream(tmp);
             o.write(data);
+            // an empty one after a power cut would stay, and nobody asks for it again
+            o.getFD().sync();
             o.close();
             if (!tmp.renameTo(f)) Journal.warn("phone link: could not keep " + name);
         } catch (Exception e) {
@@ -215,7 +275,8 @@ final class PhoneLink {
         while (live(g)) {
             try {
                 String gw = gateway(c), mine = myIp(c), saved = Prefs.of(c).getString("phoneIp", null);
-                long now = System.currentTimeMillis();
+                // not the radio's clock: that one may be set back by years while this runs
+                long now = System.nanoTime() / 1000000L;
                 if (gw == null ? gwNow != null : !gw.equals(gwNow)) {
                     gwNow = gw;
                     gwSince = now;
@@ -258,31 +319,47 @@ final class PhoneLink {
     }
 
     private static boolean session(Context c, int g, String ip, boolean remember) {
+        return session(c, g, new InetSocketAddress(ip, TCP), remember);
+    }
+
+    static boolean session(Context c, int g, InetSocketAddress at, boolean remember) {
         Socket s = new Socket();
-        boolean known = false;
+        boolean known = false, car = false;
+        final int number = lines.incrementAndGet();
         try {
-            s.connect(new InetSocketAddress(ip, TCP), 3000);
+            s.connect(at, 3000);
             s.setTcpNoDelay(true);
-            // short until we know who it is, so a stranger that says nothing does not hold us up
-            s.setSoTimeout(8000);
+            s.setSoTimeout(strangerMs);
             if (!live(g)) return false;
             sock = s;
             Wire o = new Wire(new DataInputStream(new BufferedInputStream(s.getInputStream())),
                     new DataOutputStream(new BufferedOutputStream(s.getOutputStream())), pairing, true);
-            o.write("{\"t\":\"hello\",\"v\":3}");
+            // car: this radio tells the phone about the car, see PhoneCar. A phone app of before does not look at it
+            o.write("{\"t\":\"hello\",\"v\":3,\"car\":1}");
             JSONObject hi = new JSONObject(o.read());
             if (!"hi".equals(hi.optString("t"))) return false;
             known = true;
             s.setSoTimeout(60000);
-            if (remember) Prefs.of(c).edit().putString("phoneIp", ip).apply();
-            out = o;
+            if (remember) Prefs.of(c).edit().putString("phoneIp", at.getAddress().getHostAddress()).apply();
+            heardAt = SystemClock.elapsedRealtime();
+            out = new Line(o, number);
+            main.removeCallbacks(ask);
+            main.postDelayed(ask, ASK_MS);
             status("Connected");
             Journal.note("phone: connected");
             wrong = false;
+            car = hi.opt("car") instanceof Integer && hi.optInt("car") > 0;
+            if (car) PhoneCar.linked(number);
             while (live(g)) {
                 final JSONObject j = new JSONObject(o.read());
+                heardAt = SystemClock.elapsedRealtime();
                 String t = j.optString("t");
                 if (t.equals("ping")) continue;
+                if (t.equals("do")) {
+                    // only from an app that has said it knows how: a phone app of before never does
+                    if (car) PhoneCar.came(j, number);
+                    continue;
+                }
                 if (t.equals("n")) {
                     final String pkg = j.optString("pkg");
                     String ic = j.optString("icon", "");
@@ -333,9 +410,10 @@ final class PhoneLink {
             return true;
         } catch (Exception e) {
             boolean was = sock == s && s.isConnected();
-            // the phone hangs up at once when the codes differ
-            if (was && out == null) wrong = true;
-            if (was) Journal.debug("phone: ended: " + e);
+            // the phone hangs up at once when the codes differ. One that says nothing is only slow, or somebody else
+            if (was && !known && !(e instanceof java.net.SocketTimeoutException)) wrong = true;
+            if (was && known) Journal.note("phone: lost, " + e.getClass().getSimpleName());
+            else if (was) Journal.debug("phone: ended: " + e);
             // somebody else's phone at this address: the other ways to find ours are still tried
             return known;
         } finally {
@@ -343,11 +421,11 @@ final class PhoneLink {
                 s.close();
             } catch (Exception ignored) {
             }
-            // a newer session may already have taken over
-            if (sock == s) {
-                sock = null;
-                out = null;
-            }
+            // a newer one may already have taken over: that one stays, but whatever this one began is over
+            if (sock == s) sock = null;
+            Line o = out;
+            if (o != null && o.number == number) out = null;
+            if (car) PhoneCar.gone(number);
         }
     }
 

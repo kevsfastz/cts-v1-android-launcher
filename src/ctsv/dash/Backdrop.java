@@ -30,7 +30,11 @@ final class Backdrop extends View {
     private Bitmap baked(String name) {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inPreferredConfig = Bitmap.Config.HARDWARE;
+            // soft light without an edge anywhere: in half the size it looks the same and takes 0.6 MB, not 2.4. That one is an ordinary
+            // picture: a copy of the screen can end up in one that lies in graphics memory, and in one smaller than the screen that ended
+            // the launcher on Android 9. With 16 bits it would be half of that again, but then the wave has steps
+            if (Room.little) o.inSampleSize = 2;
+            else o.inPreferredConfig = Bitmap.Config.HARDWARE;
             Bitmap b = null;
             try {
                 b = BitmapFactory.decodeStream(getContext().getAssets().open(name), null, o);
@@ -46,6 +50,13 @@ final class Backdrop extends View {
 
     private static Bitmap toGlass(int[] px) {
         Bitmap soft = Bitmap.createBitmap(px, Look.W, Look.H, Bitmap.Config.ARGB_8888);
+        if (Room.little) {
+            Bitmap whole = soft;
+            soft = Bitmap.createScaledBitmap(whole, Look.W / 2, Look.H / 2, true);
+            whole.recycle();
+            // stays an ordinary one, see baked()
+            return soft;
+        }
         try {
             Bitmap hard = soft.copy(Bitmap.Config.HARDWARE, false);
             if (hard != null) {
@@ -61,6 +72,7 @@ final class Backdrop extends View {
         final Bitmap gone = pic;
         pic = b;
         invalidate();
+        if (onChange != null) onChange.run();
         if (gone != null && gone != b) {
             postDelayed(new Runnable() {
                 @Override
@@ -113,11 +125,19 @@ final class Backdrop extends View {
         }, "backdrop").start();
     }
 
+    /** a page that has it in a picture of its own, see GaugeGround */
+    Runnable onChange;
+
     @Override
     protected void onDraw(Canvas c) {
+        paint(c);
+    }
+
+    void paint(Canvas c) {
         if (shown != Theme.cur || shownStep != Look.step) load();
         if (pic == null) return;
-        dst.set(Ui.ox, Ui.oy, Ui.ox + 1024f * Ui.s, Ui.oy + 600f * Ui.s);
-        c.drawBitmap(pic, null, dst, Ui.s == 1f ? null : paint);
+        // on a wide screen it goes to the edges, or its light would end in a line
+        dst.set(0f, 0f, Ui.W, Ui.H);
+        c.drawBitmap(pic, null, dst, pic.getWidth() == Ui.W && pic.getHeight() == Ui.H ? null : paint);
     }
 }

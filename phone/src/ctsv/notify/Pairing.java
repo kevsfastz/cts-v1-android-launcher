@@ -19,11 +19,15 @@ final class Pairing {
     }
 
     static void save(Context c, String code) {
+        boolean other = !code.equals(kept(c).getString("code", null));
         kept(c).edit().putString("code", code).remove("key").apply();
         Server.pairing = null;
+        Server.wrong = false;
         // a radio with the old code is out at once
         Listener l = Listener.live;
         if (l != null) l.server.dropAll();
+        // another car, or another owner of this phone
+        if (other) Radio.forgetCar();
         load(c);
     }
 

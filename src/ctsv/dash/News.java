@@ -63,4 +63,14 @@ final class News {
         s = s.replaceAll("\\[([^\\]]*)\\]\\([^)]*\\)", "$1").replace("**", "").replace("`", "");
         return point ? "•  " + s : s;
     }
+
+    /** How often something was done for the installation of this moment, by what was written down of it: "1798412345678 2". For another one it was never done. */
+    static int times(String was, long installed) {
+        try {
+            String[] w = was.split(" ");
+            return w.length == 2 && Long.parseLong(w[0]) == installed ? Math.max(0, Integer.parseInt(w[1])) : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 }

@@ -3,9 +3,11 @@ package ctsv.dash;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
+import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 /**
  * Keeps the first word of a navigation prompt.
@@ -17,7 +19,8 @@ import android.os.Looper;
  *
  * An output that is never closed also stays open while the radio sleeps, and a long sleep wipes the sound chip's
  * registers. They are only set when the output is opened, so after such a night everything "plays" and nothing is heard.
- * Therefore, at every wake, an output that is still open from before is closed and opened afresh (woke).
+ * Therefore, at every wake, an output that is still open from before is closed and opened afresh (woke). Not while something plays
+ * that can be heard: see WakeSound.
  */
 final class SteadyAudio {
     private SteadyAudio() {
@@ -52,8 +55,55 @@ final class SteadyAudio {
         later(c, PRIME_AFTER_MS);
     }
 
-    /** The radio woke up. The first root job of all, before anything plays: the audio service is gone for about two seconds. */
-    static void woke(final Context c) {
+    private static final Handler h = new Handler(Looper.getMainLooper());
+    private static WakeSound wake;
+
+    /** The radio woke up, or the launcher was started later and notices it only now. Main thread. */
+    static void woke(Context c) {
+        wake = new WakeSound();
+        step(c.getApplicationContext(), wake);
+    }
+
+    private static void step(final Context c, final WakeSound w) {
+        // there was another wake since
+        if (w != wake) return;
+        int does = w.next(plays(c), SystemClock.elapsedRealtime());
+        if (does == WakeSound.FRESH) {
+            fresh(c);
+            return;
+        }
+        final Runnable again = new Runnable() {
+            @Override
+            public void run() {
+                step(c, w);
+            }
+        };
+        if (does == WakeSound.WAIT) {
+            h.postDelayed(again, w.again());
+            return;
+        }
+        RootJob.run(c, "audiowake", WakeSound.SCRIPT, "look", "something plays after the wake", 6000L, 1, new RootJob.Done() {
+            @Override
+            public void on(final String state) {
+                h.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        w.looked(state);
+                        again.run();
+                    }
+                });
+            }
+        });
+    }
+
+    /** Music, a map that speaks, a call. */
+    private static boolean plays(Context c) {
+        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        return am != null && (am.isMusicActive() || am.getMode() != AudioManager.MODE_NORMAL);
+    }
+
+    /** The first root job of all, before anything plays: the audio service is gone for about two seconds. */
+    private static void fresh(Context c) {
         // also when it is switched off: the running audio service keeps the setting until the radio's next start
         RootJob.run(c, "audiowake", "OPEN=0; for s in /proc/asound/card0/pcm*p/sub0/status; do grep -q closed $s || OPEN=1; done\n"
                 + "if [ $OPEN = 1 ]; then setprop ctl.restart audioserver; sleep 2; echo woke-reopened > $STATE; else echo woke-closed > $STATE; fi",
@@ -62,7 +112,7 @@ final class SteadyAudio {
     }
 
     private static void later(final Context c, long ms) {
-        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+        h.postDelayed(new Runnable() {
             @Override
             public void run() {
                 prime(c);

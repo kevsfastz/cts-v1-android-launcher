@@ -12,23 +12,26 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.Typeface;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Sizes, fonts, colors and pictures. All pages are drawn for 1024 x 600 and scaled. */
 final class Ui {
     static final String TAG = "CTSV";
-    static final int WHITE = 0xffffffff, TEXT = 0xffe9ebed, SOFT = 0xffcbcdd0, DIM = 0xff909396, FAINT = 0xff84878b;
+    static final int WHITE = 0xffffffff, TEXT = 0xffe9ebed, SOFT = 0xffcbcdd0, DIM = 0xff9da0a4, FAINT = 0xff9da0a4;
     static final int RED = 0xffff3b46, AMBER = 0xfff5a800;
 
     static float s = 1f, ox, oy;
     static int W = 1024, H = 600;
 
     static float durScale = 1f;
-    private static AssetManager am;
-    private static final HashMap<String, Typeface> FACES = new HashMap<String, Typeface>();
+    private static volatile AssetManager am;
+    /** by weight and width */
+    private static final ConcurrentHashMap<Integer, Typeface> FACES = new ConcurrentHashMap<Integer, Typeface>();
     private static final HashMap<String, Bitmap> BITMAPS = new HashMap<String, Bitmap>();
 
     private Ui() {
@@ -53,8 +56,26 @@ final class Ui {
         return Math.round(ms / durScale);
     }
 
+    /** What the pages of the start are written in, in the order they need it: weight and width. */
+    private static final int[] FIRST = {300, 104, 320, 100, 300, 100, 250, 118, 400, 100, 500, 106, 300, 106, 200, 118, 500, 100, 400, 106, 300, 118, 300, 108, 400, 104, 600, 100, 400, 112};
+
+    /**
+     * Android works out every weight of the font once, and that was a seventh of what the screen's thread did at a start. Now another
+     * thread is ahead of it: the radio has four cores, and one that comes too early for a weight waits for that one only.
+     */
+    static void ahead(Context c) {
+        if (am != null) return;
+        am = c.getAssets();
+        new Thread("fonts") {
+            @Override
+            public void run() {
+                for (int i = 0; i < FIRST.length; i += 2) face(FIRST[i], FIRST[i + 1]);
+            }
+        }.start();
+    }
+
     static Typeface face(int wght, int wdth) {
-        String k = wght + "/" + wdth;
+        Integer k = wght * 1000 + wdth;
         Typeface t = FACES.get(k);
         if (t == null) {
             try {
@@ -81,6 +102,11 @@ final class Ui {
         return b;
     }
 
+    /** The large ones of the cache are read again when somebody looks: colors, looks, the car. Whoever still draws one has it. */
+    static void trim() {
+        for (java.util.Iterator<Bitmap> i = BITMAPS.values().iterator(); i.hasNext(); ) if (i.next().getByteCount() > 100000) i.remove();
+    }
+
     static int px(float v) {
         return Math.round(v * s);
     }
@@ -90,6 +116,22 @@ final class Ui {
         lp.leftMargin = Math.round(ox + x * s);
         lp.topMargin = Math.round(oy + y * s);
         return lp;
+    }
+
+    /** In a box that stands at a place of its own: the margins of a screen that is wider or higher are in that one already. */
+    static FrameLayout.LayoutParams in(float x, float y, float w, float h) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(w), px(h));
+        lp.leftMargin = px(x);
+        lp.topMargin = px(y);
+        return lp;
+    }
+
+    /** The same for one that has got its place on the page already. */
+    static <V extends View> V in(V v) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+        lp.leftMargin -= Math.round(ox);
+        lp.topMargin -= Math.round(oy);
+        return v;
     }
 
     static FrameLayout.LayoutParams full() {

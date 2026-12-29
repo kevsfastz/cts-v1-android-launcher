@@ -112,6 +112,11 @@ final class NotifyOver {
         else if (sheetWin == null && card != null && !card.touching) hold(++token, HOLD_BUSY);
     }
 
+    /** The radio has slept: what is on the glass says how old it is. */
+    void woke() {
+        if (card != null) card.invalidate();
+    }
+
     void removed(String key) {
         PhoneNotes.removedOnPhone(key);
     }
@@ -507,6 +512,11 @@ final class NotifyOver {
 
             @Override
             public void stopped(String why) {
+                // nobody hears him any more, and what he has said so far is on its way back to nobody
+                if (why.equals(Voice.NO_PHONE) && sheet != null && sheet.mode == PhoneSheet.LISTEN && sttId == id && sheet.words.isEmpty()) {
+                    done(n, "Phone not connected");
+                    return;
+                }
                 h.postDelayed(new Runnable() {
                     @Override
                     public void run() {

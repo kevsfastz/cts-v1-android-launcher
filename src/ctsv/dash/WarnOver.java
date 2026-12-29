@@ -77,15 +77,18 @@ final class WarnOver {
     private void show(Warn.Entry e) {
         busy = true;
         final Widgets.Banner b = new Widgets.Banner(c);
-        b.kind = e.kind == Warn.RED ? Widgets.Banner.RED : e.kind == Warn.LIGHT ? Widgets.Banner.LIGHT : Widgets.Banner.AMBER;
+        b.kind = e.kind == Warn.RED ? Widgets.Banner.RED : Warn.warning(e.kind) ? Widgets.Banner.AMBER : Widgets.Banner.LIGHT;
         b.title = e.text;
-        b.detail = e.detail == null ? "" : e.detail;
+        // there is no room here for what helps
+        b.detail = e.text.equals(Warn.AMP) ? "Open the launcher" : e.detail == null ? "" : e.detail;
         final FrameLayout win = new FrameLayout(c);
         win.addView(b, Ui.at(162f, TOP, 700f, 66f));
         bannerWin = win;
-        final float off = -TALL * Ui.s;
+        // the banner stands lower by the margin of a higher screen, so the window reaches further down and it has further to go
+        final int margin = Math.round(Ui.oy);
+        final float off = -TALL * Ui.s - margin;
         b.setTranslationY(off);
-        wm.addView(win, window(Ui.px(TALL), false, "CTS-V warning"));
+        wm.addView(win, window(Ui.px(TALL) + margin, false, "CTS-V warning"));
         e.shown = true;
         Journal.debug("warning over another app: " + e.text);
         final int hold = e.kind == Warn.LIGHT ? 4000 : 3000;

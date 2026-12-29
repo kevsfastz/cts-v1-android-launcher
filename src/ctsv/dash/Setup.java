@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,9 +30,7 @@ final class Setup extends FrameLayout {
         void closed();
     }
 
-    private static final String DONE = "setupDone";
-    /** Set up was tapped: when the key goes off in the middle, the screen comes back until all of it is done */
-    private static final String STARTED = "setupStarted";
+    private static final String DONE = SetupWhen.DONE, STARTED = SetupWhen.STARTED;
     /** the radio's own settings app shows its language box at every start while this is 1, whatever was picked in it */
     private static final String LANGUAGE = "persist.language.state";
 
@@ -44,12 +41,15 @@ final class Setup extends FrameLayout {
     private static final int RIGHTS = 0, HOME = 1, LANG = 2, ZONE = 3, WHEEL = 4, CABLE = 5, RADIO = 6;
     private static final String[] LABELS = {"Permissions", "Home screen", "Language question at start-up", "Time zone", "Steering wheel buttons", "OBD cable", "This radio"};
 
+    /** one step less than opaque: that is drawn in its place, and nobody sees the difference */
+    private static final int NEARLY_BLACK = 0xfe000000;
+
     private final LauncherActivity a;
     private final Host host;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final int[] state = new int[LABELS.length];
     private final String[] said = new String[LABELS.length];
-    private final Rows rows;
+    private final Checks rows;
     private final TextView hint;
     private final Widgets.Pill[] zonePills = new Widgets.Pill[ZONES.length + 1];
     private final Widgets.Pill main, later;
@@ -57,8 +57,12 @@ final class Setup extends FrameLayout {
     private boolean working, finished, restart;
 
     static boolean needed(Context c) {
-        return !Prefs.of(c).getBoolean(DONE, false)
-                && (Prefs.of(c).getBoolean(STARTED, false) || !isHome(c) || "1".equals(HeadUnit.prop(LANGUAGE)));
+        return SetupWhen.now(Prefs.of(c), isHome(c), "1".equals(HeadUnit.prop(LANGUAGE)), LastRun.boot(c));
+    }
+
+    /** He has picked the launcher in Android's own question, so nothing of the above is left, but it has no rights. */
+    static boolean neededLater(Context c) {
+        return SetupWhen.later(Prefs.of(c), !HeadUnit.allAllowed(c));
     }
 
     /** "Not now" was tapped and Set up never: then the launcher does not help itself to any rights either. */
@@ -76,24 +80,25 @@ final class Setup extends FrameLayout {
         super(a);
         this.a = a;
         this.host = host;
-        setBackgroundColor(Color.BLACK);
+        // not Color.BLACK: Android 10 draws an opaque fill over the whole page too late here, after the title and the line under it, and both are gone
+        setBackgroundColor(NEARLY_BLACK);
         setClickable(true);
         label("Set up your radio", 30f, Ui.WHITE, 40f, 26f);
-        label("Pick your time zone and tap Set up. You only do this once.", 15f, Ui.DIM, 40f, 70f);
+        label("Pick your time zone and tap Set up. You only do this once.", 20f, Ink.LINE, 40f, 68f);
 
         final List<View> none = new ArrayList<View>();
         for (int i = 0; i < zonePills.length; i++) {
             final int n = i;
-            zonePills[i] = a.pillIn(this, none, i < ZONES.length ? ZONE_NAMES[i] : "Another one", 40f + i * 159f, 108f, 149f, 44f, new Runnable() {
+            zonePills[i] = a.pillIn(this, none, i < ZONES.length ? ZONE_NAMES[i] : "Other", 40f + i * 159f, 108f, 149f, 44f, new Runnable() {
                 @Override
                 public void run() {
                     pick(n);
                 }
             });
         }
-        rows = new Rows(a);
+        rows = new Checks(a);
         addView(rows, Ui.at(40f, 168f, 944f, 276f));
-        hint = label("", 16f, Ui.TEXT, 40f, 456f);
+        hint = label("", 18f, Ui.TEXT, 40f, 456f);
         main = a.pillIn(this, none, "Set up", 40f, 510f, 264f, 54f, new Runnable() {
             @Override
             public void run() {
@@ -101,60 +106,104 @@ final class Setup extends FrameLayout {
             }
         });
         main.set("Set up", true);
+        main.big(22f);
         later = a.pillIn(this, none, "Not now", 320f, 510f, 180f, 54f, new Runnable() {
             @Override
             public void run() {
                 if (!working) close();
             }
         });
+        later.big(22f);
         String now = HeadUnit.prop("persist.sys.timezone");
         for (int i = 0; i < ZONES.length; i++) if (ZONES[i].equals(now)) pick(i);
         look();
         h.post(cable);
-        if (CarLook.year == 0) askCar();
+        SetupWhen.Open open = SetupWhen.Open.of(Prefs.of(a));
+        // the year the car says itself; the color it can't say
+        if (open != null && open.zone < zonePills.length) goOn(open);
+        else if (CarLook.year == 0 || ThisCar.automatic() && !Prefs.of(a).contains("carColor")) askCar();
+    }
+
+    /** Set up has run, but nobody has closed it, and Android has opened a new launcher: everything is as it was, or as it is by now. */
+    private void goOn(SetupWhen.Open open) {
+        zone = open.zone;
+        for (int i = 0; i < zonePills.length; i++) zonePills[i].set(zonePills[i].text, i == zone);
+        noHelp = open.noHelp;
+        restart = open.restarts(LastRun.boot(a));
+        lines(zone < ZONES.length ? ZONES[zone] : null);
+        set(WHEEL, open.wheel == GOOD ? GOOD : BAD, open.restart.isEmpty() || restart ? open.said : "Fixed");
+        later.setVisibility(INVISIBLE);
+        over();
+    }
+
+    /** Set up is through. As long as he has something to do here, a new launcher opens it again. Both in one go: the key may go off at any moment. */
+    private void keepOpen() {
+        boolean todo = false;
+        for (int i = 0; i <= ZONE; i++) todo |= state[i] != GOOD;
+        android.content.SharedPreferences sp = Prefs.of(a);
+        String line = todo || restart ? new SetupWhen.Open(zone, state[WHEEL], restart ? LastRun.boot(a) : "", todo, String.valueOf(said[WHEEL]), noHelp).line() : "";
+        if (!sp.getBoolean(DONE, false) || !line.equals(sp.getString(SetupWhen.OPEN, ""))) sp.edit().putBoolean(DONE, true).putString(SetupWhen.OPEN, line).commit();
     }
 
     /** First of all: whose car is it. Lies over the rest until it is answered. */
     private void askCar() {
         final FrameLayout page = new FrameLayout(a);
-        page.setBackgroundColor(Color.BLACK);
+        // not Color.BLACK here either: Android 10 draws that one too early, and the page below shows through
+        page.setBackgroundColor(NEARLY_BLACK);
+        // nothing of the other page lies under it
+        rest(INVISIBLE);
         page.setClickable(true);
         page.addView(Ui.text(a, "Which car do you have?", 30f, 300, 104, Ui.WHITE), Ui.at(40f, 26f, 944f, 48f));
-        page.addView(Ui.text(a, "Pick the year and the color. You can change both later in Settings, Vehicle.", 15f, 300, 104, Ui.DIM), Ui.at(40f, 70f, 944f, 24f));
+        page.addView(Ui.text(a, "Automatic takes the year from the car once the cable is in. Then pick the color. You can change both in Settings, Vehicle.", 20f, 300, 100, Ink.LINE), Ui.at(40f, 70f, 944f, 64f));
         final List<View> none = new ArrayList<View>();
         final Widgets.Pill[] next = new Widgets.Pill[1];
         final CarPicker[] pick = new CarPicker[1];
+        Rows list = new Rows(a, 1 + CarPicker.HIGH);
         pick[0] = new CarPicker(a, new CarPicker.Host() {
             @Override
             public void carChanged(boolean color) {
                 a.carHost.carChanged(color);
                 pick[0].fill();
-                next[0].set("Next", CarLook.year != 0);
             }
 
             @Override
             public void editLine() {
             }
-        }, false);
-        page.addView(pick[0], Ui.at(40f, 150f, CarPicker.W, CarPicker.H));
+        }, list, false);
+        list.change = new Rows.Change() {
+            @Override
+            public void on(Rows.Item it, int button) {
+                pick[0].touched(it);
+            }
+        };
+        page.addView(list, Rows.place(146f, 1 + CarPicker.HIGH));
         next[0] = a.pillIn(page, none, "Next", 40f, 510f, 264f, 54f, new Runnable() {
             @Override
             public void run() {
+                // black is a choice too: it is not asked again
+                CarLook.setColor(a, CarLook.color);
                 removeView(page);
+                rest(VISIBLE);
             }
         });
-        next[0].set("Next", false);
+        next[0].set("Next", true);
+        next[0].big(22f);
         if (Keep.there()) {
-            final TextView words = Ui.text(a, "There is a copy of your settings on this radio.", 16f, 300, 104, Ui.TEXT);
+            final TextView words = Ui.text(a, "There is a copy of your settings on this radio.", 20f, 300, 104, Ui.TEXT);
             page.addView(words, Ui.at(40f, 456f, 640f, 28f));
             a.pillIn(page, none, "Restore my settings", 320f, 510f, 264f, 54f, new Runnable() {
                 @Override
                 public void run() {
                     a.restoreInSetup(words);
                 }
-            });
+            }).big(22f);
         }
         addView(page, Ui.full());
+    }
+
+    /** All that is on this page, without the one that may lie over it. */
+    private void rest(int visibility) {
+        for (int i = 0; i < getChildCount(); i++) getChildAt(i).setVisibility(visibility);
     }
 
     private TextView label(String t, float size, int color, float x, float y) {
@@ -200,7 +249,7 @@ final class Setup extends FrameLayout {
         public void run() {
             if (getParent() == null && isLaidOut()) return;
             boolean on = CarLink.open();
-            String text = on ? "Found: " + CarLink.adapter() : "Not found yet. You can plug it in any time";
+            String text = on ? "Found: " + CarLink.adapter() : CarLink.notAllowed() ? "Android has to allow it. Plug it in again and tap OK" : "Not found yet. Plug it into the radio's USB, now or later";
             if (!text.equals(said[CABLE])) set(CABLE, on ? GOOD : TODO, text);
             h.postDelayed(this, 1000);
         }
@@ -246,21 +295,36 @@ final class Setup extends FrameLayout {
         });
     }
 
-    private void settled(String id, boolean helped) {
+    /** What can be looked up of the first four. */
+    private String lines(String id) {
         if (HeadUnit.allAllowed(a)) set(RIGHTS, GOOD, "Given");
-        else set(RIGHTS, BAD, "By hand: Android settings, Apps, Special access");
+        else set(RIGHTS, BAD, missing());
         if (isHome(a)) set(HOME, GOOD, "CTS-V");
-        else set(HOME, BAD, "Press Home, pick CTS-V and Always");
+        else set(HOME, BAD, "Tap here and pick CTS-V");
         if (!"1".equals(HeadUnit.prop(LANGUAGE))) set(LANG, GOOD, "Off");
-        else set(LANG, BAD, "Could not be switched off");
+        else set(LANG, BAD, "Still on. It only asks at start-up");
         String now = HeadUnit.prop("persist.sys.timezone");
         if (id == null) set(ZONE, GOOD, now);
         else if (id.equals(now)) set(ZONE, GOOD, ZONE_NAMES[zone]);
-        else set(ZONE, BAD, "Set it in the Android settings");
+        else set(ZONE, BAD, "Tap here to set it");
+        return now;
+    }
+
+    private void settled(String id, boolean helped) {
+        String now = lines(id);
         Journal.note("setup: helper " + (helped ? "answered" : "did not answer") + ", home " + isHome(a) + ", language " + HeadUnit.prop(LANGUAGE) + ", zone " + now);
+        noHelp = helped ? "" : RootJob.why("setup");
+        String why = helped ? "the radio's helper ran it, but nothing changed" : noHelp, err = RootJob.complaint("setup");
+        if (helped && !err.isEmpty()) why = "the radio's helper ran it, but it did not work: " + err;
+        for (int i = 0; i <= ZONE; i++) {
+            if (state[i] == BAD) Journal.note("setup: " + LABELS[i] + ": not done, " + why + (i == RIGHTS ? ". Missing: " + HeadUnit.missingRights(a) : ""));
+        }
         if (helped) WheelButtons.look(a, seen);
         else wheel(WheelButtons.OTHER);
     }
+
+    /** why nothing could be set up, "" when the radio's helper did its part */
+    private String noHelp = "";
 
     private final WheelButtons.Done seen = new WheelButtons.Done() {
         @Override
@@ -279,17 +343,27 @@ final class Setup extends FrameLayout {
         restart = s.equals(WheelButtons.RESTART);
         if (s.equals(WheelButtons.FIXED)) set(WHEEL, GOOD, "Fixed");
         else if (restart) set(WHEEL, GOOD, "Fixed, works after the restart");
-        else if (s.equals(WheelButtons.OTHER)) set(WHEEL, BAD, "Not for this radio, or it is set to another car");
+        else if (!noHelp.isEmpty()) set(WHEEL, BAD, "Not possible on this radio");
+        else if (s.equals(WheelButtons.OTHER)) set(WHEEL, BAD, "Not possible on this radio, or it's set to another car");
         else set(WHEEL, BAD, "Did not work. Try again in Settings, System");
         Journal.note("setup: wheel buttons " + s);
+        if (state[WHEEL] == BAD) {
+            String why = !noHelp.isEmpty() ? noHelp : s.equals(WheelButtons.OTHER) ? WheelButtons.whyOther(a) : RootJob.why("wheel");
+            Journal.note("setup: " + LABELS[WHEEL] + ": not done, " + why);
+        }
         working = false;
+        over();
+        a.fillSystem();
+    }
+
+    private void over() {
         finished = true;
-        Prefs.of(a).edit().putBoolean(DONE, true).commit();
+        keepOpen();
         boolean all = true;
         for (int i = 0; i < CABLE; i++) all &= state[i] == GOOD;
-        a.fillSystem();
-        hint.setText(restart ? (all ? "All set. Restart the radio once and you're done." : "Restart the radio once. Then see to the orange lines.")
-                : all ? "All set." : "See to the orange lines. Everything else is done.");
+        hint.setText(restart ? (all ? "All set. Restart the radio once and you're done." : "Restart the radio once. Then take care of the orange lines.")
+                : all ? "All set." : !noHelp.isEmpty() ? "This radio wants you to do the orange lines yourself. Tap a line."
+                : "Tap the orange lines, one after the other. Everything else is done.");
         main.set(restart ? "Restart the radio" : "Done", true);
         if (restart) {
             later.set("Later", false);
@@ -307,19 +381,125 @@ final class Setup extends FrameLayout {
     }
 
     void close() {
-        Prefs.of(a).edit().putBoolean(DONE, true).apply();
+        Prefs.of(a).edit().putBoolean(DONE, true).remove(SetupWhen.OPEN).apply();
         h.removeCallbacks(cable);
         host.closed();
     }
 
-    private final class Rows extends View {
-        private static final float STEP = 39f;
-        private final Paint name = Ui.paint(18f, 300, 104, Ui.TEXT, Paint.Align.LEFT), text = Ui.paint(17f, 300, 104, Ui.DIM, Paint.Align.RIGHT),
-                line = Ui.stroke(1f, 0x14ffffff), mark = Ui.stroke(2.4f, 0xff6fd38a), ring = Ui.stroke(1.4f, 0x55ffffff);
+    // ---------- an orange line opens the page it is about ----------
 
-        Rows(Context c) {
+    private String missing() {
+        String all = HeadUnit.missingRights(a);
+        return all.isEmpty() ? "Given" : "Tap here to allow it: " + all.split(", ")[0];
+    }
+
+    private static final int ASK = 77;
+    /** the right that was asked for last: when it is still not there, Android's own page for the app is next */
+    private String asked = "";
+
+    private void open(int row) {
+        android.net.Uri me = android.net.Uri.parse("package:" + a.getPackageName());
+        if (row == RIGHTS) {
+            String first = HeadUnit.missingRights(a).split(", ")[0];
+            if ((first.equals("location") || first.equals("microphone")) && !first.equals(asked)) {
+                asked = first;
+                a.requestPermissions(new String[]{first.equals("location") ? android.Manifest.permission.ACCESS_FINE_LOCATION : android.Manifest.permission.RECORD_AUDIO}, ASK);
+                return;
+            }
+            page(first.equals("display over other apps") ? new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me)
+                    : first.equals("modify system settings") ? new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, me)
+                    : first.equals("notification access") ? new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
+        } else if (row == HOME) page(new Intent(Settings.ACTION_HOME_SETTINGS));
+        else if (row == LANG) page(new Intent(Settings.ACTION_LOCALE_SETTINGS));
+        else if (row == ZONE) page(new Intent(Settings.ACTION_DATE_SETTINGS));
+        else if (row == WHEEL) a.info("Steering wheel buttons", "The radio's own box has to be set to the right car. In the radio's car settings open Factory Settings (the password is 8888), then 101 Protocol Settings, "
+                + "and pick LuZheng, Cadillac, Escalade/GMC/SLS. The same page has to say \"Protocol is connected\".\n\nOn a radio of another make the launcher can't change them.", "OK, got it", null);
+        else if (row == RADIO) a.info("A different radio", RadioKind.MAY_NOT + " If something doesn't work, send me a report. It is in Settings, Options.", "OK, got it", null);
+    }
+
+    private void page(Intent i) {
+        try {
+            a.startActivity(i);
+        } catch (RuntimeException e) {
+            // some radios have not all of Android's pages
+            Journal.warn("setup: no such page here, " + e.getClass().getSimpleName());
+            try {
+                a.startActivity(new Intent(Settings.ACTION_SETTINGS));
+            } catch (RuntimeException x) {
+                hint.setText("This radio has no page for that.");
+            }
+        }
+    }
+
+    /** He is back from one of those pages. */
+    @Override
+    public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (!has || !finished) return;
+        if (state[RIGHTS] == BAD) set(RIGHTS, HeadUnit.allAllowed(a) ? GOOD : BAD, missing());
+        if (state[HOME] == BAD && isHome(a)) set(HOME, GOOD, "CTS-V");
+        if (state[ZONE] == BAD && zone >= 0 && zone < ZONES.length && ZONES[zone].equals(java.util.TimeZone.getDefault().getID())) set(ZONE, GOOD, ZONE_NAMES[zone]);
+        keepOpen();
+        boolean all = true;
+        for (int i = 0; i < CABLE; i++) all &= state[i] == GOOD;
+        if (all) hint.setText(restart ? "All set. Restart the radio once and you're done." : "All set.");
+    }
+
+    private final class Checks extends View implements Spots.Has {
+        private static final float STEP = 39f;
+        private final Paint name = Ui.paint(20f, 300, 104, Ui.TEXT, Paint.Align.LEFT), text = Ui.paint(18f, 300, 104, Ui.DIM, Paint.Align.RIGHT),
+                fill = new Paint(), way = Parts.more(), line = Ui.stroke(1f, 0x14ffffff), mark = Ui.stroke(2.4f, 0xff6fd38a), ring = Ui.stroke(1.4f, 0x55ffffff);
+
+        Checks(Context c) {
             super(c);
             mark.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        private int pressed = -1;
+
+        /** The line under the finger, -1 = none. They are low, and most of them can't be tapped: then the next one takes the finger beside it too. */
+        private int row(float y) {
+            int best = -1;
+            float near = Spots.FINGER / 2f;
+            for (int i = 0; i < LABELS.length && !working; i++) {
+                float far = Math.abs(y - (i + 0.5f) * STEP);
+                if (state[i] != BAD || far > near) continue;
+                best = i;
+                near = far;
+            }
+            return best;
+        }
+
+        @Override
+        public void spots(Spots to) {
+            for (int i = 0; i < LABELS.length && !working; i++) {
+                if (state[i] != BAD) continue;
+                // up to the middle between it and another one that can be tapped, or as far as a finger needs
+                float mid = (i + 0.5f) * STEP, from = mid - Spots.FINGER / 2f, till = mid + Spots.FINGER / 2f;
+                for (int k = 0; k < LABELS.length; k++) {
+                    if (k == i || state[k] != BAD) continue;
+                    float half = (i + k + 1) * STEP / 2f;
+                    if (k < i) from = Math.max(from, half);
+                    else till = Math.min(till, half);
+                }
+                to.add(LABELS[i], 0f, i * STEP, 944f, STEP, 0f, from, 944f, till - from);
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent e) {
+            int i = row(e.getY() / Ui.s);
+            boolean can = i >= 0;
+            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) pressed = can ? i : -1;
+            else if (e.getAction() == android.view.MotionEvent.ACTION_UP) {
+                int was = pressed;
+                pressed = -1;
+                invalidate();
+                if (can && was == i) open(i);
+                return true;
+            } else if (e.getAction() == android.view.MotionEvent.ACTION_CANCEL) pressed = -1;
+            invalidate();
+            return pressed >= 0;
         }
 
         @Override
@@ -336,7 +516,13 @@ final class Setup extends FrameLayout {
                 }
                 c.drawText(LABELS[i], 40f, y + 6f, name);
                 text.setColor(state[i] == BAD ? 0xffffa800 : state[i] == GOOD ? Ui.TEXT : Ui.DIM);
-                if (said[i] != null) c.drawText(said[i], 940f, y + 6f, text);
+                float right = state[i] == BAD ? 916f : 940f;
+                if (i == pressed) {
+                    fill.setColor(0x14ffffff);
+                    c.drawRect(0f, i * STEP + 1f, 944f, (i + 1) * STEP, fill);
+                }
+                if (state[i] == BAD) Parts.more(c, 932f, y, way);
+                if (said[i] != null) c.drawText(said[i], right, y + 6f, text);
                 c.drawLine(0f, (i + 1) * STEP, 944f, (i + 1) * STEP, line);
             }
         }

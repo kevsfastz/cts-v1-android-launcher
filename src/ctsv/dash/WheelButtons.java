@@ -61,6 +61,16 @@ final class WheelButtons {
         return "/data/media/0/CanBus/plugin/" + box + "/" + brand + "/" + name;
     }
 
+    /** Why the answer is OTHER, in words. */
+    static String whyOther(Context c) {
+        android.content.ContentResolver r = c.getContentResolver();
+        int set = Settings.System.getInt(r, "Canset_User", 0);
+        String name = Settings.System.getString(r, "canbus.car.plugin.name");
+        if (set == 0) return "this radio has no CAN box setting";
+        if (set != PROFILE) return "the radio's CAN box is set to another car (" + set + ")";
+        return part(c) == null ? "the radio does not say which part it uses for this car (" + name + ")" : "the radio's part for this car is not where it should be";
+    }
+
     private static String taughtXml() {
         StringBuilder x = new StringBuilder("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <int name=\"key_study_size\" value=\""
                 + BUTTONS.length + "\" />\n");
