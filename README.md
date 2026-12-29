@@ -17,7 +17,7 @@
 
 The first three were about $310 with the recommended radio, or $260 with the one I have, when I wrote this. The software is free.
 
-**How do I install or update it?** You do it on the radio itself, not on your phone or a computer. **[Here are the steps, with a picture for every tap](https://github.com/kevsfastz/cts-v1-android-launcher/releases/tag/v3.0.2)**
+**How do I install or update it?** You do it on the radio itself, not on your phone or a computer. **[Here are the steps, with a picture for every tap](https://github.com/kevsfastz/cts-v1-android-launcher/releases/tag/v3.0.3)**
 
 **Which Android version does the radio need?** Android 8 or newer, and a USB port for the cable.
 
@@ -54,9 +54,9 @@ The radio tells you about the new version by itself. Tap **Update**, that's it. 
 
 Only if your radio doesn't tell you about the new version:
 
-1. On the radio, open **Chrome**, come to this page and tap this: **[download version 3.0.2](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.2/cts-v1-launcher-3.0.2.apk)**. If Chrome asks whether to keep the file, keep it.
+1. On the radio, open **Chrome**, come to this page and tap this: **[download version 3.0.3](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.3/cts-v1-launcher-3.0.3.apk)**. If Chrome asks whether to keep the file, keep it.
 2. Go back to the home screen. Tap the **four little squares** at the bottom, then **File Manager**.
-3. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.2.apk**.
+3. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.3.apk**.
 4. Tap **INSTALL**, then **OPEN**. If the radio warns you about unknown apps first, tap **CONTINUE**.
 
 **Don't uninstall the old one.** That way you keep your settings.
@@ -234,9 +234,9 @@ Do this with the key on and the car parked. If you want to take your time, put a
 The radio needs Wi-Fi for this. Your phone's hotspot is fine. If it asks for a language, pick yours.
 
 1. On the radio, open **Chrome** and go to this page: **github.com/kevsfastz/cts-v1-android-launcher**
-2. Tap here to download it: **[cts-v1-launcher-3.0.2.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.2/cts-v1-launcher-3.0.2.apk)**. If Chrome asks whether to keep the file, keep it.
+2. Tap here to download it: **[cts-v1-launcher-3.0.3.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.3/cts-v1-launcher-3.0.3.apk)**. If Chrome asks whether to keep the file, keep it.
 3. Go back to the home screen and open **File Manager**.
-4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.2.apk**.
+4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.3.apk**.
 5. If the radio warns you about unknown apps, tap **CONTINUE**. If it says that isn't allowed, tap **SETTINGS**, switch on
    **Allow from this source** and go back.
 6. Tap **INSTALL**.
@@ -352,7 +352,7 @@ It's a small app for your Android phone. It sends your notifications to the radi
 You install two apps: the launcher on the radio, and **CTS-V** on your phone. The phone needs Android 14 or newer. On an iPhone,
 use CarPlay.
 
-**How to set it up: [docs/PHONE.md](docs/PHONE.md)**
+**The easy way:** on the radio tap **Settings**, **System**, then **Get the app** in the **Phone** row, and scan the code with your phone. All the steps: **[docs/PHONE.md](docs/PHONE.md)**
 
 ## Use it like a Tech 2 and HP Tuners
 
