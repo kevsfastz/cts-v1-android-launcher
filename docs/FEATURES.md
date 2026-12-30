@@ -239,7 +239,7 @@ Delayed locking, which doors unlock at key off, lights and horn when you lock, h
 
 As in the United States, as in Canada, or off.
 
-**Where:** Settings → Vehicle
+**Where:** Settings → Vehicle → Daytime lights
 
 </td>
 </tr>
@@ -825,6 +825,8 @@ Pick what the Map button opens.
 
 Pick the app the Music button opens. Any app on your radio works, like Apple Music.
 
+![Music button](pictures/music-button.jpg)
+
 **Where:** Settings → Options → Music button → Change
 
 ---
@@ -1156,7 +1158,7 @@ It sends me what I need to help you, and you see all of it before it goes out. [
 
 ![How's it going](pictures/hows-it-going.jpg)
 
-One question, and room for your idea.
+One question, and room for your idea. It's easier on your phone: scan the code.
 
 **Where:** Settings → Options → Tell me
 
@@ -1169,7 +1171,7 @@ One question, and room for your idea.
 
 ![Which car do you have?](pictures/setup-car.jpg)
 
-Pick your year and your color.
+Pick your year and your color, and say if you use CarPlay or Android Auto.
 
 </td>
 <td width="50%" valign="top">

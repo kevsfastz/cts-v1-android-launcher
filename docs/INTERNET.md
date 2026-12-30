@@ -10,6 +10,9 @@ Both work, with a wire or wireless. Put them on your home screen:
 
 1. On the radio open **Settings**, **Options** and set **Map button** to **CarPlay / Auto**.
 2. Go back to the home screen and tap **CarPlay / Auto**.
+3. The first time it shows you the steps for your phone. Tap **Open it**, then do them on your phone.
+
+![Connect your phone](pictures/phone-steps.jpg)
 
 You play your music from the phone? Set the **Music button** to it too: **Settings**, **Options**, **Music button**, **Change**, **All apps**, **ZLINK5**. That's the radio's own app for both.
 

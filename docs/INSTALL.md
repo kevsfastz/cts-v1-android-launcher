@@ -80,7 +80,7 @@ The radio needs Wi-Fi for this. Your phone's hotspot is fine. If it asks for a l
 
 The first time it opens, the launcher sets up the radio for you:
 
-1. Pick your car's **year** and **color**, then tap **Next**. Every color but black is a download, so the radio needs internet for it.
+1. Pick your car's **year** and **color**, and say if you use CarPlay or Android Auto. Then tap **Next**. Every color but black is a download, so the radio needs internet for it.
 
 ![Which car do you have?](pictures/setup-car.jpg)
 
