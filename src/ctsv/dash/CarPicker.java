@@ -11,11 +11,10 @@ import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
 
-/** The color, the year and the line under the car's name, as rows of a list: on the Vehicle settings and on the first-start screen. */
+/** The color, the year and the line under the car's name, in a list: on the Vehicle settings and on the first-start screen. */
 final class CarPicker extends FrameLayout {
-    /** the colors stand in two lines of four, as high as three rows */
-    static final int HIGH = 3;
-    private static final float TILE = 215.5f, STEP = 225.5f, TILE_H = 96f, STEP_H = 102f, LEFT = 26f, UP = 9f;
+    /** the colors stand in two lines of four: so high over the two columns, and in the large list of the first start */
+    static final float HIGH = 220f, BIG = 3f * Rows.BIG;
 
     interface Host {
         void carChanged(boolean color);
@@ -27,20 +26,17 @@ final class CarPicker extends FrameLayout {
     private final Rows list;
     private final Tile[] tiles = new Tile[CarLook.NAME.length];
 
-    /** Puts its rows at the end of the list. full: with the line under the name, which needs the keyboard, and the color first */
+    /** Puts itself into the list. full: over the two columns, and the rows come from SettingsRows; otherwise its year stands over it, in the large list */
     CarPicker(Context c, Host h, Rows list, boolean full) {
         super(c);
         host = h;
         this.list = list;
-        if (!full) year();
-        list.block("cars", this, HIGH);
-        if (full) {
-            year();
-            list.value("line", "Under the name", "Edit");
-        }
+        if (!full) list.seg("year", "Year", years("Automatic"));
+        list.block("cars", this, full ? HIGH : BIG);
+        float wide = full ? 230f : 215.5f, step = full ? 238f : 225.5f, high = full ? 98f : 96f, down = full ? 106f : 102f, left = full ? 0f : 26f, up = full ? 0f : 9f;
         for (int i = 0; i < tiles.length; i++) {
             final int n = i;
-            tiles[i] = new Tile(c, i);
+            tiles[i] = new Tile(c, i, wide, high, full);
             tiles[i].setOnClickListener(new OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -54,16 +50,16 @@ final class CarPicker extends FrameLayout {
                     });
                 }
             });
-            addView(tiles[i], Ui.in(LEFT + i % 4 * STEP, UP + i / 4 * STEP_H, TILE, TILE_H));
+            addView(tiles[i], Ui.in(left + i % 4 * step, up + i / 4 * down, wide, high));
         }
         fill();
     }
 
-    private void year() {
+    static String[] years(String automatic) {
         String[] years = new String[CarLook.LAST_YEAR - CarLook.FIRST_YEAR + 2];
-        years[0] = "Automatic";
+        years[0] = automatic;
         for (int i = 1; i < years.length; i++) years[i] = String.valueOf(CarLook.FIRST_YEAR + i - 1);
-        list.seg("year", "Year", years);
+        return years;
     }
 
     /** A tap on one of its rows; false when the row is not its own. */
@@ -155,12 +151,18 @@ final class CarPicker extends FrameLayout {
         private Bitmap pic;
         private final String line1, line2;
         // the pictures are empty in their upper quarter and at their left edge
-        private final RectF r = new RectF(1f, 1f, TILE - 1f, TILE_H - 1f), to = new RectF(TILE - 117f, -3f, TILE - 5f, 59f);
+        private final RectF r, to;
+        private final float wide, high;
         private final Paint edge = Ui.stroke(1f, 0x29ffffff), bp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG), fill = new Paint(),
-                name = Ui.paint(21f, 300, 100, Ui.TEXT, Paint.Align.LEFT), named = Ui.paint(21f, 400, 100, Ui.WHITE, Paint.Align.LEFT), small = Ui.paint(20f, 300, 100, Ink.LINE, Paint.Align.LEFT);
+                name = Ui.paint(21f, 300, 100, Ui.TEXT, Paint.Align.LEFT), named = Ui.paint(21f, 400, 100, Ui.WHITE, Paint.Align.LEFT), small;
 
-        Tile(Context c, int color) {
+        Tile(Context c, int color, float wide, float high, boolean page) {
             super(c);
+            this.wide = wide;
+            this.high = high;
+            r = new RectF(1f, 1f, wide - 1f, high - 1f);
+            to = page ? new RectF(wide - 128f, 0f, wide - 6f, 67.5f) : new RectF(wide - 117f, -3f, wide - 5f, 59f);
+            small = Ui.paint(page ? 18f : 20f, 300, 100, Ink.LINE, Paint.Align.LEFT);
             this.color = color;
             String n = CarLook.NAME[color];
             int cut = n.length() > 8 ? n.indexOf(' ') : -1;
@@ -191,10 +193,10 @@ final class CarPicker extends FrameLayout {
             int st = CarPack.state(color);
             if (st == CarPack.THERE) return;
             small.setColor(st == CarPack.FAILED ? Ui.AMBER : Ink.LINE);
-            c.drawText(st == CarPack.LOADING ? CarPack.percent + "%" : st == CarPack.FAILED ? "Failed, tap again" : "Download, " + CarPack.megabytes(color) + " MB", 13f, 83f, small);
+            c.drawText(st == CarPack.LOADING ? CarPack.percent + "%" : st == CarPack.FAILED ? "Failed, tap again" : "Download, " + CarPack.megabytes(color) + " MB", 13f, high - 13f, small);
             if (st != CarPack.LOADING) return;
             fill.setColor(Theme.cur.acc);
-            c.drawRect(1f, TILE_H - 5f, 1f + (TILE - 2f) * CarPack.percent / 100f, TILE_H - 1f, fill);
+            c.drawRect(1f, high - 5f, 1f + (wide - 2f) * CarPack.percent / 100f, high - 1f, fill);
         }
     }
 }

@@ -9,7 +9,7 @@ import java.util.List;
 /** The first page of the Tech 2: every computer of the car with its codes in a word, and one search box over everything. */
 final class Tech2Start extends Deck.Screen {
     /** the search box, the tiles and the jobs: 72 high for the finger each, from the title down to the bar */
-    private static final float SEARCH_Y = 80f, X = 40f, Y = 155f, W = 227f, H = 67f, STEP_X = 239f, STEP_Y = 73f, ROW = Spots.FINGER, JOBS_Y = 447f, JOBS_H = 67f;
+    private static final float SEARCH_Y = 80f, X = 40f, Y = 155f, W = 227f, H = 67f, STEP_X = 239f, STEP_Y = 73f, ROW = Spots.LIST, JOBS_Y = 447f, JOBS_H = 67f;
     /** what is silent or can't be done steps back, but can still be read: 4.5 to 1 */
     static final int PALE = 200;
     private static final int WORDS_MS = 200, JOBS = 100;
@@ -231,14 +231,14 @@ final class Tech2Start extends Deck.Screen {
         void draw(Canvas c, float top, float bottom) {
             for (int i = Math.max(0, (int) ((top - 4f) / ROW)); i < hits.size() && 4f + i * ROW < bottom; i++) {
                 Tech2.Hit h = hits.get(i);
-                float y = 8f + i * ROW;
-                Ink.tile(c, 40f, y, 944f, 64f, spot(40f, y - 4f, 944f, ROW, i) ? Ink.DOWN : Ink.PLAIN);
+                float y = 6f + i * ROW;
+                Ink.tile(c, 40f, y, 944f, 54f, spot(40f, y - 2f, 944f, ROW, i) ? Ink.DOWN : Ink.PLAIN);
                 float label = Math.min(18f, 18f * 124f / Ink.capsWide(h.kind, 18f));
-                Ink.caps(c, h.kind, 60f, y + 38f, label, Ink.LABEL);
+                Ink.caps(c, h.kind, 60f, y + 33f, label, Ink.LABEL);
                 float where = Ink.wide(h.where, 20f, 300, 100);
-                Ink.fit(c, h.name, 196f, y + 39.5f, 22f, 18f, 300, 106, Ui.WHITE, 936f - where - 24f - 196f);
-                Ink.right(c, h.where, 936f, y + 39f, 20f, 300, 100, Ink.QUIET);
-                Ink.chevron(c, 960f, y + 32f, 16f);
+                Ink.fit(c, h.name, 196f, y + 34.5f, 22f, 18f, 300, 106, Ui.WHITE, 936f - where - 24f - 196f);
+                Ink.right(c, h.where, 936f, y + 34f, 20f, 300, 100, Ink.QUIET);
+                Ink.chevron(c, 960f, y + 27f, 16f);
             }
         }
 

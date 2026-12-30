@@ -1,7 +1,5 @@
 package ctsv.dash;
 
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -77,7 +75,7 @@ final class PhoneApp extends FrameLayout {
             y += 63f;
         }
         good = add("", 16f, 40f, 446f, 564f, 136f, 0xff9da0a4);
-        addView(new Code(link(version)), Ui.at(628f, 78f, 356f, 356f));
+        addView(new Parts.Code(a, link(version), "QR code for the phone app"), Ui.at(628f, 78f, 356f, 356f));
         TextView[] under = {add("Your code for step 5", 16f, 628f, 440f, 356f, 26f, 0xff9da0a4), add(Wire.shown(PhoneLink.code(a)), 35f, 628f, 464f, 356f, 52f, Ui.WHITE),
                 add("Android 14 or newer, not for the iPhone.\nSame Wi-Fi as the radio, or your hotspot.", 16f, 628f, 526f, 356f, 56f, 0xff9da0a4)};
         for (TextView t : under) t.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -110,30 +108,5 @@ final class PhoneApp extends FrameLayout {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         removeCallbacks(look);
-    }
-
-    /** Dark squares on white, with the white edge a camera needs, each a whole number of points of the glass. */
-    private final class Code extends View {
-        private final boolean[][] dark;
-        private final Paint white = new Paint(), black = new Paint();
-
-        Code(String link) {
-            super(a);
-            dark = link.isEmpty() ? null : Qr.of(link);
-            white.setColor(0xffffffff);
-            black.setColor(0xff000000);
-            setContentDescription("QR code for the phone app");
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            if (dark == null) return;
-            int all = dark.length + 8, one = Math.min(getWidth(), getHeight()) / all, x0 = (getWidth() - one * all) / 2, y0 = (getHeight() - one * all) / 2;
-            c.drawRect(x0, y0, x0 + one * all, y0 + one * all, white);
-            for (int y = 0; y < dark.length; y++) for (int x = 0; x < dark.length; x++) if (dark[y][x]) {
-                int l = x0 + (x + 4) * one, t = y0 + (y + 4) * one;
-                c.drawRect(l, t, l + one, t + one, black);
-            }
-        }
     }
 }

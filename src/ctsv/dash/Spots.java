@@ -15,6 +15,8 @@ final class Spots {
 
     /** a finger in a car needs that much, high and wide: 15 mm on a radio of ten inches */
     static final float FINGER = 72f;
+    /** a row of a list that is only read and tapped while parked: 13 mm, so more of them can be seen */
+    static final float LIST = 58f;
     /** the bottom bar takes the finger from here on */
     static final float BAR = 517f;
 

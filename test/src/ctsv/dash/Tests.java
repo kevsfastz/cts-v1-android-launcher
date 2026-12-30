@@ -217,6 +217,9 @@ public final class Tests {
             stayOn(tool);
         }
         mapButton();
+        musicButton();
+        phoneThere();
+        feedbackLink();
         helper();
         appOrder();
         myGauges();
@@ -1395,9 +1398,150 @@ public final class Tests {
         for (int pick : new int[]{0, 7, -1}) same("the map button as it always was, " + pick, Arrays.asList(maps, waze), Arrays.asList(MapButton.order(pick)));
         same("Waze picked", Arrays.asList(waze, maps), Arrays.asList(MapButton.order(1)));
         for (int pick = 0; pick < 2; pick++) same("nothing to say when it is there", "", MapButton.note(pick, true, true));
-        same("no Waze here", "Waze is not on this radio, so Google Maps opens", MapButton.note(1, true, false));
-        same("no Google Maps here", "Google Maps is not on this radio, so Waze opens", MapButton.note(0, false, true));
+        same("no Waze here", "Waze is missing, Google Maps opens", MapButton.note(1, true, false));
+        same("no Google Maps here", "Google Maps is missing, Waze opens", MapButton.note(0, false, true));
         same("neither of them", "Waze is not on this radio", MapButton.note(1, false, false));
+        // the phone's own screen in its place
+        int[] kept = {-1, 0, 1, 2, 3, 99}, is = {0, 0, 1, 2, 0, 0};
+        for (int i = 0; i < kept.length; i++) same("the map button, kept as " + kept[i], is[i], MapButton.pick(kept[i]));
+        for (int pick = 0; pick < 3; pick++) {
+            same("it is the phone's, " + pick, pick == 2, MapButton.phone(pick));
+            same("what stands under it, " + pick, pick == 2 ? "CarPlay / Auto" : "Map", MapButton.label(pick));
+        }
+        same("an address from the phone still goes to a map", Arrays.asList(maps, waze), Arrays.asList(MapButton.order(2)));
+        for (String app : new String[]{"ZLINK5", "ZLink", "TLINK", "CarPlay", "Car Play", "SpeedPlay", "AutoKit"}) check(app + " is the one for the phone's screen", MapButton.opensPhone(app));
+        for (String app : new String[]{"Android Auto", "Maps", "Car Info", "Bluetooth", "Play Store", "Google Play Music", ""}) check(app + " is another one", !MapButton.opensPhone(app));
+    }
+
+    private static void musicButton() {
+        String known = "com.spotify.music  com.sirius com.apple.android.music com.acloud.stub.localmusic", apple = "com.apple.android.music";
+        for (String kept : new String[]{null, "", "/", "x", "a b/c", "../a.b/c"}) same("nothing picked: " + kept, "", MusicButton.app(kept));
+        same("the app of what was picked", apple, MusicButton.app(apple + "/com.apple.android.music.onboarding.activities.SplashActivity"));
+        same("as it always was", Arrays.asList("com.spotify.music", "com.sirius", apple, "com.acloud.stub.localmusic"), Arrays.asList(MusicButton.order("", known)));
+        same("his own first, and only once", Arrays.asList(apple, "com.spotify.music", "com.sirius", "com.acloud.stub.localmusic"), Arrays.asList(MusicButton.order(apple, known)));
+        same("one nobody knows", "a.b.player", MusicButton.order("a.b.player", known)[0]);
+        List<String> here = Arrays.asList("com.acloud.stub.localmusic", apple);
+        same("only Apple Music on it: that one, not the radio's own", apple, MusicButton.opens(MusicButton.order("", known), here));
+        same("Spotify too: his Apple Music opens all the same", apple, MusicButton.opens(MusicButton.order(apple, known), Arrays.asList("com.spotify.music", apple)));
+        same("his is gone", "com.acloud.stub.localmusic", MusicButton.opens(MusicButton.order("a.b.player", known), Arrays.asList("com.acloud.stub.localmusic")));
+        same("none at all", "", MusicButton.opens(MusicButton.order("", known), new ArrayList<String>()));
+        same("in the settings, picked", "Apple Music", MusicButton.says(apple, apple, "Apple Music"));
+        same("in the settings, automatic", "Automatic: Spotify", MusicButton.says("", "com.spotify.music", "Spotify"));
+        same("in the settings, another one stands in", "Automatic: Spotify", MusicButton.says(apple, "com.spotify.music", "Spotify"));
+        same("in the settings, none", "None", MusicButton.says("", "", ""));
+        same("nothing to say", "", MusicButton.note(apple, apple, "Apple Music") + MusicButton.note("", "com.sirius", "SiriusXM"));
+        same("his is gone, in words", "The app you picked is not on this radio, Spotify opens", MusicButton.note(apple, "com.spotify.music", "Spotify"));
+        same("none, in words", MusicButton.NONE, MusicButton.note("", "", ""));
+    }
+
+    /** CarPlay and Android Auto on a wire: the socket is not switched for a cable that is missing. */
+    private static void phoneThere() {
+        long at = 0;
+        PhoneThere.newKey(at += 60000);
+        check("nothing on it", !PhoneThere.onSocket());
+        PhoneThere.usb("/dev/bus/usb/001/002", 9);
+        PhoneThere.usb("/dev/bus/usb/002/002", 0);
+        PhoneThere.usb(null, 0);
+        check("a hub, or the other lead", !PhoneThere.onSocket());
+        PhoneThere.usb("/dev/bus/usb/001/003", 0);
+        check("an iPhone", PhoneThere.onSocket());
+        same("CarPlay by wire", "connected, carplay_wired, the USB is left alone", PhoneThere.said("CONNECTED", "carplay_wired", at));
+        check("other news", PhoneThere.said("MAIN_AUDIO_START", "carplay_wired", at) == null);
+        check("still there", PhoneThere.onSocket());
+        same("it is gone, but the phone hangs there until the next key", "disconnect, carplay_wired, the USB is free again", PhoneThere.said("DISCONNECT", "carplay_wired", at));
+        check("until the next key", PhoneThere.onSocket());
+        PhoneThere.newKey(at += 60000);
+        check("the next key", !PhoneThere.onSocket());
+        same("without a wire", "connected, carplay_wireless", PhoneThere.said("CONNECTED", "carplay_wireless", at));
+        check("then the cable is looked for as always", !PhoneThere.onSocket());
+        PhoneThere.said("CONNECTED", null, at);
+        check("it doesn't say how: then it may be the wire", PhoneThere.onSocket());
+        PhoneThere.said("DISCONNECT", null, at);
+        check("and gone", !PhoneThere.onSocket());
+        for (String no : new String[]{null, "", "CONNECTED; rm", "connected to an iPhone", "UNCONNECTED"}) check("no word of it: " + no, PhoneThere.said(no, "x", at) == null);
+        same("nothing private goes into the log", "connected, the USB is left alone", PhoneThere.said("CONNECTED", "Somebody's iPhone", at));
+        PhoneThere.newKey(at += 60000);
+        // the phone's own screen, as the app told it on 12/29/2026
+        for (String how : new String[]{"auto_wired", "auto_wireless", "carplay_wired", "carplay_wireless", null}) {
+            String w = how + ": ";
+            PhoneThere.said("ENTER", null, at);
+            PhoneThere.said("MAIN_PAGE_SHOW", null, at);
+            check(w + "its page without a phone is no phone's screen", !PhoneThere.onGlass(false));
+            PhoneThere.said("ACTION_ZJ_PHONEFOUND", how, at);
+            check(w + "found is not connected", !PhoneThere.onGlass(false));
+            PhoneThere.said("CONNECTED", how, at);
+            PhoneThere.said("MAIN_AUDIO_START", null, at);
+            check(w + "now it is on", PhoneThere.onGlass(false));
+            check(w + "but not where the launcher is in front", !PhoneThere.onGlass(true));
+            PhoneThere.said("MAIN_PAGE_HIDDEN", null, at);
+            check(w + "another app is in front, the phone is still connected", !PhoneThere.onGlass(false));
+            PhoneThere.said("MAIN_PAGE_SHOW", null, at);
+            check(w + "back on it", PhoneThere.onGlass(false));
+            PhoneThere.said("DISCONNECT", how, at);
+            check(w + "over", !PhoneThere.onGlass(false));
+            PhoneThere.said("CONNECTED", how, at);
+            PhoneThere.newKey(at += 60000);
+            check(w + "the key was off", !PhoneThere.onGlass(false));
+            PhoneThere.said("CONNECTED", how, at);
+            check(w + "it has not said yet what is in front: then it counts", PhoneThere.onGlass(false));
+            PhoneThere.said("ENTER", null, at);
+            check(w + "the app has started again", !PhoneThere.onGlass(false) && !PhoneThere.onSocket());
+            PhoneThere.said("CONNECTED", how, at);
+            PhoneThere.off();
+            check(w + "switched off", !PhoneThere.onGlass(false));
+            PhoneThere.newKey(at += 60000);
+        }
+        // the radio wakes up, and that app is faster than the launcher
+        for (String how : new String[]{"carplay_wired", "auto_wireless"}) {
+            boolean wire = how.endsWith("wired");
+            PhoneThere.said("CONNECTED", how, at += 60000);
+            PhoneThere.said("MAIN_PAGE_HIDDEN", null, at);
+            PhoneThere.said("CONNECTED", how, at += 60000);
+            PhoneThere.newKey(at + 3000);
+            check(how + ": it came after the sleep, and stays", PhoneThere.connected() && PhoneThere.onSocket() == wire);
+            check(how + ": what it said about its page before the sleep does not", PhoneThere.onGlass(false));
+            PhoneThere.said("MAIN_PAGE_HIDDEN", null, at + 4000);
+            PhoneThere.newKey(at + 5000);
+            check(how + ": the word about its page is new too", PhoneThere.connected() && !PhoneThere.onGlass(false));
+            PhoneThere.newKey(at + PhoneThere.FRESH_MS);
+            check(how + ": one from before the sleep is over", !PhoneThere.connected() && !PhoneThere.onSocket());
+        }
+        check("shorter than any sleep that counts", PhoneThere.FRESH_MS < 10000L);
+        // a word nobody knows is not in the log, but without a wire is without a wire
+        same("another word for it", "connected", PhoneThere.said("CONNECTED", "wireless_android_auto", at));
+        check("then the USB is free", PhoneThere.connected() && !PhoneThere.onSocket());
+        // another app was in front as the last phone went
+        PhoneThere.said("MAIN_PAGE_HIDDEN", null, at);
+        PhoneThere.said("DISCONNECT", null, at);
+        PhoneThere.said("CONNECTED", "carplay_wired", at);
+        check("the next phone: nobody has said yet what is in front", PhoneThere.onGlass(false));
+        PhoneThere.newKey(at += 60000);
+        // the socket goes off for a cable that is missing: it looks for a phone at first, and again right before
+        String job = PhoneThere.resetJob("/want"), look = "echo reset-busy", off = "set-port-roles otg sink";
+        int first = job.indexOf(look), again = job.lastIndexOf(look), waits = job.indexOf("sleep 2");
+        check("a phone that comes while it waits is seen: " + job, first >= 0 && first < waits && again > waits && again < job.indexOf(off) && job.substring(again, job.indexOf(off)).indexOf("sleep") < 0);
+        // the setup: Yes, and then No
+        for (int map = 0; map < 3; map++) for (boolean app : new boolean[]{true, false}) {
+            MapButton.Before was = new MapButton.Before(map, app);
+            same("Yes", 2, was.pick(true));
+            same("No: the map he had, " + map, map == 2 ? 0 : map, was.pick(false));
+            check("Yes switches nothing off", !was.off(true, true));
+            same("No: the app is as it was", !app, was.off(false, true));
+            check("and is not switched off twice", !was.off(false, false));
+        }
+    }
+
+    private static void feedbackLink() {
+        String to = "https://ctsv1-reports.pages.dev/report", is = "https://ctsv1-reports.pages.dev/feedback#v=3.0.4&y=2006&x=ac8227l,+API+27,+same+radio,+cable+on";
+        same("the page on his phone", is, Feedback.link(to, "3.0.4", 2006, "ac8227l, API 27, same radio, cable on"));
+        same("the year is not known", "https://ctsv1-reports.pages.dev/feedback#v=3.0.4-rc1", Feedback.link(to, "3.0.4-rc1", 0, ""));
+        same("nothing can get out of its place", "https://ctsv1-reports.pages.dev/feedback#v=3.0.4y2&x=a+n+b+x+c", Feedback.link(to, "3.0.4&y=2", 0, "a&n=b#x\nc"));
+        for (String no : new String[]{"", "http://x/report", "https://x/other"}) same("nowhere to send it: " + no, "", Feedback.link(no, "3.0.4", 2006, "x"));
+        char[] name = new char[300];
+        Arrays.fill(name, 'W');
+        String most = Feedback.link(to, "10.10.10-rc10", 2006, new String(name));
+        check("the longest one still fits into a code: " + most.length(), Qr.of(most) != null && Qr.of(most).length <= 49);
+        check("a normal one has squares a camera can read: " + Qr.of(is).length, Qr.of(is).length + 8 <= 53);
     }
 
     private static void helper() {

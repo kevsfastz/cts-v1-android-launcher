@@ -200,8 +200,8 @@ final class WidebandSheet extends GaugeSheet {
                     pick(i);
                 }
             });
-            // four rows and half of the next one
-            LayoutParams l = new LayoutParams(Ui.px(336f), Ui.px(4.5f * PickSheet.ROW));
+            // five rows and half of the next one
+            LayoutParams l = new LayoutParams(Ui.px(336f), Ui.px(5.5f * PickSheet.LOW));
             addView(makers, l);
             l = new LayoutParams(Ui.px(320f), Ui.px(30f));
             l.topMargin = Ui.px(326f);
@@ -251,7 +251,7 @@ final class WidebandSheet extends GaugeSheet {
 
         @Override
         protected void onMeasure(int w, int h) {
-            setMeasuredDimension(Ui.px(320f), Ui.px(PickSheet.ROW));
+            setMeasuredDimension(Ui.px(320f), Ui.px(alone() ? PickSheet.ROW : PickSheet.LOW));
         }
 
         @Override
@@ -259,15 +259,18 @@ final class WidebandSheet extends GaugeSheet {
             c.scale(Ui.s, Ui.s);
             boolean me = at == chosen();
             // the one under the list ends where the others on the right do
-            boolean alone = at == WidebandSet.ID.length - 1;
-            float high = alone ? 52f : PickSheet.TILE, more = (high - 52f) / 2f;
-            c.translate(0f, alone ? PickSheet.ROW - high : PickSheet.IN);
-            GaugeParts.tile(c, 0f, 0f, 320f, high, me);
+            c.translate(0f, alone() ? PickSheet.ROW - PickSheet.LOW_TILE : PickSheet.LOW_IN);
+            GaugeParts.tile(c, 0f, 0f, 320f, PickSheet.LOW_TILE, me);
             Paint p = me ? on : name;
             if (at != of || me != mine) fit(p, me);
             p.setTextSize(second.isEmpty() ? 21f : 18f);
-            c.drawText(first, 18f, more + (second.isEmpty() ? 33f : 22.5f), p);
-            c.drawText(second, 18f, more + 42.5f, p);
+            c.drawText(first, 18f, second.isEmpty() ? 33f : 22.5f, p);
+            c.drawText(second, 18f, 42.5f, p);
+        }
+
+        /** "My own" stands under the list, apart. */
+        private boolean alone() {
+            return at == WidebandSet.ID.length - 1;
         }
 
         /** A long name goes on two lines. */

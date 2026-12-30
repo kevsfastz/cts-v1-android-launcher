@@ -23,6 +23,7 @@ final class FeedbackPage {
     private final Parts.Name name;
     private final FrameLayout asks, thanks;
     private final View done;
+    private final Parts.Code scan;
     private int answer = -1;
     private boolean busy, waits;
 
@@ -49,7 +50,7 @@ final class FeedbackPage {
                     fill();
                 }
             });
-            pick[i].at(40f + 320f * i, 116f, 304f, 64f);
+            pick[i].at(40f + 208f * i, 116f, 196f, 64f);
             asks.addView(pick[i]);
         }
         said = new EditText(a) {
@@ -68,7 +69,7 @@ final class FeedbackPage {
                 return super.onKeyPreIme(key, e);
             }
         };
-        said.setHint("Tell me what's wrong, or what you'd like.");
+        said.setHint("Something wrong? What did you tap, and what happened? Or what would you like?");
         said.setHintTextColor(0xff9da0a4);
         said.setTextColor(Ui.WHITE);
         said.setTextSize(TypedValue.COMPLEX_UNIT_PX, 24f * Ui.s);
@@ -95,9 +96,15 @@ final class FeedbackPage {
                 fill();
             }
         });
-        asks.addView(said, Ui.at(40f, 196f, 944f, 80f));
-        name = new Parts.Name(a, asks, asks, 40f, 294f, 944f, 56f, 440f, 21f);
-        asks.addView(a.textAt("I also get your car, your radio and your version.", 20f, 300, 104, 0xff9da0a4, 40f, 388f, 944f));
+        asks.addView(said, Ui.at(40f, 196f, 612f, 112f));
+        // on the phone it is easier to type, and the version and the year stand there already
+        scan = new Parts.Code(a, "", "QR code for this page on your phone");
+        asks.addView(scan, Ui.at(724f, 88f, 212f, 212f));
+        android.widget.TextView easier = a.textAt("Easier: scan it with your phone", 18f, 300, 104, 0xffc9d0d8, 664f, 330f, 332f);
+        easier.setGravity(Gravity.CENTER_HORIZONTAL);
+        asks.addView(easier);
+        name = new Parts.Name(a, asks, asks, 40f, 362f, 944f, 56f, 440f, 21f);
+        asks.addView(a.textAt("I also get your car, your radio and your version.", 20f, 300, 104, 0xff9da0a4, 40f, 448f, 944f));
         done = new View(a) {
             private final Paint mark = Ui.stroke(5f, Ui.WHITE), big = Ui.paint(46f, 300, 108, Ui.WHITE, Paint.Align.CENTER), small = Ui.paint(24f, 300, 106, 0xffc9d0d8, Paint.Align.CENTER);
 
@@ -178,6 +185,8 @@ final class FeedbackPage {
     void open() {
         from = a.cur;
         if (thanks.getVisibility() == View.VISIBLE) fresh();
+        scan.link(Feedback.link(Config.REPORTS, Journal.version(a), ThisCar.known() ? ThisCar.year() : 0, android.os.Build.MODEL + ", API " + android.os.Build.VERSION.SDK_INT
+                + ", " + (RadioKind.same(a) ? "same radio" : "different radio") + ", " + (CarLink.open() ? "cable on" : "cable off")));
         a.go(page);
     }
 

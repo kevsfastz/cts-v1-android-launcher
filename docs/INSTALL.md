@@ -37,9 +37,9 @@ The first three were about $310 with the recommended radio, or $260 with the one
 it's a cheap unit without much power, so it can get a little laggy with heavy apps like SiriusXM. The recommended one has a faster
 processor and more memory.
 
-**Just know this before you order:** mine is the one I built and tested everything on. I haven't tried the launcher on the recommended one
-myself yet. The car's data comes through the cable, so that should work the same. The steering wheel buttons and the backup camera are up
-to the radio, and I can't promise those. If you have it, [tell me how it works](https://ctsv1-reports.pages.dev/feedback?from=github).
+**Just know this before you order:** mine is the one I built and tested everything on. Another owner has the launcher running on the
+recommended one in a 2004, and it installed and works. The steering wheel buttons and the backup camera are up to the radio, and nobody
+has told me about those yet, so I can't promise them. If you have it, [tell me how it works](https://ctsv1-reports.pages.dev/feedback?from=github).
 
 Two things that may confuse you: both radios' listings say Android 14. Mine is really Android 8.1, and another owner's faster one is
 Android 10. And the cable's listing only talks about Ford. All of that is fine. The cable works on this Cadillac too.
@@ -66,9 +66,9 @@ Do this with the key on and the car parked. If you want to take your time, put a
 The radio needs Wi-Fi for this. Your phone's hotspot is fine. If it asks for a language, pick yours.
 
 1. On the radio, open **Chrome** and type in **kevsfastz.github.io**. Tap **Quick start** there and go to step 4
-2. Tap **Download for the radio**. Or, when you read this on the radio, tap here: **[cts-v1-launcher-3.0.3.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.3/cts-v1-launcher-3.0.3.apk)**. If Chrome asks whether to keep the file, keep it.
+2. Tap **Download for the radio**. Or, when you read this on the radio, tap here: **[cts-v1-launcher-3.0.4.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.4/cts-v1-launcher-3.0.4.apk)**. If Chrome asks whether to keep the file, keep it.
 3. Go back to the home screen and open **File Manager**.
-4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.3.apk**.
+4. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.4.apk**.
 5. If the radio warns you about unknown apps, tap **CONTINUE**. If it says that isn't allowed, tap **SETTINGS**, switch on
    **Allow from this source** and go back.
 6. Tap **INSTALL**.
@@ -150,9 +150,9 @@ Do this with the car parked and the key on. The radio needs internet, your phone
 
 Only if your radio doesn't tell you about the new version:
 
-1. On the radio, open **Chrome**, come to this page and tap this: **[download version 3.0.3](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.3/cts-v1-launcher-3.0.3.apk)**. If Chrome asks whether to keep the file, keep it.
+1. On the radio, open **Chrome**, come to this page and tap this: **[download version 3.0.4](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.4/cts-v1-launcher-3.0.4.apk)**. If Chrome asks whether to keep the file, keep it.
 2. Go back to the home screen. Tap the **four little squares** at the bottom, then **File Manager**.
-3. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.3.apk**.
+3. Tap **Internal shared storage**, then **Download**, then **cts-v1-launcher-3.0.4.apk**.
 4. Tap **INSTALL**, then **OPEN**. If the radio warns you about unknown apps first, tap **CONTINUE**.
 
 **Don't uninstall the old one.** That way you keep your settings.

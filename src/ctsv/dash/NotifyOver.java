@@ -30,8 +30,12 @@ final class NotifyOver {
         float top();
 
         boolean urgent();
+
+        /** CarPlay or Android Auto is on the glass: the phone shows its messages there itself */
+        boolean phoneScreen();
     }
 
+    private static final String PHONE_SCREEN = "the phone's own screen is on";
     private static final float X = 162f;
     private static final long MAX_WAIT = 24000;
 
@@ -85,6 +89,10 @@ final class NotifyOver {
         int what = PhoneNotes.decide(n, why);
         if (what == PhoneNotes.DROP) return;
         PhoneNotes.add(n);
+        if (what == PhoneNotes.POP && gate.phoneScreen()) {
+            what = PhoneNotes.LIST;
+            why.append(PHONE_SCREEN);
+        }
         if (what == PhoneNotes.LIST) {
             Journal.debug("phone notification to the list only (" + why + "): " + n.app);
             return;
@@ -148,6 +156,11 @@ final class NotifyOver {
             if (t == null || now - t <= MAX_WAIT) break;
             Journal.debug("phone notification waited 24 s, list only: " + queue.get(0).app);
             queuedAt.remove(queue.remove(0));
+        }
+        // the phone's screen has come up meanwhile: they are on it, and in the list
+        if (gate.phoneScreen()) {
+            queue.clear();
+            queuedAt.clear();
         }
         if (queue.isEmpty()) return;
         if (sheetWin != null || gate.blocked() != null) {
@@ -225,7 +238,7 @@ final class NotifyOver {
         @Override
         public void run() {
             if (showing == null) return;
-            String why = gate.blocked();
+            String why = gate.phoneScreen() ? PHONE_SCREEN : gate.blocked();
             if (why != null) {
                 Journal.debug("phone notification taken away: " + why);
                 now();

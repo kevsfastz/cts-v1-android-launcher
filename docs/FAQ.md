@@ -19,7 +19,7 @@ No. Bluetooth and Wi-Fi plugs don't work, and the EX is the only cable I tried.
 ### Which radio should I buy?
 
 [This one is the one I recommend](https://www.amazon.com/dp/B0DHRNF222), about $240. It has a faster processor and more memory. [The one I have](https://www.amazon.com/dp/B0F6N6BL6R) is about $185. It works
-fine, it's just slower. I haven't tried the launcher on the faster one myself yet. [More about both](INSTALL.md#what-to-buy)
+fine, it's just slower. I haven't tried the faster one myself, but another owner has the launcher running on it. [More about both](INSTALL.md#what-to-buy)
 
 ### I already have an Android radio. Will this work on it?
 
@@ -60,6 +60,7 @@ steering wheel buttons did nothing with that one.
 | Radio | Car | Cable |
 |---|---|---|
 | EWLSAC 10 inch for the 2003 to 2007 CTS ([this one](https://www.amazon.com/dp/B0F6N6BL6R)) | 2006 CTS-V, LS2, 6-speed, Bose | OBDLink EX |
+| ⭐ Toeeklsa 10.1 inch, the one I recommend ([this one](https://www.amazon.com/dp/B0DHRNF222)) | Another owner's 2004 CTS-V | Installed fine, everything that comes over the cable works |
 | The eBay version of the same radio | Another owner's 2004 CTS-V, LS6 | OBDLink EX. Works with 3.0, oil life too |
 | The eBay version of the same radio | Another owner's 2005 CTS-V, LS6 | OBDLink EX. Works with 3.0, Tech 2 too |
 
@@ -125,7 +126,7 @@ No. The launcher runs on the radio in your dash, so an iPhone is fine too. There
 
 ### Do CarPlay and Android Auto work?
 
-Yes, with a wire or wireless. Open the radio's own app, **ZLINK5**, under **All Apps**. I haven't tried a phone on the second USB lead while the OBD
+Yes, with a wire or wireless. [Here's how to get them on your home screen](INTERNET.md#carplay-and-android-auto). I haven't tried a phone on the second USB lead while the OBD
 cable is on the first.
 
 ### Can I see my messages without Android Auto?

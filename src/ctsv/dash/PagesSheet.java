@@ -282,19 +282,19 @@ final class PagesSheet extends GaugeSheet {
 
         @Override
         protected void onMeasure(int w, int h) {
-            setMeasuredDimension(Ui.px(380f), Ui.px(PickSheet.ROW));
+            setMeasuredDimension(Ui.px(380f), Ui.px(PickSheet.LOW));
         }
 
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
             boolean me = p.id().equals(at) && !fresh;
-            c.translate(0f, PickSheet.IN);
-            GaugeParts.tile(c, 0f, 0f, 380f, PickSheet.TILE, me);
+            c.translate(0f, PickSheet.LOW_IN);
+            GaugeParts.tile(c, 0f, 0f, 380f, PickSheet.LOW_TILE, me);
             String t = GaugeFace.what(p);
             what.setColor(me ? Ui.WHITE : GaugeParts.SOFT);
-            c.drawText(PickSheet.fit(p.name(), me ? on : name, 340f - what.measureText(t)), 18f, 39.5f, me ? on : name);
-            c.drawText(t, 364f, 39f, what);
+            c.drawText(PickSheet.fit(p.name(), me ? on : name, 340f - what.measureText(t)), 18f, 33f, me ? on : name);
+            c.drawText(t, 364f, 32.5f, what);
         }
     }
 }

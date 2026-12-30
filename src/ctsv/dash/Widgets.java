@@ -24,8 +24,8 @@ final class Widgets {
 
     static final class IconCell extends View {
         static final float W = 188f;
-        final String label;
-        private final Bitmap icon;
+        String label;
+        private Bitmap icon;
         private final Paint bp = new Paint(Paint.FILTER_BITMAP_FLAG), tp = Ui.paint(23f, 300, 100, Ui.TEXT, Paint.Align.CENTER);
 
         IconCell(Context c, String iconName, String label) {
@@ -33,6 +33,13 @@ final class Widgets {
             this.label = label;
             icon = Ui.bmp("ic_" + iconName + ".png");
             tp.setLetterSpacing(0.01f);
+        }
+
+        /** Another one in the same place. */
+        void set(String iconName, String label) {
+            this.label = label;
+            icon = Ui.bmp("ic_" + iconName + ".png");
+            invalidate();
         }
 
         @Override
@@ -92,6 +99,12 @@ final class Widgets {
 
         void setActive(int i) {
             active = i;
+            invalidate();
+        }
+
+        /** The fourth one: the map, or the phone's screen. */
+        void nav(String icon) {
+            bm[3] = Ui.bmp("dk_" + icon + ".png");
             invalidate();
         }
 
@@ -435,11 +448,19 @@ final class Widgets {
         String label = "";
 
         boolean hidden;
+        private boolean picked;
         private final Paint tp = Ui.paint(18f, 300, 100, Ui.TEXT, Paint.Align.CENTER),
                 hp = Ui.paint(18f, 300, 100, Ui.DIM, Paint.Align.CENTER);
 
         AppCell(Context c) {
             super(c);
+        }
+
+        /** the one that is chosen, where one is chosen */
+        void picked(boolean on) {
+            if (on == picked) return;
+            picked = on;
+            invalidate();
         }
 
         void set(Drawable d, String name, boolean isHidden) {
@@ -463,6 +484,13 @@ final class Widgets {
         @Override
         protected void onDraw(Canvas c) {
             c.scale(Ui.s, Ui.s);
+            if (picked) {
+                Gauge.pens().fill.setColor(0x1fffffff);
+                c.drawRoundRect(1f, 0f, 149f, 98f, 14f, 14f, Gauge.pens().fill);
+                Gauge.pens().line.setStrokeWidth(2f);
+                Gauge.pens().line.setColor(Theme.cur.acc);
+                c.drawRoundRect(2f, 1f, 148f, 97f, 13f, 13f, Gauge.pens().line);
+            }
             if (icon != null) {
                 icon.setBounds(47, 6, 103, 62);
                 icon.setAlpha(hidden ? 64 : isPressed() ? 150 : 255);

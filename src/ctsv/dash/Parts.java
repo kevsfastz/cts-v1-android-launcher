@@ -549,6 +549,36 @@ final class Parts {
         }
     }
 
+    /** Dark squares on white, with the white edge a camera needs, each a whole number of points of the glass. */
+    static final class Code extends View {
+        private boolean[][] dark;
+        private final Paint white = new Paint(), black = new Paint();
+
+        Code(Context c, String link, String says) {
+            super(c);
+            link(link);
+            white.setColor(0xffffffff);
+            black.setColor(0xff000000);
+            setContentDescription(says);
+        }
+
+        void link(String to) {
+            dark = to.isEmpty() ? null : Qr.of(to);
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            if (dark == null) return;
+            int all = dark.length + 8, one = Math.min(getWidth(), getHeight()) / all, x0 = (getWidth() - one * all) / 2, y0 = (getHeight() - one * all) / 2;
+            c.drawRect(x0, y0, x0 + one * all, y0 + one * all, white);
+            for (int y = 0; y < dark.length; y++) for (int x = 0; x < dark.length; x++) if (dark[y][x]) {
+                int l = x0 + (x + 4) * one, t = y0 + (y + 4) * one;
+                c.drawRect(l, t, l + one, t + one, black);
+            }
+        }
+    }
+
     /** What moves up while the keyboard is there, and stays out of the title. Its places are those of the whole page. */
     static FrameLayout sheet(Context c, LauncherActivity.Page page) {
         final float top = 76f;

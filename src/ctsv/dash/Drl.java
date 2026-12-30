@@ -18,7 +18,7 @@ final class Drl {
     static final int NONE = 0, DOMESTIC = 1, CANADIAN = 2, NORWAY = 3;
 
     static final int[] ORDER = {DOMESTIC, CANADIAN, NONE};
-    static final String[] LABELS = {"On, United States", "On, Canada", "Off"};
+    static final String[] LABELS = {"On, US", "On, Canada", "Off"};
 
     /** the same option on the Tech 2 page: its name in the book, and what its choices are called there: none, as in the United States, in Canada, in Norway */
     static final String OPTION = "40.set.drl", TITLE = "Daytime running lights";
@@ -39,7 +39,7 @@ final class Drl {
 
     /** In a sentence. */
     private static String said(int i) {
-        return "\"" + NAMES[i] + "\"";
+        return "\"" + (i == DOMESTIC ? LABELS[0] : NAMES[i]) + "\"";
     }
 
     static int current() {

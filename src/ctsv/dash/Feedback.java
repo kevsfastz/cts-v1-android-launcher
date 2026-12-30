@@ -78,6 +78,17 @@ final class Feedback {
         return from(name, "How's it going?\nEverything working: " + (answer < 0 ? "not said" : ANSWER[answer]) + "\n" + (w.isEmpty() ? "" : w + "\n") + "\n" + about.trim());
     }
 
+    /**
+     * The same questions on his phone, where it is easier to type: what the radio knows stands in the address already, behind the "#", which
+     * a browser keeps to itself. Nothing about him is in it. year 0 = not known. "" = this build has nowhere to send it.
+     */
+    static String link(String reports, String version, int year, String radio) {
+        if (!reports.startsWith("https://") || !reports.endsWith("/report")) return "";
+        String r = radio.replaceAll("[^A-Za-z0-9,._-]+", " ").trim();
+        if (r.length() > 60) r = r.substring(0, 60).trim();
+        return reports.substring(0, reports.length() - "/report".length()) + "/feedback#v=" + version.replaceAll("[^A-Za-z0-9.-]", "") + (year > 0 ? "&y=" + year : "") + (r.isEmpty() ? "" : "&x=" + r.replace(' ', '+'));
+    }
+
     private static List<Object> all(SharedPreferences sp) {
         Object v = sp.getAll().get(KEY);
         return Lines.read(v instanceof String ? (String) v : "");

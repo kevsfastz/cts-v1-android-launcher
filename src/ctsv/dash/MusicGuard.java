@@ -120,6 +120,8 @@ final class MusicGuard {
     }
 
     private static ApplicationInfo info(String pkg) {
+        // in the first seconds of a start nothing here has begun yet, but an app can be opened already
+        if (app == null) return null;
         try {
             return app.getPackageManager().getApplicationInfo(pkg, 0);
         } catch (PackageManager.NameNotFoundException e) {
@@ -140,14 +142,14 @@ final class MusicGuard {
     /** A player came up. One nobody knew gets the same as the others. */
     static void met(String pkg) {
         // a film, or what belongs to the radio, gets no right to go on in the background
-        if (app == null || met.contains(pkg) || !MusicStays.shouldPlay(pkg, Config.MUSIC_APPS, true, film(pkg), system(pkg))) return;
-        if (met.add(pkg) && !MusicStays.players(Config.MUSIC_APPS, new HashSet<String>()).contains(pkg)) allow();
+        if (app == null || met.contains(pkg) || !MusicStays.shouldPlay(pkg, players(), true, film(pkg), system(pkg))) return;
+        if (met.add(pkg) && !MusicStays.players(players(), new HashSet<String>()).contains(pkg)) allow();
     }
 
     private static Map<String, Long> there() {
         Map<String, Long> m = new TreeMap<String, Long>();
         PackageManager pm = app.getPackageManager();
-        for (String p : MusicStays.players(Config.MUSIC_APPS, met)) {
+        for (String p : MusicStays.players(players(), met)) {
             try {
                 PackageInfo i = pm.getPackageInfo(p, 0);
                 // what belongs to the radio itself is not closed, and is none of ours
@@ -198,12 +200,23 @@ final class MusicGuard {
         });
     }
 
+    /** The players of the settings file, and the app he has picked for the Music button. One for films, or the one for CarPlay, gets nothing for that. */
+    private static String players() {
+        String own = app == null ? "" : MusicButton.app(Prefs.of(app).getString(MusicButton.KEY, ""));
+        return own.isEmpty() || own.equals(ZLink.PKG) || film(own) || MusicStays.isFilm(own) ? Config.MUSIC_APPS : Config.MUSIC_APPS + " " + own;
+    }
+
+    /** Another app was picked for the Music button. */
+    static void picked() {
+        if (app != null) allow();
+    }
+
     // ---------- going home ----------
 
     /** The launcher opens an app, or the driver touches the player: whatever happens to the music now, he has done it. */
     static void touched(String pkg) {
         // a map or the like doesn't stop the music: the one that played is watched on, as long as Android shows it
-        if (pkg == null || trip == null || !seen || pkg.equals(trip.pkg) || MusicStays.shouldPlay(pkg, Config.MUSIC_APPS, true, film(pkg), false) && sounds(pkg)) end();
+        if (pkg == null || trip == null || !seen || pkg.equals(trip.pkg) || MusicStays.shouldPlay(pkg, players(), true, film(pkg), false) && sounds(pkg)) end();
         if (pkg != null) opened = pkg;
     }
 
@@ -237,7 +250,7 @@ final class MusicGuard {
 
     /** The launcher opens this app: does it take the sound for itself? A map does not. */
     static void opens(String pkg) {
-        if (pkg == null || !(LauncherActivity.unitPlays(pkg) || sounds(pkg) || film(pkg) || MusicStays.isFilm(pkg))) return;
+        if (app == null || pkg == null || !(LauncherActivity.unitPlays(pkg) || sounds(pkg) || film(pkg) || MusicStays.isFilm(pkg))) return;
         waits = pkg.equals(FM) && np != null ? np.playingApp() : null;
         spare(pkg);
     }
@@ -271,7 +284,7 @@ final class MusicGuard {
     /** Has it to do with sound at all? */
     private static boolean sounds(String pkg) {
         ApplicationInfo i = info(pkg);
-        return met.contains(pkg) || MusicStays.players(Config.MUSIC_APPS, new HashSet<String>()).contains(pkg) || i != null && (i.category == ApplicationInfo.CATEGORY_AUDIO || i.category == ApplicationInfo.CATEGORY_GAME);
+        return met.contains(pkg) || MusicStays.players(players(), new HashSet<String>()).contains(pkg) || i != null && (i.category == ApplicationInfo.CATEGORY_AUDIO || i.category == ApplicationInfo.CATEGORY_GAME);
     }
 
     /** The player went away while it played. What happens in front of the launcher is up to the watch after going home. */
@@ -360,7 +373,7 @@ final class MusicGuard {
         }
         Journal.note("launcher: music, " + s);
         final String pkg = t.pkg;
-        if (MusicStays.shouldPlay(pkg, Config.MUSIC_APPS, seen, film(pkg), system(pkg)) && MusicStays.tell(Prefs.of(app), t, became, free)) {
+        if (MusicStays.shouldPlay(pkg, players(), seen, film(pkg), system(pkg)) && MusicStays.tell(Prefs.of(app), t, became, free)) {
             soon.add(pkg);
             // the helper may know more; where there is none nobody waits for it
             h.postDelayed(new Runnable() {

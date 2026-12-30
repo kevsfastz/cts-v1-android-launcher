@@ -1,5 +1,19 @@
 # Changes
 
+## 3.0.4
+
+- **CarPlay and Android Auto on your home screen.** Settings, Options, Map button. The first time it shows you how to connect your phone.
+- **Pick what your Music button opens,** like Apple Music. Settings, Options, Music button.
+- **Settings fit on one page again.** No more scrolling up and down.
+- **Phone messages don't pop up over CarPlay or Android Auto anymore.** Car warnings still do.
+- **Feedback is easier.** Scan the code and type on your phone. Settings, Options, How's it going?
+
+**Fixed**
+
+- A crash when you opened an app right after the launcher started.
+- CarPlay with a wire could cut out while the OBD cable was unplugged.
+- The shift light ring cut off the last number, like on 4,000.
+
 ## 3.0.3
 
 - **Get the phone app with a QR code.** Settings, System, Phone. Point your phone's camera at the radio, and it shows you what to tap at every warning your phone comes up with. Android only.
