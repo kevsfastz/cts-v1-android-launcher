@@ -5,7 +5,7 @@ import android.view.ViewGroup;
 
 import java.util.List;
 
-/** What there is to tap on a page, and whether a finger finds it: at least 72 high and wide, never one over the other. */
+/** What there is to tap on a page, and whether a finger finds it: at least 72 high and wide, a row that is only for the parked car 54 to 58, never one over the other. */
 final class Measure {
     static final float LEAST = 72f;
 
@@ -40,15 +40,25 @@ final class Measure {
         }
     }
 
+    /** The rows of the lists that are only read and tapped while parked: more of them at once matter more there (12/28 and 12/30/2026). */
+    private static boolean parked(String where, String what) {
+        if (what.startsWith("row ")) return where.startsWith("Service") || where.startsWith("My gauges, Pages") || where.startsWith("My gauges, wideband");
+        return where.contains(", Tech2Live: ") && (what.startsWith("Values ") || what.startsWith("Groups ")) || where.contains(", Tech2Start: ") && what.startsWith("Found ");
+    }
+
     /** apart: none of them may lie over another one */
     static void check(String where, List<Spots.Spot> l, boolean apart) {
+        check(where, l, apart, LEAST, LEAST);
+    }
+
+    /** wide, least: what a finger needs on this page. The settings are made while parked: 12 mm high is enough there (12/30/2026), and more of them can be seen. */
+    static void check(String where, List<Spots.Spot> l, boolean apart, float wide, float least) {
         for (int i = 0; i < l.size(); i++) {
             Spots.Spot a = l.get(i);
             // what has rolled out of a list, or half
             if (a.fy < 0f || a.fy + a.fh > 600.5f) continue;
-            // the one exception, 12/28/2026: seven values at once matter more on the live page than rows as high as a finger
-            float high = !where.contains(", Tech2Live: ") ? LEAST : a.what.startsWith("Values ") ? 56f : a.what.startsWith("Groups ") ? 58f : LEAST;
-            ScreenTests.check(where + a.what + " takes the finger over " + Math.round(a.fw) + " x " + Math.round(a.fh), a.fw >= LEAST - 0.6f && a.fh >= high - 0.6f);
+            float high = parked(where, a.what) ? a.what.startsWith("Values ") ? 56f : Spots.LIST : least;
+            ScreenTests.check(where + a.what + " takes the finger over " + Math.round(a.fw) + " x " + Math.round(a.fh), a.fw >= wide - 0.6f && a.fh >= high - 0.6f);
             ScreenTests.check(where + a.what + " is drawn inside of that", a.x >= a.fx - 0.6f && a.y >= a.fy - 0.6f && a.x + a.w <= a.fx + a.fw + 0.6f && a.y + a.h <= a.fy + a.fh + 0.6f);
             for (int j = 0; apart && j < i; j++) {
                 Spots.Spot b = l.get(j);

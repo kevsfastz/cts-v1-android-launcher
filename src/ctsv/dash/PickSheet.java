@@ -189,6 +189,8 @@ final class PickSheet extends GaugeSheet {
 
     /** A row of such a list takes the finger over all of its height; what is drawn of it, and how far that is in */
     static final float ROW = Spots.FINGER, TILE = 64f, IN = 4f;
+    /** the same for a list that only opens while parked: the pages, and the makers of a wideband */
+    static final float LOW = Spots.LIST, LOW_TILE = 52f, LOW_IN = 3f;
 
     /** It fades out at its lower end: whoever makes one draws a SoftEdge over its rows. */
     static void fades(AbsListView l) {

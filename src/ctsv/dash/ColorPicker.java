@@ -7,21 +7,19 @@ import android.graphics.RectF;
 import android.view.View;
 import android.widget.FrameLayout;
 
-/** The five colors of the screens, as high as three rows of a list. */
+/** The five colors of the screens, over the two columns of a list. */
 final class ColorPicker extends FrameLayout {
-    static final int HIGH = 3;
-    private static final float TILE = 168.8f, STEP = 180.8f, TILE_H = 160f, LEFT = 26f, UP = 47f;
+    static final float HIGH = 240f;
+    private static final float TILE = 180f, STEP = 191f, TILE_H = 232f;
 
     interface Pick {
         void on(Theme th);
     }
 
     private final Tile[] tiles = new Tile[Theme.ALL.length];
-    private final Paint say = Ui.paint(20f, 300, 100, Ink.LINE, Paint.Align.LEFT);
 
     ColorPicker(Context c, final Pick pick) {
         super(c);
-        setWillNotDraw(false);
         for (int i = 0; i < tiles.length; i++) {
             final Theme th = Theme.ALL[i];
             tiles[i] = new Tile(c, th);
@@ -31,7 +29,7 @@ final class ColorPicker extends FrameLayout {
                     pick.on(th);
                 }
             });
-            addView(tiles[i], Ui.in(LEFT + i * STEP, UP, TILE, TILE_H));
+            addView(tiles[i], Ui.in(i * STEP, 0f, TILE, TILE_H));
         }
     }
 
@@ -40,22 +38,13 @@ final class ColorPicker extends FrameLayout {
         for (Tile t : tiles) t.invalidate();
     }
 
-    @Override
-    protected void onDraw(Canvas c) {
-        // taken back: the tiles are drawn on the same canvas
-        c.save();
-        c.scale(Ui.s, Ui.s);
-        c.drawText("Pick a color for the screens and gauges.", LEFT, 31f, say);
-        c.restore();
-    }
-
     private static final class Tile extends View {
         private final Theme th;
-        private final Paint fill = new Paint(), edge = Ui.stroke(1f, 0x29ffffff), bp = new Paint(Paint.FILTER_BITMAP_FLAG), arc = Ui.stroke(2.4f, Ui.WHITE),
-                num = Ui.paint(34f, 200, 118, Ui.WHITE, Paint.Align.CENTER), name = Ui.paint(22f, 300, 100, Ui.TEXT, Paint.Align.CENTER),
-                named = Ui.paint(22f, 400, 100, Ui.WHITE, Paint.Align.CENTER), sel = Ui.paint(18f, 400, 100, Ui.WHITE, Paint.Align.CENTER);
-        private static final float M = TILE / 2f;
-        private final RectF r = new RectF(1f, 1f, TILE - 1f, TILE_H - 1f), oval = new RectF(M - 42f, 52f - 42f, M + 42f, 52f + 42f), all = new RectF(1f, 1f, TILE - 1f, TILE_H - 1f);
+        private final Paint fill = new Paint(), edge = Ui.stroke(1f, 0x29ffffff), bp = new Paint(Paint.FILTER_BITMAP_FLAG), arc = Ui.stroke(3f, Ui.WHITE),
+                num = Ui.paint(42f, 200, 118, Ui.WHITE, Paint.Align.CENTER), name = Ui.paint(21f, 300, 104, Ui.TEXT, Paint.Align.CENTER),
+                named = Ui.paint(21f, 400, 104, Ui.WHITE, Paint.Align.CENTER), sel = Ui.paint(18f, 400, 100, Ui.WHITE, Paint.Align.CENTER);
+        private static final float M = TILE / 2f, UP = 86f, ROUND = 56f;
+        private final RectF r = new RectF(1f, 1f, TILE - 1f, TILE_H - 1f), oval = new RectF(M - ROUND, UP - ROUND, M + ROUND, UP + ROUND), all = new RectF(1f, 1f, TILE - 1f, TILE_H - 1f);
 
         Tile(Context c, Theme th) {
             super(c);
@@ -85,11 +74,11 @@ final class ColorPicker extends FrameLayout {
             c.drawArc(oval, -52f, 104f, false, arc);
             arc.setColor(th.acc);
             c.drawArc(oval, 220f, 12f, false, arc);
-            c.drawText("64", M, 64f, num);
-            c.drawText(th.name, M, 122f, on ? named : name);
+            c.drawText("64", M, UP + 14.6f, num);
+            c.drawText(th.name, M, on ? 190f : 202f, on ? named : name);
             if (!on) return;
             sel.setColor(th.acc);
-            c.drawText("Selected", M, 146f, sel);
+            c.drawText("Selected", M, 215f, sel);
         }
     }
 }

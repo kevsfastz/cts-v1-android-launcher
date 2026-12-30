@@ -75,7 +75,7 @@ Open the radio's **Bluetooth** app and leave it open. The radio is called **CarB
 
 ### The radio keeps dropping the phone's hotspot
 
-Switch **Phone link (ZLink)** off in **Settings**, **System**.
+Switch **CarPlay and Android Auto** off in **Settings**, **System**.
 
 ### The radio's own home screen comes up now and then
 
@@ -83,11 +83,15 @@ Switch it off in **Settings**, **Display**, **Radio's own home screen**. Read [G
 
 ### CarPlay or Android Auto doesn't come up anymore
 
-1. On the radio open **Settings**, **System** and make sure **Phone link (ZLink)** is on. The steps for the phone's hotspot turn it off.
-2. Tap the **four little squares** at the bottom and open **ZLINK5**. That's CarPlay and Android Auto.
+1. On the radio open **Settings**, **Options** and set **Map button** to **CarPlay / Auto**.
+2. Go back to the home screen and tap **CarPlay / Auto**. If it was off, that turns it on. The steps for the phone's hotspot turn it off.
 3. Connect your phone like you did before.
 
-Want it first in the list? Tap **My order** on that page, then hold **ZLINK5** and drag it to the front.
+You want your maps on that button and CarPlay too? Then tap the **four little squares** at the bottom and open **ZLINK5**. That's the same app.
+
+### The Music button opens the wrong app
+
+Open **Settings**, **Options**, **Music button** and tap **Change**. Pick any app on your radio, like Apple Music.
 
 ### My phone won't install the phone app, or warns me about it
 
@@ -208,7 +212,7 @@ install the launcher fresh, connect your phone again and tap your car's color on
 - **The battery.** Key on with the engine off drains it fast. Use a charger, or run the engine **outside**. Never run it in a garage, not even with the door open. The exhaust
   can kill you.
 - **CarPlay and Android Auto.** The radio's app for them (ZLink) can keep the USB busy, so the cable is not found. If that
-  happens, switch it off in **Settings**, **System**, **Phone link (ZLink)**.
+  happens, switch it off in **Settings**, **System**, **CarPlay and Android Auto**.
 - **Weather.** It comes from the National Weather Service, so it only works in the United States. For it the radio sends where the car is, rounded to about a
   kilometer, and nothing about you. The radar and the roads under it come from the National Weather Service's map server and the Census Bureau: they only
   hear which piece of the map, 430 miles wide, or 200 or 100 when you zoom in. Once you've opened the page, the radar stays fresh in the background, one picture every
@@ -226,7 +230,7 @@ Want to keep your settings for later? [Save a copy](#save-and-restore-your-setti
 Do it in this order. **Without steps 2 and 3 the radio could end up without any home screen.**
 
 1. Put back what you changed: **Sound**, **Keep the first word of prompts** off and **Audio in reverse** on Muted. **Settings**,
-   **System**, **Phone link (ZLink)** on, and **Steering wheel buttons**, **Undo**.
+   **System**, **CarPlay and Android Auto** on, and **Steering wheel buttons**, **Undo**.
 2. **Settings**, **Display**, **Radio's own home screen**: the switch has to be on. If it's off, tap it and wait until it stays on.
 3. Open the radio's Android settings, **Apps & notifications**, **Default apps**, **Home app**, and pick the radio's own home screen. Press the
    Home button. It has to come up. If it does not, stop here.

@@ -259,6 +259,15 @@ final class CarLink {
                 line.wake();
             }
         }, f);
+        app.registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                String said = PhoneThere.said(intent.getStringExtra(PhoneThere.STATUS), intent.getStringExtra(PhoneThere.MODE), SystemClock.elapsedRealtime());
+                if (said != null) Journal.note("usb: CarPlay or Android Auto " + said);
+                // from now on he knows how it goes
+                if (said != null && PhoneThere.connected() && !Prefs.of(context).getBoolean(PhoneThere.ONCE, false)) Prefs.of(context).edit().putBoolean(PhoneThere.ONCE, true).apply();
+            }
+        }, new IntentFilter(PhoneThere.SAYS));
         reader = new Reader();
         reader.start();
         line = new EngineLine();
@@ -298,9 +307,6 @@ final class CarLink {
         power(c, on, "Settings");
     }
 
-    /** Takes our adapter off the USB in good order before its power goes, see also power(). */
-    private static final String DETACH = "for d in /sys/bus/usb/devices/1-*; do grep -qE '^(2341|0403)$' $d/idVendor 2>/dev/null && [ -e $d/remove ] && echo 1 > $d/remove; done\n";
-
     /** The USB socket's 5 V follow the key, so the box does not empty the battery. */
     static void power(Context c, boolean on, String why) {
         init(c);
@@ -328,6 +334,7 @@ final class CarLink {
         String want = RootJob.mark(app, "usbwant", on ? "on" : "off");
         String head = "[ \"$(cat " + want + ")\" = " + (on ? "on" : "off") + " ] || { echo " + (on ? "on" : "off") + "-not-wanted > $STATE; exit; }\n";
         // the radio's own key signal: a new drive, whatever went wrong in the last one
+        boolean parkedBefore = parked;
         if (on && parked) {
             Sender.newKey();
             warningsOver();
@@ -337,7 +344,7 @@ final class CarLink {
         if (!on) {
             // The key may be on again by then: on 12/28/2026, 16:34:05, the power went away 0.8 s after it, and the box was gone for seven seconds.
             // So it waits first and looks once more, and the job for "on" does not wait longer than this one takes
-            RootJob.run(app, "usboff", "sleep 2\n" + head + DETACH + "sleep 1\ndumpsys usb set-port-roles otg sink device\necho off > $STATE", "off", why, 9000L, new RootJob.Done() {
+            RootJob.run(app, "usboff", "sleep 2\n" + head + PhoneThere.DETACH + "sleep 1\ndumpsys usb set-port-roles otg sink device\necho off > $STATE", "off", why, 9000L, new RootJob.Done() {
                 @Override
                 public void on(String state) {
                     if ("off".equals(state)) Journal.note("box: its USB power is off");
@@ -346,6 +353,12 @@ final class CarLink {
             return;
         }
         poweredAt = now;
+        if (parkedBefore) PhoneThere.newKey(now);
+        // the key goes further while a phone is on it already: its socket stays as it is
+        else if (PhoneThere.onSocket()) {
+            if (reader != null) reader.wake();
+            return;
+        }
         RootJob.run(app, "usbon", head + "dumpsys usb | grep -q 'currentPowerRole=sink' && dumpsys usb set-port-roles otg source host\n"
                 + "echo on > $STATE", "on", why);
         if (reader != null) reader.wake();
@@ -979,7 +992,10 @@ final class CarLink {
         private UsbDevice find() throws InterruptedException {
             UsbDevice cable = null, silent = null;
             for (UsbDevice d : usb.getDeviceList().values()) {
-                if (!known(d)) continue;
+                if (!known(d)) {
+                    PhoneThere.usb(d.getDeviceName(), d.getDeviceClass());
+                    continue;
+                }
                 if (d.getDeviceName().equals(dumb)) silent = d;
                 else if (!UsbPort.isFtdi(d)) {
                     withBox = true;
@@ -1179,14 +1195,13 @@ final class CarLink {
                 resets = 0;
                 missingSince = up;
             }
-            if (missingSince < 0) missingSince = up;
+            // something else hangs on that socket. Once it is gone the time begins again
+            if (missingSince < 0 || PhoneThere.onSocket()) missingSince = up;
             if (up - missingSince < MISSING_MS || up - resetAt < RESET_GAP_MS || resets >= RESETS) return;
             resets++;
             resetAt = up;
             Journal.note("box: missing for " + (up - missingSince) / 1000 + " s, USB socket off and on (" + resets + " of " + RESETS + ")");
-            RootJob.run(app, "usbreset", "[ \"$(cat " + RootJob.path(app, "usbwant") + ")\" = off ] && { echo reset-not-wanted > $STATE; exit; }\n"
-                    + DETACH + "sleep 2\ndumpsys usb set-port-roles otg sink device\nsleep 3\n"
-                    + "dumpsys usb set-port-roles otg source host\necho reset > $STATE", "reset", "box missing", 10000L);
+            RootJob.run(app, "usbreset", PhoneThere.resetJob(RootJob.path(app, "usbwant")), "reset", "box missing", 10000L);
         }
 
         private void found() {

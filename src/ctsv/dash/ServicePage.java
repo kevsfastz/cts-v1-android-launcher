@@ -271,7 +271,7 @@ final class ServicePage {
             }
         });
         add(main, reset, 828f, 128f, 156f, 56f);
-        list = new Parts.Roll(a, Spots.FINGER) {
+        list = new Parts.Roll(a, Spots.LIST) {
             private final Paint name = Ui.paint(24f, 300, 106, 0xffdfe1e4, Paint.Align.LEFT), when = Ui.paint(20f, 300, 100, 0xff9da0a4, Paint.Align.LEFT), left = Ui.paint(24f, 300, 106, Ui.WHITE, Paint.Align.RIGHT),
                     leftOn = Ui.paint(24f, 400, 106, 0, Paint.Align.RIGHT), fill = new Paint(Paint.ANTI_ALIAS_FLAG), way = Parts.more();
 
@@ -290,14 +290,14 @@ final class ServicePage {
                 }
                 if (s > ServiceLog.FINE) {
                     fill.setColor(color);
-                    c.drawCircle(52f, 35f, 6f, fill);
+                    c.drawCircle(52f, 28f, 6f, fill);
                 }
-                c.drawText(Parts.fit(r.item.name, name, 316f), 74f, 43f, name);
-                c.drawText(r.when, 400f, 42f, when);
+                c.drawText(Parts.fit(r.item.name, name, 316f), 74f, 36f, name);
+                c.drawText(r.when, 400f, 35f, when);
                 Paint p = s > ServiceLog.FINE ? leftOn : left;
                 if (s > ServiceLog.FINE) p.setColor(color);
-                c.drawText(r.left, 940f, 43f, p);
-                Parts.more(c, 966f, 35f, way);
+                c.drawText(r.left, 940f, 36f, p);
+                Parts.more(c, 966f, 28f, way);
                 fill.setColor(0x1affffff);
                 c.drawRect(40f, row - 1f, 984f, row, fill);
             }
@@ -791,7 +791,7 @@ final class ServicePage {
     }
 
     private void buildHistory() {
-        past = new Parts.Roll(a, Spots.FINGER) {
+        past = new Parts.Roll(a, Spots.LIST) {
             private final Paint day = Ui.paint(20f, 300, 100, 0xffc9cbce, Paint.Align.LEFT), small = Ui.paint(18f, 300, 100, 0xff9da0a4, Paint.Align.LEFT), what = Ui.paint(24f, 300, 106, Ui.WHITE, Paint.Align.LEFT),
                     fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = Ui.stroke(2f, 0xff9aa3ad), way = Parts.more();
 
@@ -810,17 +810,17 @@ final class ServicePage {
                 String[] w = words[i];
                 if (w == null) w = words[i] = new String[]{e.day().isEmpty() ? "Date not known" : Today.words(e.day()), Double.isNaN(e.miles()) ? "" : ServiceLog.distance(e.miles()),
                         Parts.fit(ServiceLog.title(e), what, 690f), Parts.fit(ServiceLog.more(e), small, 690f)};
-                c.drawText(w[0], 40f, 31f, day);
-                c.drawText(w[1], 40f, 57f, small);
+                c.drawText(w[0], 40f, 25f, day);
+                c.drawText(w[1], 40f, 49f, small);
                 boolean cleared = e.kind().equals(ServiceLog.Entry.CLEAR);
                 if (e.kind().equals(ServiceLog.Entry.CODE)) {
                     fill.setColor(Car.HOT_AMBER);
-                    c.drawCircle(232f, 22f, 6.5f, fill);
-                } else if (cleared) c.drawCircle(232f, 22f, 5.5f, ring);
+                    c.drawCircle(232f, 17f, 6.5f, fill);
+                } else if (cleared) c.drawCircle(232f, 17f, 5.5f, ring);
                 what.setColor(cleared ? 0xffc9cbce : Ui.WHITE);
-                c.drawText(w[2], 250f, 31f, what);
-                c.drawText(w[3], 250f, 57f, small);
-                if (opens(e)) Parts.more(c, 966f, 36f, way);
+                c.drawText(w[2], 250f, 25f, what);
+                c.drawText(w[3], 250f, 49f, small);
+                if (opens(e)) Parts.more(c, 966f, 28f, way);
                 fill.setColor(0x1affffff);
                 c.drawRect(40f, row - 1f, 984f, row, fill);
             }

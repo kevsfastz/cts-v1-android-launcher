@@ -56,7 +56,7 @@ final class TrackPage extends GaugeContent {
         addView(lamp, Ui.full());
         addView(still, Ui.full());
         addView(bar, style == ShiftLight.RING ? Ui.at(512f - 210f, 300f - 210f, 420f, 420f) : Ui.at(30f, 60f, 964f, 90f));
-        addView(number, style == ShiftLight.RING ? Ui.at(372f, 220f, 280f, 146f) : Ui.at(150f, 190f, 724f, 200f));
+        addView(number, style == ShiftLight.RING ? Ui.at(352f, 220f, 320f, 146f) : Ui.at(150f, 190f, 724f, 200f));
         box = new Box[five.length];
         for (int i = 0; i < five.length; i++) {
             if (five[i] == null) continue;

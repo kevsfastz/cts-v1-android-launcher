@@ -154,11 +154,11 @@ final class Setup extends FrameLayout {
         rest(INVISIBLE);
         page.setClickable(true);
         page.addView(Ui.text(a, "Which car do you have?", 30f, 300, 104, Ui.WHITE), Ui.at(40f, 26f, 944f, 48f));
-        page.addView(Ui.text(a, "Automatic takes the year from the car once the cable is in. Then pick the color. You can change both in Settings, Vehicle.", 20f, 300, 100, Ink.LINE), Ui.at(40f, 70f, 944f, 64f));
+        page.addView(Ui.text(a, "Automatic takes the year from the car. You can change all of this later in Settings.", 20f, 300, 100, Ink.LINE), Ui.at(40f, 70f, 944f, 32f));
         final List<View> none = new ArrayList<View>();
         final Widgets.Pill[] next = new Widgets.Pill[1];
         final CarPicker[] pick = new CarPicker[1];
-        Rows list = new Rows(a, 1 + CarPicker.HIGH);
+        final Rows list = Rows.big(a, 2f * Rows.BIG + CarPicker.BIG);
         pick[0] = new CarPicker(a, new CarPicker.Host() {
             @Override
             public void carChanged(boolean color) {
@@ -170,13 +170,21 @@ final class Setup extends FrameLayout {
             public void editLine() {
             }
         }, list, false);
+        final MapButton.Before before = new MapButton.Before(a.mapPick(), ZLink.on(a));
         list.change = new Rows.Change() {
             @Override
             public void on(Rows.Item it, int button) {
-                pick[0].touched(it);
+                if (it.id.equals("phoneUse")) {
+                    boolean yes = it.value != 0;
+                    a.pickMapButton(before.pick(yes));
+                    if (before.off(yes, ZLink.on(a))) ZLink.set(a, false);
+                } else pick[0].touched(it);
             }
         };
-        page.addView(list, Rows.place(146f, 1 + CarPicker.HIGH));
+        // then the Map button on the home screen is that one, see MapButton
+        list.seg("phoneUse", "Do you use CarPlay or Android Auto?", "No", "Yes");
+        list.set("phoneUse", MapButton.phone(a.mapPick()) ? 1 : 0);
+        page.addView(list, Rows.place(108f, 2f * Rows.BIG + CarPicker.BIG));
         next[0] = a.pillIn(page, none, "Next", 40f, 510f, 264f, 54f, new Runnable() {
             @Override
             public void run() {
@@ -190,7 +198,7 @@ final class Setup extends FrameLayout {
         next[0].big(22f);
         if (Keep.there()) {
             final TextView words = Ui.text(a, "There is a copy of your settings on this radio.", 20f, 300, 104, Ui.TEXT);
-            page.addView(words, Ui.at(40f, 456f, 640f, 28f));
+            page.addView(words, Ui.at(40f, 475f, 640f, 28f));
             a.pillIn(page, none, "Restore my settings", 320f, 510f, 264f, 54f, new Runnable() {
                 @Override
                 public void run() {

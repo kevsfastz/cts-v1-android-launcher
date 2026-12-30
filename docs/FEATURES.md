@@ -811,13 +811,21 @@ Storm warnings come up by themselves and stay until you tap OK. You pick all of 
 
 The weather comes from the National Weather Service, so it only works in the United States, and the radio needs internet. The car's own "ice possible" warning works everywhere.
 
-### Google Maps or Waze
+### Google Maps, Waze or CarPlay / Auto
 
 Pick what the Map button opens.
 
 ![Map button opens](pictures/map-choice.jpg)
 
-**Where:** Settings → Options → Map button opens
+**Where:** Settings → Options → Map button
+
+**CarPlay / Auto** is one button for both. It opens whatever phone is connected.
+
+### Music button
+
+Pick the app the Music button opens. Any app on your radio works, like Apple Music.
+
+**Where:** Settings → Options → Music button → Change
 
 ---
 
@@ -1126,7 +1134,7 @@ Go back to the version you had, get beta versions, or save your settings and bri
 
 The car says which one it is, and the screen welcomes them. Give each of them a name. Everybody keeps their own screen color.
 
-**Where:** Settings → System → Driver 1 or Driver 2
+**Where:** Settings → System → Drivers
 
 </td>
 </tr>

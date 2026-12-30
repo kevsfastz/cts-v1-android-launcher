@@ -6,7 +6,12 @@
 
 ## CarPlay and Android Auto
 
-Both work, with a wire or wireless. Tap the **four little squares** at the bottom and open **ZLINK5**. That's the radio's own app for both.
+Both work, with a wire or wireless. Put them on your home screen:
+
+1. On the radio open **Settings**, **Options** and set **Map button** to **CarPlay / Auto**.
+2. Go back to the home screen and tap **CarPlay / Auto**.
+
+You play your music from the phone? Set the **Music button** to it too: **Settings**, **Options**, **Music button**, **Change**, **All apps**, **ZLINK5**. That's the radio's own app for both.
 
 It doesn't come up? [Here's the fix](HELP.md#carplay-or-android-auto-doesnt-come-up-anymore).
 
@@ -30,7 +35,7 @@ radio joins by itself.
 1. On the radio open the **Bluetooth** app and leave it open. The phone only finds the radio while that screen is up.
 2. On the phone pair with **CarBT**. That's the radio. If it asks for a PIN, it's **0000**.
 3. Turn on the phone's hotspot. On the radio open the Wi-Fi settings and connect to it. The radio remembers it from now on.
-4. On the radio open the launcher's **Settings**, **System** and switch **Phone link (ZLink)** off. That's the radio's app for CarPlay and
+4. On the radio open the launcher's **Settings**, **System** and switch **CarPlay and Android Auto** off. That's the radio's app for CarPlay and
    Android Auto. If it stays on, it can start Android Auto by itself and push the radio off your hotspot. You can switch it back on any
    time.
 
@@ -58,7 +63,7 @@ switch the hotspot on by hand.
 5. On the next screen pick the shortcut you just made. That's it.
 
 If the radio doesn't see the hotspot, switch on **Maximize Compatibility** on the Personal Hotspot page. If you use CarPlay instead, skip all of
-this and leave **Phone link (ZLink)** on.
+this and leave **CarPlay and Android Auto** on.
 
 ## The helper app: your phone's notifications on the radio
 
