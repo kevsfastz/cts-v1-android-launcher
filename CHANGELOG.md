@@ -1,5 +1,9 @@
 # Changes
 
+## 3.0.5
+
+- **The CarPlay, Phone and Radio buttons work on any radio now.** If a button can't find your app, it asks which one to open. You pick it once. To change it: Settings, Options.
+
 ## 3.0.4
 
 - **CarPlay and Android Auto on your home screen.** Settings, Options, Map button. The first time it shows you how to connect your phone.

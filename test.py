@@ -16,7 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "build", "test")
-REAL = ["Signals", "Night", "News", "LightShow", "Held", "Traction", "Amp", "Said", "Deaf", "CarTest", "CarDo", "AtStart", "StayOn", "KeyOff", "MapButton", "MusicButton", "PhoneThere", "AppOrder", "Restored", "HelperSays", "Units", "MyGauges", "ReportLines", "OilWatch", "Brakes", "CodeBook", "TroubleWords", "CodeSort", "ClearAll", "Codes", "Drl", "CarMenu", "Scrub", "Warnings", "CarState", "Sender", "BusAdapter", "BoxAdapter", "ObdLinkAdapter", "SerialPort", "UsbPort", "ZipSigned",
+REAL = ["Signals", "Night", "News", "LightShow", "Held", "Traction", "Amp", "Said", "Deaf", "CarTest", "CarDo", "AtStart", "StayOn", "KeyOff", "MapButton", "AppButton", "MusicButton", "PhoneThere", "AppOrder", "Restored", "HelperSays", "Units", "MyGauges", "ReportLines", "OilWatch", "Brakes", "CodeBook", "TroubleWords", "CodeSort", "ClearAll", "Codes", "Drl", "CarMenu", "Scrub", "Warnings", "CarState", "Sender", "BusAdapter", "BoxAdapter", "ObdLinkAdapter", "SerialPort", "UsbPort", "ZipSigned",
         "AskList", "Asks", "Engine", "Fast", "TestList", "Trial", "Fans", "LowBattery", "Job", "JobList", "BleedJob", "ValveJob", "FobJob", "LearnJob", "RotateJob", "TireIds", "Lane", "BrakeJob", "TractionJob", "SelfTestJob", "LevelJob",
         "CarOptions", "OptionJob", "OilJob", "CrankJob", "PedalJob", "SteerJob", "Ear", "Trace",
         "PhoneCar", "PhoneLink", "Wire", "MapPlace", "Book", "BookSends", "Find", "Wideband",
@@ -29,7 +29,7 @@ REAL = ["Signals", "Night", "News", "LightShow", "Held", "Traction", "Amp", "Sai
 SCREENS = ["GaugePage", "GaugeStrip", "GaugeContent", "GaugePlaces", "GaugeBoard", "Gauge", "GaugeParts", "GaugeSheet", "BigSheet", "EditSheet", "StyleSheet", "LookSheet", "LimitSheet", "PickSheet", "PagesSheet",
            "NameSheet", "TrackPage", "TrackSheet", "TrackMoreSheet", "TroubleView", "Glow", "WarmPage", "WarmSheet", "WidebandBlock", "WidebandSheet", "Ui", "Seg", "GaugeGround",
            "Deck", "TapBox", "Sheet", "SoftEdge", "Ink", "TopCar", "SearchBox", "Tech2Start", "Tech2Computer", "Tech2Live", "Tech2Watch", "Tech2Codes", "Folds", "ClearOne", "TroublePage", "TroublePart", "TroubleClear", "WarnPage", "Tech2Test", "Tech2Setup", "Tech2Option", "Tech2Job", "TirePages", "FanPanel", "Room", "RadarView",
-           "Widgets", "Rows", "SettingsRows", "ColorPicker", "CarPicker", "CarMenu", "Drl", "MapButton", "StayOn", "Parts", "Choice", "NotifyCard", "PhoneSheet", "PhoneList", "InfoCard", "ServicePage", "TractionPage", "PhoneNote", "PhoneNotes"]
+           "Widgets", "Rows", "SettingsRows", "ColorPicker", "CarPicker", "CarMenu", "Drl", "MapButton", "AppButton", "StayOn", "Parts", "Choice", "NotifyCard", "PhoneSheet", "PhoneList", "InfoCard", "ServicePage", "TractionPage", "PhoneNote", "PhoneNotes"]
 # the other end of the line, in the phone app
 PHONE = ["Radio", "Seen", "Place", "CodeList", "Words", "Server", "Wire"]
 # how often something is drawn and written
@@ -211,7 +211,7 @@ def joined():
         sys.exit("Nobody hears that another version of the launcher is on")
     if manifest.count("android.intent.category.LAUNCHER") != 1 or manifest.count("android.intent.category.HOME") != 1:
         sys.exit("The launcher is in Android's lists more than once")
-    if len(re.findall(r"activityInfo\.packageName\.equals\(getPackageName\(\)\)", body(src["LauncherActivity"], "void loadApps()"))) != 2:
+    if len(re.findall(r"activityInfo\.packageName\.equals\(getPackageName\(\)\)", body(src["LauncherActivity"], "void loadApps(final Runnable then)"))) != 2:
         sys.exit("The launcher lists itself in All Apps")
     # Front says who may come to the front; these have to ask it
     for what, name, begins, how in (("a red warning that switches the display on", "LauncherActivity", "void warnCame(", r"if \(Front\.lights\(e\.kind\)\) displayOn\("),
@@ -448,7 +448,13 @@ def quick():
                                     ("and that is there when it is opened", "LauncherActivity", "void go(", r"if \(p == buslog\) \{[^}]*refreshLog\(\);"),
                                     ("the words of the Performance page that stay as they are", "LauncherActivity", "void feed()", r"put\(perfIntake, [\s\S]*put\(perfBatt, [\s\S]*put\(perfLat, [\s\S]*put\(perfLine, "),
                                     ("the apps that are read after the start", "LauncherActivity", "protected void onCreate(", r"h\.postDelayed\(appsSoon, \d+\);"),
-                                    ("and at once when somebody opens them", "LauncherActivity", "void go(", r"if \(p == apps\) loadApps\(\);"),
+                                    ("and at once when somebody opens them", "LauncherActivity", "void go(", r"if \(p == apps\) loadApps\(null\);"),
+                                    ("the Phone button asks when nobody knows the app", "LauncherActivity", "void build()", r"i == 4\) openApp\(AppButton\.PHONE\);"),
+                                    ("the Radio button too", "LauncherActivity", "void openIcon(", r"openApp\(AppButton\.RADIO\);"),
+                                    ("and CarPlay / Auto", "LauncherActivity", "void openMapButton(", r"openApp\(AppButton\.CARPLAY\);"),
+                                    ("it looks once more, and then it asks: no button ends with only a message", "LauncherActivity", "void openApp(", r"loadApps\([\s\S]*!opened\(b\)\) music\.ask\(b, from\);"),
+                                    ("ZLink and its steps only when it is ZLink", "LauncherActivity", "private boolean opened(", r"pkg\.equals\(ZLink\.PKG\)\) openZLink\(\);"),
+                                    ("a report says what the three buttons open", "Report", "static String about(", r"AppPage\.report\(c\)"),
                                     ("the font that is ready before the pages", "LauncherActivity", "protected void onCreate(", r"Ui\.ahead\(this\);[\s\S]*setContentView\("),
                                     ("the launcher that is translated after an update", "LauncherActivity", "Runnable afterStart = ", r"Whole\.soon\(a\);"),
                                     ("and not again once Android has said no", "Whole", "private static void begin(", r"public void run\(\) \{[^{]*>= MOST\) return;\s+if \(Car\.moving"),

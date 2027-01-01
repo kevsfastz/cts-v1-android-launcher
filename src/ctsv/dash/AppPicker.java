@@ -1,57 +1,55 @@
 package ctsv.dash;
 
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-/** Settings, Options, Music button: which app it opens. The ones that play music come first, and any other one can be picked as well. */
-final class MusicPage {
+/** Which app does a button open? One tap picks it. The likely ones come first, and any other one can be picked as well. It stands on a page of its own, and in the setup. */
+final class AppPicker extends FrameLayout {
+    interface Host {
+        void back();
+
+        /** x: null = automatic. It is kept already. */
+        void picked(AppButton b);
+    }
+
     private final LauncherActivity a;
-    final LauncherActivity.Page page;
+    private final Host host;
+    /** what comes in with the page */
+    final List<View> pieces = new ArrayList<View>();
+    private final Parts.Head head;
     private final TextView sub;
-    private final Choice which;
     private final BaseAdapter cells;
-    private final Drawable auto;
+    private Choice which;
+    private Drawable auto;
+    private AppButton button = AppButton.MUSIC;
     private boolean all;
     /** null = automatic, always the first one */
     private final List<LauncherActivity.App> shown = new ArrayList<LauncherActivity.App>();
 
-    MusicPage(LauncherActivity act) {
+    AppPicker(LauncherActivity act, Host h, float bottom) {
+        super(act);
         a = act;
-        page = a.page("Music button");
-        auto = new BitmapDrawable(a.getResources(), Ui.bmp("ic_music.png"));
-        Parts.Head head = new Parts.Head(a, "Music button", new Runnable() {
+        host = h;
+        head = new Parts.Head(a, "", new Runnable() {
             @Override
             public void run() {
-                a.go(a.settings);
+                host.back();
             }
         });
-        page.v.addView(head, Ui.at(0f, 0f, 560f, 76f));
-        page.pieces.add(head);
-        sub = Ui.text(a, "Which app should it open?", 18f, 300, 100, Ui.DIM);
-        page.v.addView(sub, Ui.at(66f, 55f, 480f, 26f));
-        page.pieces.add(sub);
-        which = new Choice(a, 1.44f, new Widgets.Tap() {
-            @Override
-            public void on(int i) {
-                all = i == 1;
-                fill();
-            }
-        }, "Music apps", "All apps");
-        page.v.addView(which, Ui.at(984f - which.wide(), 44f - Spots.FINGER / 2f, which.wide(), Spots.FINGER));
-        page.pieces.add(which);
+        addView(head, Ui.at(0f, 0f, 740f, 76f));
+        pieces.add(head);
+        sub = Ui.text(a, "", 18f, 300, 100, Ui.DIM);
+        addView(sub, Ui.at(66f, 55f, 660f, 26f));
+        pieces.add(sub);
         AppGrid grid = new AppGrid(a, new AppGrid.Host() {
             @Override
             public boolean mayDrag() {
@@ -102,53 +100,67 @@ final class MusicPage {
                 pick(shown.get(i));
             }
         });
-        page.v.addView(grid, Ui.at(40f, 96f, 944f, Spots.BAR - 96f));
-        page.pieces.add(grid);
+        addView(grid, Ui.at(40f, 96f, 944f, bottom - 96f));
+        pieces.add(grid);
     }
 
     /** What is picked, as the grid knows it: an app that is gone is not marked, and then it is not automatic either. */
     private String kept() {
-        String kept = Prefs.of(a).getString(MusicButton.KEY, "");
+        String kept = Prefs.of(a).getString(button.key, "");
         return MusicButton.app(kept).isEmpty() ? "" : kept;
     }
 
-    void open() {
+    void ask(AppButton b) {
+        button = b;
         all = false;
-        which.set(0);
-        a.loadApps();
+        auto = new BitmapDrawable(a.getResources(), Ui.bmp(b.icon));
+        head.title(b.title);
+        sub.setText(b.line);
+        if (which != null) {
+            removeView(which);
+            pieces.remove(which);
+        }
+        which = new Choice(a, 1.44f, new Widgets.Tap() {
+            @Override
+            public void on(int i) {
+                all = i == 1;
+                fill();
+            }
+        }, b.some, "All apps");
+        addView(which, Ui.at(984f - which.wide(), 44f - Spots.FINGER / 2f, which.wide(), Spots.FINGER));
+        pieces.add(which);
         fill();
-        a.go(page);
+    }
+
+    private boolean likely(LauncherActivity.App x) {
+        return button == AppButton.MUSIC ? x.plays : button.likely(x.label, x.comp.getPackageName());
     }
 
     /** The apps may only be known a moment later, or have changed. */
     void fill() {
+        if (which == null) return;
         String kept = kept();
+        boolean some = button == AppButton.MUSIC;
+        for (LauncherActivity.App x : a.allApps) some |= likely(x);
+        // nothing looks like it: then all of them are there at once, and there is nothing to choose between
+        which.setVisibility(some ? VISIBLE : INVISIBLE);
         shown.clear();
-        shown.add(null);
-        for (LauncherActivity.App x : a.allApps) if (all || x.plays || x.name().equals(kept)) shown.add(x);
+        if (button == AppButton.MUSIC || !a.opens(button, "").isEmpty()) shown.add(null);
+        for (LauncherActivity.App x : a.allApps) if (all || !some || likely(x) || x.name().equals(kept)) shown.add(x);
         cells.notifyDataSetChanged();
     }
 
     private void pick(LauncherActivity.App x) {
-        Prefs.of(a).edit().putString(MusicButton.KEY, x == null ? "" : x.name()).apply();
-        MusicGuard.picked();
+        final AppButton b = button;
+        Prefs.of(a).edit().putString(b.key, x == null ? "" : x.name()).apply();
+        if (b == AppButton.MUSIC) MusicGuard.picked();
         cells.notifyDataSetChanged();
-        // he sees his choice marked, and then it stands in the settings
-        page.v.postDelayed(new Runnable() {
+        // he sees his choice marked first
+        postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (a.cur == page) a.go(a.settings);
+                if (button == b) host.picked(b);
             }
         }, 350L);
-    }
-
-    /** Who can play music here: whoever offers its music to a car or a watch, calls itself a music app, or is a known one. Not on the main thread. */
-    static Set<String> players(PackageManager pm) {
-        Set<String> s = new HashSet<String>(java.util.Arrays.asList(MusicButton.order("", Config.MUSIC_APPS)));
-        for (ResolveInfo r : pm.queryIntentServices(new Intent("android.media.browse.MediaBrowserService"), 0)) if (r.serviceInfo != null) s.add(r.serviceInfo.packageName);
-        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC), 0)) s.add(r.activityInfo.packageName);
-        // Google's search app has podcasts in it, but nobody means that one
-        s.remove("com.google.android.googlequicksearchbox");
-        return s;
     }
 }

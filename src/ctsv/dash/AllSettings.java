@@ -83,7 +83,7 @@ final class AllSettings {
         add('b', true, 0, "shiftWarm");
         add('i', true, 0, "shiftRpm shiftColor fanSpeed fanMinutes weatherAlerts radarZoom");
         add('i', true, 0, "shiftStyle troubleLook warmOil warmCoolant warmTrans");
-        add('t', true, LONGEST, "gaugePagesOld limits musicApp wideband tech2Watch");
+        add('t', true, LONGEST, "gaugePagesOld limits musicApp carplayApp phoneApp radioApp wideband tech2Watch");
         add('t', true, LONGEST_LIST, "gaugePages tireSensors carBefore service");
 
         // ---------- what belongs to this radio, and what is only remembered: it stays here ----------

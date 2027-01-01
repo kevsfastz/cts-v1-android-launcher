@@ -90,6 +90,7 @@ final class Report {
         radio(c, b);
         b.append(LastRun.report());
         b.append(MusicGuard.report(c));
+        b.append(AppPage.report(c));
         b.append("  CAN box ").append(sys(c, "Canset_User")).append(", ").append(sys(c, "canbus.can.id")).append(", ").append(sys(c, "canbus.car.brand.id")).append(", ")
                 .append(sys(c, "canbus.car.plugin.name")).append('\n');
         String rights = HeadUnit.missingRights(c), helper = RootJob.helper();

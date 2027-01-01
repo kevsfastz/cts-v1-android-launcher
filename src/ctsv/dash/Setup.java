@@ -178,6 +178,14 @@ final class Setup extends FrameLayout {
                     boolean yes = it.value != 0;
                     a.pickMapButton(before.pick(yes));
                     if (before.off(yes, ZLink.on(a))) ZLink.set(a, false);
+                    list.sub("phoneUse", "");
+                    if (yes) a.unless(AppButton.CARPLAY, new Runnable() {
+                        @Override
+                        public void run() {
+                            // he may have changed his mind, or gone on
+                            if (page.getParent() != null && list.find("phoneUse").value != 0) whichApp(list);
+                        }
+                    });
                 } else pick[0].touched(it);
             }
         };
@@ -207,6 +215,47 @@ final class Setup extends FrameLayout {
             }).big(22f);
         }
         addView(page, Ui.full());
+    }
+
+    /** which app is his CarPlay: over the first question, on a radio whose app nobody knows */
+    private AppPicker picker;
+
+    private void whichApp(final Rows list) {
+        if (picker != null) return;
+        picker = new AppPicker(a, new AppPicker.Host() {
+            @Override
+            public void back() {
+                over(picker);
+            }
+
+            @Override
+            public void picked(AppButton b) {
+                if (picker == null) return;
+                list.sub("phoneUse", a.opensName(b));
+                back();
+            }
+        }, 600f);
+        picker.setBackgroundColor(NEARLY_BLACK);
+        picker.setClickable(true);
+        picker.ask(AppButton.CARPLAY);
+        addView(picker, Ui.full());
+    }
+
+    private void over(AppPicker p) {
+        if (p != null) removeView(p);
+        picker = null;
+    }
+
+    /** The apps are known now, or others than before. */
+    void apps() {
+        if (picker != null) picker.fill();
+    }
+
+    /** Back closes what lies over the question first. */
+    boolean back() {
+        if (picker == null) return false;
+        over(picker);
+        return true;
     }
 
     /** All that is on this page, without the one that may lie over it. */
