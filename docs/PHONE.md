@@ -109,7 +109,7 @@ On the radio tap **Settings**, **System**, then **Get the app** in the **Phone**
 
 ![The QR code, the steps and your code on the radio](pictures/phone-get.jpg)
 
-No camera at hand? Download it here on your phone: **[ctsv-notify-3.0.4.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.4/ctsv-notify-3.0.4.apk)**
+No camera at hand? Download it here on your phone: **[ctsv-notify-3.0.5.apk](https://github.com/kevsfastz/cts-v1-android-launcher/releases/download/v3.0.5/ctsv-notify-3.0.5.apk)**
 
 ### 2. Install it
 

@@ -14,8 +14,6 @@ final class MapButton {
     static final String KEY = "mapApp";
     static final String[] NAMES = {"Google Maps", "Waze", "CarPlay / Auto"}, APPS = {"com.google.android.apps.maps", "com.waze"};
 
-    static final String NO_PHONE = "There is no app for CarPlay on this radio";
-
     /** What is in the settings file may come from a newer launcher. */
     static int pick(int kept) {
         return kept > 0 && kept < NAMES.length ? kept : 0;
@@ -52,10 +50,15 @@ final class MapButton {
         return phone(pick) ? NAMES[pick] : "Map";
     }
 
+    /** The same by its package too: Car Link 2.0 on FYT radios. */
+    static boolean opensPhone(String app, String pkg) {
+        return pkg.equals("com.syu.carlink") || opensPhone(app);
+    }
+
     /** The radio's app for the phone's screen has another name on every make. Google's own Android Auto is the half for the phone, not this one. */
     static boolean opensPhone(String app) {
         String s = app.toLowerCase(java.util.Locale.US).replace(" ", "");
-        return s.startsWith("zlink") || s.startsWith("tlink") || s.startsWith("carplay") || s.startsWith("speedplay") || s.startsWith("autokit");
+        return s.startsWith("zlink") || s.startsWith("tlink") || s.startsWith("carplay") || s.startsWith("speedplay") || s.startsWith("autokit") || s.startsWith("carlink");
     }
 
     /** In the order they are tried. Whatever is in the settings file, one of the two comes first. */

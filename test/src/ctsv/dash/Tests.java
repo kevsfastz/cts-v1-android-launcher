@@ -219,6 +219,7 @@ public final class Tests {
         mapButton();
         musicButton();
         phoneThere();
+        appButtons();
         feedbackLink();
         helper();
         appOrder();
@@ -1432,6 +1433,56 @@ public final class Tests {
         same("nothing to say", "", MusicButton.note(apple, apple, "Apple Music") + MusicButton.note("", "com.sirius", "SiriusXM"));
         same("his is gone, in words", "The app you picked is not on this radio, Spotify opens", MusicButton.note(apple, "com.spotify.music", "Spotify"));
         same("none, in words", MusicButton.NONE, MusicButton.note("", "", ""));
+    }
+
+    /** The CarPlay, Phone and Radio buttons: his own pick, then a known app, and else they ask. */
+    private static void appButtons() {
+        AppButton cp = AppButton.CARPLAY, ph = AppButton.PHONE, ra = AppButton.RADIO;
+        java.util.Map<String, String> his = new java.util.LinkedHashMap<>(), other = new java.util.LinkedHashMap<>();
+        his.put("com.autochips.bluetooth/.Main", "Bluetooth");
+        his.put("com.acloud.stub.extradio/.Main", "Radio");
+        his.put("com.android.fmradio/.FmMain", "FM");
+        his.put("com.zjinnova.zlink/.Main", "ZLINK5");
+        his.put("a.b.maps/.Main", "Maps");
+        other.put("a.b.calls/.Main", "Bluetooth");
+        other.put("a.b.maps/.Main", "Maps");
+        other.put("a.b.tune/.Main", "FM");
+        // the radio this was made on: as it always was, and without a question
+        same("his CarPlay, switched on", AppButton.ZLINK, cp.opens("", his, true));
+        same("his CarPlay, switched off", AppButton.ZLINK, cp.opens("", other, true));
+        same("his Bluetooth", "com.autochips.bluetooth", ph.opens("", his, true));
+        same("his radio, in the old order", "com.android.fmradio", ra.opens("", his, true));
+        for (AppButton b : AppButton.ASKS) same("nobody knows it: it asks, " + b.key, "", b.opens("", other, false));
+        same("only CarPlay goes to ZLink", "", ph.opens("", other, true));
+        // by its name or its package, wherever it stands
+        other.put("com.syu.carlink/.Main", "Anything");
+        same("Car Link 2.0 by its package", "com.syu.carlink/.Main", cp.opens("", other, false));
+        other.remove("com.syu.carlink/.Main");
+        other.put("x.y.z/.Main", "Car Link 2.0");
+        same("and by its name", "x.y.z/.Main", cp.opens("", other, false));
+        // what he has picked comes first
+        same("his own before a known one", "a.b.maps/.Main", cp.opens("a.b.maps/.Main", his, true));
+        same("the same for the phone", "a.b.maps/.Main", ph.opens("a.b.maps/.Main", his, true));
+        same("ZLink picked, and switched off since", AppButton.ZLINK, cp.opens(AppButton.ZLINK + "/.Main", other, true));
+        same("another first screen after an update", "a.b.calls/.Main", ph.opens("a.b.calls/.Old", other, false));
+        same("the picked one is gone, a known one is there", "com.autochips.bluetooth", ph.opens("gone.app/.Main", his, true));
+        same("the picked one is gone, and nothing is known: it asks", "", ph.opens("gone.app/.Main", other, false));
+        same("no name of an app", "", ph.opens("; rm", other, false));
+        same("in words", "The app you picked is not on this radio, Bluetooth opens", ph.note("gone.app/.Main", "com.autochips.bluetooth", "Bluetooth"));
+        same("nothing to say", "", ph.note("", "com.autochips.bluetooth", "Bluetooth") + ph.note("a.b.calls/.Old", "a.b.calls/.Main", "Bluetooth") + ph.note("gone.app/.Main", "", ""));
+        // the likely ones stand in front
+        String[][] likely = {{"EasyConnect", "TLINK", "Phone Link", "CarbitLink"}, {"Bluetooth", "Phone", "BT Phone", "Dialer"}, {"Radio", "FM", "FM Radio", "AM/FM"}};
+        for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) for (String w : likely[k]) same(w + " for " + AppButton.ASKS[i].key, i == k, AppButton.ASKS[i].likely(w, "a.b.c"));
+        check("Google's Android Auto is the half for the phone", !cp.likely("Android Auto", "com.google.android.projection.gearhead"));
+        for (AppButton b : AppButton.ASKS) for (String[] no : new String[][]{{"Maps", "a.b.maps"}, {"TrackAddict", "com.hptuners.trackaddict"}, {"Settings", "com.android.settings"}}) check(no[0] + " is not one for " + b.key, !b.likely(no[0], no[1]));
+        // it goes into the copy and lives through an update; a report has these three and no other app
+        for (AppButton b : AppButton.ASKS) {
+            check(b.key + " goes into the copy", AllSettings.find(b.key) != null && AllSettings.find(b.key).copy && AllSettings.find(b.key).kind == 't');
+            check("its row leads to it", AppButton.of(b.key) == b);
+        }
+        check("another row does not", AppButton.of("musicApp") == null && AppButton.of("mapApp") == null);
+        same("in a report", "Buttons: CarPlay com.syu.carlink, Phone not there, Radio com.android.fmradio\n", AppButton.report("com.syu.carlink/.Main", "", "com.android.fmradio"));
+        same("it comes through as it is", AppButton.report("com.syu.carlink/.Main", "", "a.b"), Scrub.text(AppButton.report("com.syu.carlink/.Main", "", "a.b")));
     }
 
     /** CarPlay and Android Auto on a wire: the socket is not switched for a cable that is missing. */

@@ -289,7 +289,7 @@ public class LauncherActivity extends Activity {
         unlocked = new BroadcastReceiver() {
             @Override
             public void onReceive(Context c, Intent i) {
-                if (built) loadApps();
+                if (built) loadApps(null);
                 PhoneNotes.unlocked();
                 if (built && startup == null) np.start();
             }
@@ -617,7 +617,7 @@ public class LauncherActivity extends Activity {
         if (wordsCard != null) closeWords();
         else if (infoCard != null) infoCard.close();
         else if (firstStart != null) {
-            if (!firstStart.busy()) firstStart.close();
+            if (!firstStart.back() && !firstStart.busy()) firstStart.close();
         } else if (reportCard != null) reportCard.close();
         else if (musicCard != null) musicCard.close();
         else if (phoneSteps != null) phoneSteps.close();
@@ -631,7 +631,8 @@ public class LauncherActivity extends Activity {
         else if (service.has(cur)) service.back();
         else if (weather.has(cur)) weather.back();
         else if (cur == feedback.page) feedback.back();
-        else if (cur == music.page || cur == buslog || cur == carMenu || cur == support || (carTest != null && cur == carTest.page)) go(settings);
+        else if (cur == music.page) music.back();
+        else if (cur == buslog || cur == carMenu || cur == support || (carTest != null && cur == carTest.page)) go(settings);
         else if (show != null && (cur == show.page || cur == tractionPage.page || cur == controls.page)) go(vehicle);
         else if (deck(cur) != null) deck(cur).back();
         else if (cur == mine.page) {
@@ -682,7 +683,7 @@ public class LauncherActivity extends Activity {
             }
         };
         feedback = new FeedbackPage(this);
-        music = new MusicPage(this);
+        music = new AppPage(this);
 
         dock = new Widgets.Dock(this);
         dock.tap = new Widgets.Tap() {
@@ -693,7 +694,7 @@ public class LauncherActivity extends Activity {
                 else if (i == 1) go(apps);
                 else if (i == 2) openMusic();
                 else if (i == 3) openMapButton(false);
-                else if (i == 4) launch("com.autochips.bluetooth");
+                else if (i == 4) openApp(AppButton.PHONE);
                 else displayOff();
             }
         };
@@ -1048,7 +1049,7 @@ public class LauncherActivity extends Activity {
                 openMapButton(true);
                 break;
             case 6:
-                launch("com.android.fmradio", "com.acloud.stub.extradio");
+                openApp(AppButton.RADIO);
                 break;
             case 7:
                 go(sound);
@@ -1195,12 +1196,12 @@ public class LauncherActivity extends Activity {
     private final Runnable appsSoon = new Runnable() {
         @Override
         public void run() {
-            if (allApps.isEmpty()) loadApps();
+            if (allApps.isEmpty()) loadApps(null);
         }
     };
 
-    /** Looks which apps there are. Their names and pictures are only read again when one came or went. */
-    void loadApps() {
+    /** Looks which apps there are. Their names and pictures are only read again when one came or went. then: when they are known, may be null. */
+    void loadApps(final Runnable then) {
         final List<String> had = appNames();
         new Thread(new Runnable() {
             @Override
@@ -1213,8 +1214,11 @@ public class LauncherActivity extends Activity {
                 for (ResolveInfo ri : all) {
                     if (!ri.activityInfo.packageName.equals(getPackageName())) now.add(new ComponentName(ri.activityInfo.packageName, ri.activityInfo.name).flattenToString());
                 }
-                if (now.size() == had.size() && had.containsAll(now)) return;
-                java.util.Set<String> players = MusicPage.players(pm);
+                if (now.size() == had.size() && had.containsAll(now)) {
+                    if (then != null) h.post(then);
+                    return;
+                }
+                java.util.Set<String> players = AppPage.players(pm);
                 for (ResolveInfo ri : all) {
                     if (ri.activityInfo.packageName.equals(getPackageName())) continue;
                     App a = new App();
@@ -1242,6 +1246,8 @@ public class LauncherActivity extends Activity {
                         allApps.addAll(found);
                         filterApps();
                         if (music != null) music.fill();
+                        if (firstStart != null) firstStart.apps();
+                        if (then != null) then.run();
                     }
                 });
             }
@@ -1528,7 +1534,7 @@ public class LauncherActivity extends Activity {
     ServicePage service;
     WeatherPage weather;
     FeedbackPage feedback;
-    MusicPage music;
+    AppPage music;
     private Widgets.Turntable turntable;
     /** only in a build that has it switched on */
     CarTestPage carTest;
@@ -1696,7 +1702,7 @@ public class LauncherActivity extends Activity {
 
     /** page: a map app of your own has the Map page, and the button on the home screen goes there. */
     void openMapButton(boolean page) {
-        if (MapButton.phone(mapPick())) openPhoneScreen();
+        if (MapButton.phone(mapPick())) openApp(AppButton.CARPLAY);
         else if (page && MapPage.inside()) go(map);
         else openMaps();
     }
@@ -1705,7 +1711,7 @@ public class LauncherActivity extends Activity {
     void pickMapButton(int pick) {
         Prefs.of(this).edit().putInt(MapButton.KEY, pick).apply();
         // whoever picks it wants to use it: it need not be looked for in the settings
-        if (MapButton.phone(pick) && !ZLink.on(this)) ZLink.set(this, true);
+        if (MapButton.phone(pick) && !ZLink.on(this) && opens(AppButton.CARPLAY).equals(ZLink.PKG)) ZLink.set(this, true);
         showMapButton();
     }
 
@@ -1718,9 +1724,60 @@ public class LauncherActivity extends Activity {
     /** when the phone's screen was asked for while its app is still being switched on, 0 = nobody waits for it */
     private long phoneAsked;
 
+    /** What this button opens now, "" = it has to ask. pick: in place of what is in the settings, or null. */
+    String opens(AppButton b, String pick) {
+        java.util.Map<String, String> here = new java.util.LinkedHashMap<String, String>();
+        for (App x : allApps) here.put(x.name(), x.label);
+        String kept = pick != null ? pick : Prefs.of(this).getString(b.key, "");
+        if (here.isEmpty()) {
+            // right after the start their names are not read yet, but Android knows at once whether one is there
+            ComponentName at = MusicButton.app(kept).isEmpty() ? null : ComponentName.unflattenFromString(kept);
+            if (at != null && there(at)) here.put(kept, "");
+            for (String p : b.known()) if (there(p)) here.put(p, "");
+        }
+        return b.opens(kept, here, ZLink.here(this));
+    }
+
+    String opens(AppButton b) {
+        return opens(b, null);
+    }
+
+    /** One of the buttons for an app of the radio. Nobody knows which one it is: then it asks, and opens what he picks. */
+    void openApp(final AppButton b) {
+        if (opened(b)) return;
+        final Page from = cur;
+        // one may have come or gone since the last look
+        loadApps(new Runnable() {
+            @Override
+            public void run() {
+                if (started && cur == from && !opened(b)) music.ask(b, from);
+            }
+        });
+    }
+
+    private boolean opened(AppButton b) {
+        String at = opens(b), pkg = MusicButton.app(at);
+        if (b == AppButton.CARPLAY && pkg.equals(ZLink.PKG)) openZLink();
+        else if (at.isEmpty() || !there(pkg)) return false;
+        else if (at.equals(pkg)) launch(pkg);
+        else start(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName.unflattenFromString(at)));
+        return true;
+    }
+
+    /** ask: when nobody knows the app of this button, also not after another look. */
+    void unless(final AppButton b, final Runnable ask) {
+        if (!opens(b).isEmpty()) return;
+        loadApps(new Runnable() {
+            @Override
+            public void run() {
+                if (opens(b).isEmpty()) ask.run();
+            }
+        });
+    }
+
     /** The radio's own app for CarPlay and Android Auto. It may be switched off, for the hotspot: then it is switched on first. */
-    private void openPhoneScreen() {
-        if (phoneSteps == null && nameCard == null && PhoneSteps.owed(Prefs.of(this)) && (ZLink.here(this) || phoneApp() != null)) {
+    private void openZLink() {
+        if (phoneSteps == null && nameCard == null && PhoneSteps.owed(Prefs.of(this))) {
             phoneSteps = new PhoneSteps(this, new Runnable() {
                 @Override
                 public void run() {
@@ -1753,12 +1810,6 @@ public class LauncherActivity extends Activity {
             return;
         }
         final String name = "CarPlay and Android Auto";
-        if (!ZLink.here(this)) {
-            App other = phoneApp();
-            if (other != null) start(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(other.comp));
-            else Toast.makeText(this, MapButton.NO_PHONE, Toast.LENGTH_SHORT).show();
-            return;
-        }
         long now = SystemClock.elapsedRealtime();
         if (phoneAsked != 0 && now - phoneAsked < 30000L) return;
         phoneAsked = now;
@@ -1781,12 +1832,6 @@ public class LauncherActivity extends Activity {
         });
     }
 
-    /** On a radio of another make the app has another name, null = there is none. */
-    private App phoneApp() {
-        for (App a : allApps) if (MapButton.opensPhone(a.label)) return a;
-        return null;
-    }
-
     private boolean there(String pkg) {
         return getPackageManager().getLaunchIntentForPackage(pkg) != null;
     }
@@ -1796,7 +1841,7 @@ public class LauncherActivity extends Activity {
         String kept = Prefs.of(this).getString(MusicButton.KEY, ""), own = MusicButton.app(kept);
         // it may be switched off, and the button switches it on
         if (own.equals(ZLink.PKG) && ZLink.here(this)) {
-            openPhoneScreen();
+            openZLink();
             return;
         }
         ComponentName at = own.isEmpty() ? null : ComponentName.unflattenFromString(kept);
@@ -2252,7 +2297,14 @@ public class LauncherActivity extends Activity {
                 else if (it.id.equals("mapApp")) {
                     pickMapButton(it.value);
                     fillMapButton();
-                } else if (it.id.equals("musicApp")) music.open();
+                    if (MapButton.phone(it.value)) unless(AppButton.CARPLAY, new Runnable() {
+                        @Override
+                        public void run() {
+                            if (cur == settings && setTab == 3 && MapButton.phone(mapPick())) music.open(AppButton.CARPLAY);
+                        }
+                    });
+                } else if (it.id.equals("musicApp")) music.open(AppButton.MUSIC);
+                else if (AppButton.of(it.id) != null) music.open(AppButton.of(it.id));
                 else if (it.id.equals("sweep")) {
                     AtStart.sweep = it.value != 0;
                     Prefs.of(LauncherActivity.this).edit().putBoolean("startSweep", AtStart.sweep).apply();
@@ -2275,11 +2327,22 @@ public class LauncherActivity extends Activity {
         optionRows.sub("stormAlerts", no.isEmpty() ? "" : "They can't come now: " + no + ".", no.isEmpty() ? 0 : Ui.AMBER);
     }
 
+    /** the name of what this button opens, "" = nothing yet */
+    String opensName(AppButton b) {
+        return appName(opens(b));
+    }
+
     private void fillOptions() {
         stormNote();
         // an app may have come or gone since the last look
         fillMapButton();
         fillMusicButton();
+        for (AppButton b : AppButton.ASKS) {
+            String at = opens(b), name = appName(at);
+            optionRows.text(b.key, at.isEmpty() ? "None yet" : name);
+            optionRows.buttons(b.key, at.isEmpty() ? "Pick" : "Change");
+            optionRows.sub(b.key, b.note(Prefs.of(this).getString(b.key, ""), at, name), Ui.AMBER);
+        }
         optionRows.set("sweep", AtStart.sweep);
         for (int i = 0; i < WeatherPage.CHOICE.length; i++) if (WeatherPage.CHOICE[i] == Weather.choice()) optionRows.set("stormAlerts", i);
         for (int i = 0; i < StayOn.MINUTES.length; i++) if (StayOn.MINUTES[i] == StayOn.minutes) optionRows.set("stayOn", i);
@@ -2375,24 +2438,23 @@ public class LauncherActivity extends Activity {
     private void fillMapButton() {
         int pick = mapPick();
         optionRows.set("mapApp", pick);
-        String note = !MapButton.phone(pick) ? MapButton.note(pick, there(MapButton.APPS[0]), there(MapButton.APPS[1]))
-                : ZLink.here(this) || phoneApp() != null ? "" : MapButton.NO_PHONE;
-        optionRows.sub("mapApp", note, Ui.AMBER);
+        // for CarPlay its own row says which app it is
+        optionRows.sub("mapApp", MapButton.phone(pick) ? "" : MapButton.note(pick, there(MapButton.APPS[0]), there(MapButton.APPS[1])), Ui.AMBER);
     }
 
     private void fillMusicButton() {
-        String own = MusicButton.app(Prefs.of(this).getString(MusicButton.KEY, "")), opens = musicOpens(MusicButton.order(own, Config.MUSIC_APPS)), name = appName(opens);
+        String kept = Prefs.of(this).getString(MusicButton.KEY, ""), own = MusicButton.app(kept), opens = musicOpens(MusicButton.order(own, Config.MUSIC_APPS)), name = appName(own.equals(opens) ? kept : opens);
         optionRows.text("musicApp", MusicButton.says(own, opens, name));
         optionRows.sub("musicApp", MusicButton.note(own, opens, name), Ui.AMBER);
     }
 
     /** What stands under its icon. */
-    private String appName(String pkg) {
+    private String appName(String at) {
+        String pkg = MusicButton.app(at);
         if (pkg.isEmpty()) return "";
-        String kept = Prefs.of(this).getString(MusicButton.KEY, "");
         String some = null;
         for (App a : allApps) {
-            if (a.comp.flattenToString().equals(kept) && a.comp.getPackageName().equals(pkg)) return a.label;
+            if (a.name().equals(at)) return a.label;
             if (some == null && a.comp.getPackageName().equals(pkg)) some = a.label;
         }
         if (some != null) return some;
@@ -4122,7 +4184,7 @@ public class LauncherActivity extends Activity {
         if (tagOff != tagless(p) || p == mine.page || old == mine.page || old == null || old.tag != p.tag) showTag(!tagless(p));
         if (old == apps && hideEdit) setHideEdit(false);
         // one may have been installed or taken off since the last look
-        if (p == apps) loadApps();
+        if (p == apps) loadApps(null);
         if (p == settings) settingsTab(setTab, false);
         if (p == sound) fillSound();
         if (p == warnings) warnList.home();

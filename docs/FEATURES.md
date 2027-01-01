@@ -821,6 +821,10 @@ Pick what the Map button opens.
 
 **CarPlay / Auto** is one button for both. It opens whatever phone is connected.
 
+The **CarPlay, Phone and Radio** buttons work on any radio. If a button can't find your app, it asks which one to open. You pick it once.
+
+**To change it:** Settings → Options → CarPlay / Auto, Phone button or Radio button → Change
+
 ### Music button
 
 Pick the app the Music button opens. Any app on your radio works, like Apple Music.
@@ -1171,7 +1175,7 @@ One question, and room for your idea. It's easier on your phone: scan the code.
 
 ![Which car do you have?](pictures/setup-car.jpg)
 
-Pick your year and your color, and say if you use CarPlay or Android Auto.
+Pick your year and your color, and say if you use CarPlay or Android Auto. If the launcher can't find the app for it, it asks which one it is.
 
 </td>
 <td width="50%" valign="top">

@@ -10,7 +10,7 @@ final class ZLink {
     private ZLink() {
     }
 
-    static final String PKG = "com.zjinnova.zlink";
+    static final String PKG = AppButton.ZLINK;
     private static final String KEY = "zlink";
 
     static boolean on(Context c) {

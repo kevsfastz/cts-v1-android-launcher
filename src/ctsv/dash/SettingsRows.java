@@ -123,16 +123,17 @@ final class SettingsRows {
     static void options(Rows l, boolean stays, boolean reports) {
         l.col(0).group("Buttons");
         l.seg("mapApp", "Map button", MapButton.NAMES);
-        l.value("musicApp", "Music button", "Change");
-        l.group("Start");
-        l.sw("sweep", "Gauge needles sweep at start");
+        for (AppButton b : new AppButton[]{AppButton.CARPLAY, AppButton.MUSIC, AppButton.PHONE, AppButton.RADIO}) l.value(b.key, b.row, "Change");
         if (stays) {
+            l.group("Key off");
             String[] t = new String[StayOn.MINUTES.length];
             for (int i = 0; i < t.length; i++) t[i] = i == 0 ? "Off" : StayOn.MINUTES[i] + " min";
             l.seg("stayOn", "Radio stays on after key off", t).sub = "Not tried on the car yet, it may not hold";
         }
         l.col(1).group("Weather");
         l.seg("stormAlerts", "Storm alerts", "All", "Serious only", "Off");
+        l.group("Start");
+        l.sw("sweep", "Gauge needles sweep at start");
         l.group("Help");
         if (reports) {
             l.value("report", "Something doesn't work", "Report");

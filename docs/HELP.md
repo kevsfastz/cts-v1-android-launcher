@@ -89,6 +89,12 @@ Switch it off in **Settings**, **Display**, **Radio's own home screen**. Read [G
 
 You want your maps on that button and CarPlay too? Then tap the **four little squares** at the bottom and open **ZLINK5**. That's the same app.
 
+### A button opens the wrong app, or asks for one
+
+The **CarPlay / Auto**, **Phone** and **Radio** buttons ask when they can't find your app. Tap yours once, that's it. Not in the first list? Tap **All apps**.
+
+You picked the wrong one? Open **Settings**, **Options** and tap **Change** next to that button.
+
 ### The Music button opens the wrong app
 
 Open **Settings**, **Options**, **Music button** and tap **Change**. Pick any app on your radio, like Apple Music.
@@ -147,6 +153,7 @@ The radio can send me what I need to see to help you. It needs internet for this
 - Which car the radio is set to, the year you picked, and whether the cable is connected
 - The last steering wheel button signals the radio got
 - What happened when the launcher itself crashed, and how often the radio closed it in the last 7 days
+- Which app your CarPlay, Phone and Radio buttons open
 - Which music apps are on the radio, whether Android lets them play in the background, and what became of the music the last times you went home
 - The last lines of the launcher's own log: the cable, the setup, updates, the camera and things like that
 

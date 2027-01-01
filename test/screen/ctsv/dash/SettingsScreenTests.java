@@ -68,8 +68,8 @@ final class SettingsScreenTests {
                     "lightsUnlock Exterior lights at unlock", "# Seat memory", "recall Recall: Off, At unlock, At exit, Key in", "autoExit Seat moves back to get out", "# Lights and mirrors", "twilight Headlights stay on: Off, 0:15, 0:30, 1:00, 1:30, 2:00, 2:30, 3:00", "mirror Mirror tilts in reverse"},
             {"colors ", "bg Background", "demo Demo data", "show Start-up show: Play", "night Night brightness", "android Android settings: Open", "home Radio's own home screen", "about # CTS-V launcher"},
             {"cars ", "oilReset Oil life: Reset", "carMenu Locks, lights and seats: Open", "line Under the name: Edit", "drl Daytime lights: On, US, On, Canada, Off", "year Year: Auto, 2004, 2005, 2006, 2007"},
-            {"# Buttons", "mapApp Map button: Google Maps, Waze, CarPlay / Auto", "musicApp Music button: Change", "# Start", "sweep Gauge needles sweep at start", "stayOn Radio stays on after key off: Off, 10 min, 20 min, 30 min",
-                    "# Weather", "stormAlerts Storm alerts: All, Serious only, Off", "# Help", "report Something doesn't work: Report", "going How's it going?: Tell me", "nodata No data from the car?: Help", "news What's new: Show"},
+            {"# Buttons", "mapApp Map button: Google Maps, Waze, CarPlay / Auto", "carplayApp CarPlay / Auto: Change", "musicApp Music button: Change", "phoneApp Phone button: Change", "radioApp Radio button: Change", "# Key off", "stayOn Radio stays on after key off: Off, 10 min, 20 min, 30 min",
+                    "# Weather", "stormAlerts Storm alerts: All, Serious only, Off", "# Start", "sweep Gauge needles sweep at start", "# Help", "report Something doesn't work: Report", "going How's it going?: Tell me", "nodata No data from the car?: Help", "news What's new: Show"},
             {"# Phone", "phoneNotify Phone notifications", "phone Phone: Get the app, Options", "zlink CarPlay and Android Auto", "# Launcher", "version Launcher: Check, More", "names Drivers: Driver 1, Driver 2", "units Units: Miles, °F, Kilometers, °C", "setup Set up this radio: Open",
                     "# The car", "conn Connection: Help", "sending Sending to the car", "boxPower USB power", "unknown Car messages: Bus log", "codes Troubleshooting: Open", "# Radio", "wheel Steering wheel buttons: Fix", "restart This radio: Restart", "# More", "own1 Its own row"},
             {"# Version", "now This version: Check", "beta Get beta versions", "before Previous version: Go back", "# Settings", "save Copy of your settings: Save, Restore", "# Radio", "radio This radio", "# Help", "report Something doesn't work: Report", "going How's it going?: Tell me"},
@@ -277,6 +277,7 @@ final class SettingsScreenTests {
                 {"system", "unknown", "0, 0 unknown", "36,412, 18 unknown", "1,436,412, 1,118 unknown"}, {"support", "now", "3.0.4, the clock is wrong", "3.0.4, not enough room on this radio"},
                 {"support", "save", "None yet", "Dec 29, 2026, 4:27 PM"}, {"support", "radio", "A different one"}, {"phone", "muted", "Nothing", "Alex, Sam, Jordan and 2 more"}, {"phone", "block", "None", "12 words"},
                 {"options", "musicApp", "Automatic: Spotify", "Automatic: Amazon Music: Songs & Podcasts"}, {"options", "stormAlerts", "They can't come now: the radio doesn't know where it is."},
+                {"options", "carplayApp", "None yet", "Car Link 2.0", "CarPlay & Android Auto Receiver"}, {"options", "phoneApp", "None yet", "Bluetooth Phone and Contacts"}, {"options", "radioApp", "FM Radio"},
                 {"system", "restart", "Did not work. Try again.", Same.NOT_ALLOWED}, {"sound", "reverse", "Did not work. Try again.", Same.NOT_ALLOWED}, {"display", "home", "First make CTS-V the home screen: Settings, System, Set up this radio."}, {"display", "night", SettingsRows.NIGHT_NOT}};
         for (String[] x : says) for (int i = 2; i < x.length; i++) {
             Screen s = new Screen(new FakePrefs());
@@ -613,7 +614,8 @@ final class SettingsScreenTests {
                         "Saved, but it could not be read back (car not connected now).", Same.NO_CAR, "The car has \"Norway\". It can only be changed in Tech 2, Dash."},
                 {"vehicle", "year", "You picked 2005. The car says it is not a CTS-V.", "You picked 2005, and the car says the same.", "You picked 2005. The car says it is a 2006.", "The car says it is not a CTS-V. Pick the year yourself.", "The car says it is a 2006.",
                         "The car has not said its year yet."},
-                {"options", "mapApp", MapButton.note(0, false, true), MapButton.note(1, true, false), MapButton.note(0, false, false), MapButton.note(1, false, false), MapButton.NO_PHONE},
+                {"options", "mapApp", MapButton.note(0, false, true), MapButton.note(1, true, false), MapButton.note(0, false, false), MapButton.note(1, false, false)},
+                {"options", "phoneApp", AppButton.PHONE.note("a.b/.c", "com.autochips.bluetooth", "Bluetooth")},
                 {"options", "musicApp", MusicButton.NONE, MusicButton.note("com.apple.android.music", "com.sirius", "SiriusXM")},
                 {"display", "night", SettingsRows.NIGHT_NOT}, {"sound", "reverse", Same.NOT_ALLOWED, "Did not work. Try again."}, {"system", "restart", Same.NOT_ALLOWED, "Did not work. Try again."},
                 {"vehicle", "oilReset", "Reset requested.", "Reset sent.", "Did not work. Try again.", Same.PARKED, Same.NO_CAR, "The car sleeps. Turn the key on.", "Sending to the car is off. It is in Settings, System.", "The key is off.", Sender.NOT_READY},
